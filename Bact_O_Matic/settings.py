@@ -83,7 +83,8 @@ DATABASES = {
 
 # custom User model
 # https://docs.djangoproject.com/en/5.1/topics/auth/customizing/#substituting-a-custom-user-model 
-AUTH_USER_MODEL = "annot.User"
+
+AUTH_USER_MODEL = "annot.CustomUser"
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
