@@ -155,17 +155,6 @@ class GeneProtein(models.Model):
         help_text="End position of the gene/protein on the genome."
     )
 
-    TYPE_CHOICES = [
-        ('gene', 'Gene'),
-        ('protein', 'Protein'),
-    ]
-    type = models.CharField(
-        max_length=255,
-        choices=TYPE_CHOICES,  
-        default='gene',
-        help_text="Type of the entity: Gene or Protein." 
-    )
-
     # verification step
     def clean(self):
         if self.start > self.end:
@@ -195,3 +184,17 @@ class GeneProtein(models.Model):
     class Meta:
         verbose_name = "Gene/Protein" 
         verbose_name_plural = "Genes/Proteins"  
+        abstract = True
+
+class Gene(GeneProtein):
+    TYPE = "Gene"
+
+class Protein(GeneProtein):
+    TYPE = "Protein"
+
+#####################################################
+# Class that represents the user profile (dummy class to avoid error)
+# ###################################################
+#TODO
+class Profile(models.Model):
+    user = models.CharField(max_length=255)
