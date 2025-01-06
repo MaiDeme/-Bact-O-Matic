@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "annot.apps.AnnotConfig",
+    "django_extensions"
 ]
 
 MIDDLEWARE = [
