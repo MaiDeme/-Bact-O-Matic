@@ -1,0 +1,6 @@
+<form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <p>Êtes-vous sûr de vouloir vous déconnecter ?</p>
+    <input type="submit" value="Se déconnecter">
+    <input type="hidden" name="next" value="{% url 'login' %}">
+</form>

@@ -1,7 +1,11 @@
 from django.contrib import admin
 from django.urls import path
 from django.urls import include
+from . import views
 
-urlpatterns = [
-    path("accounts/", include("django.contrib.auth.urls")),
+
+app_name = "annot"
+urlpatterns = [   
+    path("", views.test_view, name="example"),
+    path("signup/", views.signup_view, name="signup"),
 ]
