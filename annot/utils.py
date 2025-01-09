@@ -2,10 +2,10 @@ def parse(ToParse, isFile):
     """
     Parse the CDS or pep data
     Take one or a chunk of CDS data and return a dictionary with the parsed data
-    @input : 
+    @input :
             ToParse : string : the text to parse
             isFiles : boolean : True if the input is a file, False if it is a string
-    @return : cds_entriees: list : list of dictionaries with the parsed data
+    @return : entries: list : list of dictionaries with the parsed data
     """
     entries = []
     if isFile:
@@ -14,27 +14,35 @@ def parse(ToParse, isFile):
     else:
         data = ToParse
 
-    chunks = data.split(">")[1:]  # ignoring first empty chunks
+    chunks = data.split("^>")[1:]  # ignoring first empty chunks
     for chunk in chunks:
         lines = chunk.strip().split("\n")
         header = lines[0]
         sequence = "".join(lines[1:])
-        info = header.split(" ")
 
-        entry = {
-            "id": info[0],
-            "type": info[1],
-            "chromosome": info[2],
-            "start": info[3],
-            "end": info[4],
-            "strand": info[5],
-            "gene_id": info[6],
-            "gene_biotype": info[7],
-            "transcript_biotype": info[8],
-            "gene_symbol": info[9],
-            "description": "".join(info[10:]),
-            "sequence": sequence,
-        }
+        # Spliting header into parts
+        parts = header.split(" ")
+        entry = {"id": parts[0], "type": parts[1]}
+        # Parsing the rest
+        for part in parts[2:]:
+            if ":" in part:
+                if "chromosome:" in part:
+                    chrom_parts = part.split(":")
+                    entry["chromosome"] = chrom_parts[1]
+                    entry["start"] = chrom_parts[3]
+                    entry["end"] = chrom_parts[4]
+                    entry["strand"] = chrom_parts[5]
+                elif "description:" in part:
+                    desc_index = header.index("description:")
+                    entry["description"] = header[
+                        desc_index + len("description:") :
+                    ].strip()
+                else:
+                    key, value = part.split(
+                        ":",
+                    )
+                    entry[key] = value
+        entry["sequence"] = sequence
         entries.append(entry)
     return entries
 
@@ -55,20 +63,16 @@ def parse_allgenome(ToParse, isFile):
         data = ToParse
 
     # Split header and sequence
-    lines = data.split('\n')
-    header = lines[0].lstrip('>')
-    sequence = ''.join(lines[1:])
-
+    lines = data.split("\n")
+    header = lines[0].lstrip("^>")
+    sequence = "".join(lines[1:])
     # Parse header
-    info = header.split(' ')
-    info = [part for part in info if "chromosome:" in part][0].split(':')
-
+    parts = header.split(" ")
+    chromosome_parts = [part for part in parts if "chromosome:" in part][0].split(":")
     return {
-        'id': info[0],
-        'chromosome': info[1],
-        'start': int(info[4]),
-        'end': int(info[5]),
-        'strand': int(info[6]),
-        'sequence': sequence.replace('\n','')
-
+        "chromosome": chromosome_parts[1],
+        "start": int(chromosome_parts[3]),
+        "end": int(chromosome_parts[4]),
+        "strand": int(chromosome_parts[5]),
+        "sequence": sequence.replace("\n", ""),
     }
