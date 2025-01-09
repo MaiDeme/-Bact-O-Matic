@@ -69,6 +69,7 @@ class Genome(models.Model):
     # to store the start and end  position of the sequence on the chromosome
     start = models.IntegerField(null=True)
     end = models.IntegerField(null=True)
+    strand = models.IntegerField(null=True)
     
     #verifying conditions ...
     def clean(self):
@@ -153,6 +154,9 @@ class GeneProtein(models.Model):
     )
     end = models.IntegerField(
         help_text="End position of the gene/protein on the genome."
+    )
+    strand = models.IntegerField(
+        help_text = "Indicates the strand (forward or reverse)"
     )
 
     # verification step
