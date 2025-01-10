@@ -12,3 +12,8 @@ Then run the following command to load the initial data:
 ```bash
 python manage.py load_data
 ```
+
+If you wish to perfom tests simply run: 
+```bash
+python manage.py test annot.tests.LoadDataTestCase
+```
