@@ -155,9 +155,6 @@ class GeneProtein(models.Model):
     end = models.IntegerField(
         help_text="End position of the gene/protein on the genome."
     )
-    strand = models.IntegerField(
-        help_text = "Indicates the strand (forward or reverse)"
-    )
 
     # verification step
     def clean(self):
