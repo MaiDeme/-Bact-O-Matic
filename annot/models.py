@@ -1,5 +1,6 @@
 from django.db import models
-from django.contrib.auth.models import AbstractUser
+from django.db.models import Q
+from django.contrib.auth.models import AbstractUser, Group
 from django.contrib.auth.base_user import BaseUserManager
     
 
@@ -42,11 +43,72 @@ class CustomUser(AbstractUser):
     phone_number = models.CharField(max_length=15, blank=True, null=True)
     last_login_time = models.DateTimeField(auto_now=True)
 
-    
+    ROLE_CHOICES = [
+        ('reader', 'Reader'),
+        ('annotator', 'Annotator'),
+        ('validator', 'Validator'),
+    ]
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='lecteur')
+
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
 
     objects = CustomUserManager()
 
+    def save(self, *args, **kwargs):
+            # Ensure the role is set
+        if self.role:
+            # Call the original save method
+            super().save(*args, **kwargs)
+
+            # Get or create the corresponding group
+            group, _ = Group.objects.get_or_create(name=self.role.capitalize())
+
+            # Add the user to the group
+            self.groups.add(group)
+        else:
+            raise ValueError("User must have a role set before saving.")
+
     def __str__(self):
         return self.email
+
+#####################################################
+# Class that represents the annotation (dummy class to avoid errors)
+# ###################################################  
+# TO MODIFY  
+class AnnotationGenome(models.Model):
+    annotation_text = models.CharField(max_length=255)
+
+    annotator = models.ForeignKey(
+        'CustomUser',  
+        on_delete=models.CASCADE, 
+        null=True,  
+        blank=True 
+    )
+
+    is_validated = models.BooleanField('validated',  
+        default=False)
+
+    class Meta:
+        permissions = [
+            (
+                "validate_annotationgenome",
+                "Can validate annotation"
+            )
+        ]
+    
+    def __str__(self):
+        return self.annotation_text
+
+    @staticmethod
+    def get_visible_annotations(user):
+        """
+        Static method to return visible annotations for a given user.
+        """
+        if user.groups.filter(name="Validator").exists():
+            return AnnotationGenome.objects.all()
+        elif user.groups.filter(name="Annotator").exists():
+            return AnnotationGenome.objects.filter(Q(is_validated=True) | Q(annotator=user))
+        else:
+            return AnnotationGenome.objects.filter(is_validated=True)
+
