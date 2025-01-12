@@ -1,0 +1,13 @@
+<h1>Liste des annotations</h1>
+<ul>
+    {% for annotation in annotations %}
+        <li>
+            {{ annotation.annotation_text }} - 
+            {% if annotation.is_validated %}
+                Validée
+            {% else %}
+                En attente
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>

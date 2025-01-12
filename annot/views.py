@@ -7,11 +7,12 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm   
 
 from .forms import SignupForm
+from .models import AnnotationGenome
 
 
-def test_view(request):
+def example_view(request):
     context = {
-        'greeting': 'Bienvenue !',
+        'greeting': 'Welcome!',
     }
     return render(request, 'annot/example.html', context)
 
@@ -20,9 +21,15 @@ def signup_view(request):
     if request.method == 'POST':
         form = SignupForm(request.POST)
         if form.is_valid():
-            user = form.save()
+            user = form.save() 
             login(request, user)
             return redirect('/annot/')
     else:
         form = SignupForm()
     return render(request, 'registration/signup.html', {'form': form})
+
+@login_required
+def annotations_list_view(request):
+    annotations = AnnotationGenome.get_visible_annotations(request.user)
+    return render(request, "annot/annotation_list.html", {"annotations": annotations})
+
