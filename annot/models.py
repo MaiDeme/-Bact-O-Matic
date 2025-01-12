@@ -37,7 +37,11 @@ class CustomUserManager(BaseUserManager):
 class CustomUser(AbstractUser):
     username = None
     email = models.EmailField(('email address'), unique=True)
+    first_name = models.CharField(blank=True, max_length=150, verbose_name='first name')
+    last_name = models.CharField(blank=True, max_length=150, verbose_name='last name')
     phone_number = models.CharField(max_length=15, blank=True, null=True)
+    last_login_time = models.DateTimeField(auto_now=True)
+
     
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
