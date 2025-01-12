@@ -22,7 +22,6 @@ from django.contrib.auth.views import LogoutView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("annot/", include("annot.urls")),
-    path("annot/", include("django.contrib.auth.urls")),
-    
+    path("annot/accounts/", include("django.contrib.auth.urls")),
+    path("annot/", include("annot.urls")),    
 ]
