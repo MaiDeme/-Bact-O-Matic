@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+
+{% if user.is_authenticated %}
+<head>
+    <title>Example Page</title>
+</head>
+<body>
+    <h1>{{ greeting }}</h1>
+    <p>Your mail is : {{ user.email }} </p>
+
+</body>
+
+<form action="{% url 'logout' %}" method="post">
+    {% csrf_token %}
+    <button type="submit">Log Out</button>
+</form>
+
+{% else %}
+<p>You are not logged in</p>
+<a href="{% url 'login' %}">Log In</a>
+{% endif %}

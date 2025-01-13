@@ -1,8 +1,80 @@
 from django.db import models
+from django.db.models import Q
+from django.contrib.auth.models import AbstractUser, Group
+from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.contenttypes.models import ContentType
-from django.contrib.contenttypes.fields import GenericForeignKey
-from django.contrib.contenttypes.fields import GenericRelation
+from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from jsonschema import ValidationError
+
+    
+
+class CustomUserManager(BaseUserManager):
+    """
+    Custom user model manager where email is the unique identifiers
+    for authentication instead of usernames.
+    """
+    def create_user(self, email, password, **extra_fields):
+        """
+        Create and save a User with the given email and password.
+        """
+        if not email:
+            raise ValueError(('The Email must be set'))
+        email = self.normalize_email(email)
+        user = self.model(email=email, **extra_fields)
+        user.set_password(password)
+        user.save(using=self.db)
+        return user
+
+    def create_superuser(self, email, password, **extra_fields):
+        """
+        Create and save a SuperUser with the given email and password.
+        """
+        extra_fields.setdefault('is_staff', True)
+        extra_fields.setdefault('is_superuser', True)
+        extra_fields.setdefault('is_active', True)
+
+        if extra_fields.get('is_staff') is not True:
+            raise ValueError(('Superuser must have is_staff=True.'))
+        if extra_fields.get('is_superuser') is not True:
+            raise ValueError(('Superuser must have is_superuser=True.'))
+        return self.create_user(email, password, **extra_fields)
+
+class CustomUser(AbstractUser):
+    username = None
+    email = models.EmailField(('email address'), unique=True)
+    first_name = models.CharField(blank=True, max_length=150, verbose_name='first name')
+    last_name = models.CharField(blank=True, max_length=150, verbose_name='last name')
+    phone_number = models.CharField(max_length=15, blank=True, null=True)
+    last_login_time = models.DateTimeField(auto_now=True)
+
+    ROLE_CHOICES = [
+        ('reader', 'Reader'),
+        ('annotator', 'Annotator'),
+        ('validator', 'Validator'),
+    ]
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='lecteur')
+
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = []
+
+    objects = CustomUserManager()
+
+    def save(self, *args, **kwargs):
+            # Ensure the role is set
+        if self.role:
+            # Call the original save method
+            super().save(*args, **kwargs)
+
+            # Get or create the corresponding group
+            group, _ = Group.objects.get_or_create(name=self.role.capitalize())
+
+            # Add the user to the group
+            self.groups.add(group)
+        else:
+            raise ValueError("User must have a role set before saving.")
+
+    def __str__(self):
+        return self.email
 
 
 ###############################################
@@ -28,7 +100,7 @@ class AnnotationStatus(models.Model):
     object_id = models.PositiveIntegerField()
 
     # Reference to the validator
-    validator = models.ForeignKey("Profile", on_delete=models.CASCADE)
+    validator = models.ForeignKey("CustomUser", on_delete=models.CASCADE)
 
     content_object = GenericForeignKey("content_type", "object_id")
 
@@ -97,6 +169,7 @@ class Genome(models.Model):
 # Class that represents the annotation of a genome and adds supplementary information
 ######################################################################################
 class AnnotationGenome(models.Model):
+
     # Field to store the species associated with the genome
     species = models.CharField(
         max_length=255,  
@@ -109,7 +182,7 @@ class AnnotationGenome(models.Model):
 
     # ForeignKey linking to the Profile model, representing the person who annotated the genome
     annotator = models.ForeignKey(
-        'Profile',  # Refers to the User mode !!!!!!!!!!!!!!!!!!!!!!!!!!!!     can be modified by ANAKIM/NOEMIE ONCE THEIR PART IS DONE   !!!!!!!!!!!!!!!!!!!!!!!!!!
+        'CustomUser',  
         on_delete=models.CASCADE,  # If the annotator is deleted, the annotation is also deleted
         null=True,  
         blank=True 
@@ -126,6 +199,9 @@ class AnnotationGenome(models.Model):
         default=False  
     )
 
+    is_validated = models.BooleanField('validated',  
+        default=False)
+
     # Generic relation to allow this model to include comments using the AnnotationStatus model
     comments = GenericRelation(
         'AnnotationStatus'  # Annotation status model has been defined above
@@ -133,10 +209,28 @@ class AnnotationGenome(models.Model):
 
     def __str__(self):
         return self.species
-
+    
+    @staticmethod
+    def get_visible_annotations(user):
+        """
+        Static method to return visible annotations for a given user.
+        """
+        if user.groups.filter(name="Validator").exists():
+            return AnnotationGenome.objects.all()
+        elif user.groups.filter(name="Annotator").exists():
+            return AnnotationGenome.objects.filter(Q(is_validated=True) | Q(annotator=user))
+        else:
+            return AnnotationGenome.objects.filter(is_validated=True)
+        
     class Meta:
         verbose_name = "Annotation Genome"  
-        verbose_name_plural = "Annotation Genomes"  
+        verbose_name_plural = "Annotation Genomes" 
+        permissions = [
+            (
+                "validate_annotationgenome",
+                "Can validate annotation"
+            )
+        ] 
 
 #######################################################################################################
 # Class that focuses on individual genes or proteins, their sequences, and their positions on a genome
@@ -193,9 +287,3 @@ class Gene(GeneProtein):
 class Protein(GeneProtein):
     TYPE = "Protein"
 
-#####################################################
-# Class that represents the user profile (dummy class to avoid error)
-# ###################################################
-#TODO
-class Profile(models.Model):
-    user = models.CharField(max_length=255)
