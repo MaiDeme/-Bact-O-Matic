@@ -99,14 +99,12 @@ class Annotation(models.Model):
     annotation_time = models.DateTimeField(null=True, blank=True)
     validation_time = models.DateTimeField(auto_now=True)
 
-    # Reference to Gene/Protein instead of Genome
-    gene_protein = models.ForeignKey(
-        "GeneProtein",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        help_text="Reference to the annotated gene or protein",
-    )
+    content_type = models.ForeignKey(
+        ContentType, on_delete=models.CASCADE, help_text="Type of the annotated object (gene or protein)"
+        )
+    object_id = models.PositiveIntegerField()
+    gene_protein = GenericForeignKey("content_type", "object_id")
+
     # Metadata for the annotation
     annotator = models.ForeignKey(
         "CustomUser",

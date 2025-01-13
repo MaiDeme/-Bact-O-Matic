@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 from django.conf import settings
-from annot.models import Genome, Gene, Protein, AnnotationGenome, AnnotationStatus
+from annot.models import Genome, Gene, Protein
 from annot.utils import parse, parse_allgenome
 import os
 import time
