@@ -7,11 +7,14 @@ python manage.py makemigrations
 python manage.py migrate
 ```
 
-Then run the following command to load the initial data:
+Then run the following commands to load the initial data and initialize groups:
 
 ```bash
 python manage.py load_data
+python manage.py init_groups
 ```
+
+
 
 If you wish to perfom tests simply run: 
 ```bash
