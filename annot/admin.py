@@ -1,8 +1,10 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import CustomUser, AnnotationGenome
+from .models import CustomUser, Annotation
 
 class CustomUserAdmin(UserAdmin):
+    
+    
     model = CustomUser
     list_display = ('email', 'role', 'is_active')
     list_filter = ('email', 'role', 'is_active',)
@@ -21,10 +23,10 @@ class CustomUserAdmin(UserAdmin):
     ordering = ('email',)
 
 class AnnotationGenomeAdmin(admin.ModelAdmin):
-    model = AnnotationGenome
+    model = Annotation
     list_display = ('species', 'annotator', 'is_validated')
     list_filter = ('species', 'annotator', 'is_validated')
 
 
 admin.site.register(CustomUser, CustomUserAdmin)
-admin.site.register(AnnotationGenome, AnnotationGenomeAdmin)
+admin.site.register(Annotation, AnnotationGenomeAdmin)

@@ -7,7 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm   
 
 from .forms import SignupForm
-from .models import AnnotationGenome
+from .models import Annotation
 
 
 def example_view(request):
@@ -30,7 +30,7 @@ def signup_view(request):
 
 @login_required
 def annotations_list_view(request):
-    annotations = AnnotationGenome.get_visible_annotations(request.user)
+    annotations = Annotation.get_visible_annotations(request.user)
     return render(request, "annot/annotation_list.html", {"annotations": annotations})
 
 
