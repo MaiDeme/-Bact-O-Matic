@@ -44,10 +44,14 @@ def parse(ToParse, isFile):
             entry["description"] = remaining_parts[
                 desc_index + len("description:") :
             ].strip()
-        for part in remaining_parts:
-            if ":" in part and "chromosome:" not in part and "plasmid:" not in part and "description:" not in part:
-                key, value = part.split(":", 1)  # Split into key and value
-                entry[key] = value
+        annot_keys = ["gene", "gene_biotype", "transcript_biotype", "gene_symbol", "description"]
+        for key in annot_keys:
+            if key in remaining_parts:
+                key_index = remaining_parts.find(key)
+                key_value = remaining_parts[key_index + len(key) + 1 :]
+                if " " in key_value:
+                    key_value = key_value.split(" ")[0]
+                entry[key] = key_value
                 
         entry["sequence"] = sequence
         entries.append(entry)
@@ -64,9 +68,19 @@ def parse_allgenome(ToParse, isFile):
     @return : dict : the parsed genome data
     """
     if isFile:
+        # Species, strain and subtrain
+        name = ToParse.split('/')[-1].replace(".fa", "")
+        match = re.search(
+            r"^(?P<species>[A-Za-z]+_[a-z]+)(_(?P<strain>str_[a-z0-9_]+))?(?:_substr_(?P<substrain>[a-z0-9]+))?",name)
+        species = str(match.group("species")).replace("_", " ")
+        strain = str(match.group("strain")).replace("str_", "")
+        substrain = str(match.group("substrain")).replace("substr_", "")
         with open(ToParse, "r") as file:
             data = file.read()
     else:
+        species = "Unknown",
+        strain = "Unknown",
+        substrain = "Unknown",
         data = ToParse
 
     # Split header and sequence
@@ -82,4 +96,7 @@ def parse_allgenome(ToParse, isFile):
         "end": int(chromosome_parts[4]),
         "strand": int(chromosome_parts[5]),
         "sequence": sequence.replace("\n", ""),
+        "species": species,
+        "strain": strain,
+        "substrain": substrain,
     }

@@ -24,8 +24,8 @@ class CustomUserAdmin(UserAdmin):
 
 class AnnotationGenomeAdmin(admin.ModelAdmin):
     model = Annotation
-    list_display = ('species', 'annotator', 'is_validated')
-    list_filter = ('species', 'annotator', 'is_validated')
+    list_display = ('annotator', 'status')
+    list_filter = ('annotator', 'status')
 
 
 admin.site.register(CustomUser, CustomUserAdmin)

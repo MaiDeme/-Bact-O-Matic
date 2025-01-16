@@ -82,29 +82,41 @@ class CustomUser(AbstractUser):
 # Class that represents the genome
 ##################################
 class Genome(models.Model):
-    # Field to store the genomic sequence as text
-    sequence = models.TextField(
-        null=True,  # can be empty in the database
-        blank=True,  # can be left empty in forms
-        help_text="Complete nucleotide sequence of the genome",
-    )
 
-    # to store the chromosome name or identifier:
-    chromosome = models.CharField(
-        max_length=255, help_text="Name or identifier of the chromosome"
-    )
+    class State(models.IntegerChoices):
+        BLANK = (0, "Not annotated")
+        IN_WORK = (1, "In work")
+        VALIDATED = (2, "Validated")
 
-    # to store the start and end  position of the sequence on the chromosome
-    start = models.IntegerField(
-        null=True, help_text="Start position of the sequence on the chromosome."
-    )
-    end = models.IntegerField(
-        null=True, help_text="End position of the sequence on the chromosome."
-    )
-    strand = models.IntegerField(
-        null=True,
-        help_text="Strand direction: 1 for forward, -1 for reverse, 0 for unknown.",
-    )
+    id = models.CharField(max_length=255, primary_key=True)
+    species = models.CharField(max_length=255)
+    strain = models.CharField(max_length=255)
+    substrain = models.CharField(max_length=255, blank=True)
+    status = models.IntegerField(choices=State.choices, default=State.BLANK)
+        
+    def __str__(self):
+        return self.species + " " + self.strain
+
+###########################
+# Class for the chromosome
+###########################
+class Chromosome(models.Model):
+    class State(models.IntegerChoices):
+        BLANK = (0, "Not annotated")
+        IN_WORK = (1, "In work")
+        VALIDATED = (2, "Validated")
+
+    class Strand(models.IntegerChoices):
+        FORWARD = (1, "Forward")
+        REVERSE = (-1, "Reverse")
+
+    id = models.CharField(max_length=255,primary_key=True)
+    sequence = models.CharField(max_length = int(1e8))
+    start = models.IntegerField(default=1)
+    end = models.IntegerField()
+    strand = models.IntegerField(choices=Strand.choices, default=Strand.FORWARD)
+
+    genome = models.ForeignKey(Genome, on_delete=models.CASCADE)
 
     # verifying conditions ...
     def clean(self):
@@ -117,54 +129,30 @@ class Genome(models.Model):
         help_text="Timestamp when the genome was uploaded.",
     )
 
-    # Boolean field to indicate whether the sequence has been validated
-    is_validated = models.BooleanField(
-        "validated",
-        default=False,
-        help_text="Indicates whether this genome sequence has been validated.",
-    )
-
     # String representation of the object
     def __str__(self):
-        return self.chromosome
-
-    # this part can be modified or removed if u want
-    class Meta:
-        verbose_name_plural = "Genomes"
+        return self.id
 
 
 #######################################################################################################
 # Class that focuses on individual genes or proteins, their sequences, and their positions on a genome
 ########################################################################################################
-class AbstractGeneProtein(models.Model):
-    accession_number = models.CharField(
-        max_length=255, help_text="Unique identifier for the gene or protein"
-    )
-    sequence = models.TextField(
-        help_text="The biological sequence of the gene or protein"
-    )
-    start = models.IntegerField(
-        help_text="Start position of the gene/protein on the genome."
-    )
-    end = models.IntegerField(
-        help_text="End position of the gene/protein on the genome."
-    )
-
+class GeneProtein(models.Model):
+    class Strand(models.IntegerChoices):
+        FORWARD = (1, "Forward")
+        REVERSE = (-1, "Reverse")
+    
+    id = models.CharField(max_length = 255, primary_key=True)
+    
+    start = models.IntegerField()
+    end = models.IntegerField()
+   
+    chrom = models.ForeignKey(Chromosome, on_delete=models.CASCADE)
+    sequence = models.TextField()
     # verification step
     def clean(self):
         if self.start > self.end:
             raise ValidationError("Start position cannot be greater than end position.")
-
-    # ForeignKey linking this gene/protein to a specific Genome instance
-    genome = models.ForeignKey(
-        "Genome",  # References the Genome model
-        on_delete=models.CASCADE,  # Deletes the gene/protein if the associated genome is deleted
-    )
-
-    upload_time = models.DateTimeField(auto_now_add=True)
-
-    # Boolean field to indicate whether this gene/protein has been validated
-    is_validated = models.BooleanField("validated", default=False)
 
     # String representation of the object
     def __str__(self):
@@ -174,18 +162,12 @@ class AbstractGeneProtein(models.Model):
     class Meta:
         verbose_name = "Gene/Protein"
         verbose_name_plural = "Genes/Proteins"
-        abstract = True
 
-
-class ConcreteModel(AbstractGeneProtein):
-    pass
-
-
-class Gene(ConcreteModel):
+class Gene(GeneProtein):
     TYPE = "Gene"
 
 
-class Protein(ConcreteModel):
+class Protein(GeneProtein):
     TYPE = "Protein"
 
 
@@ -193,24 +175,30 @@ class Protein(ConcreteModel):
 # Class that represents an annotation with the related information
 ####################################################################
 class Annotation(models.Model):
-    # Define the possible statuses for annotations here we have 3 possible statuses
-    VALIDATED = "validated"
-    PENDING = "pending"
-    REFUSED = "refused"
-
-    # List of choices available for the `status` field
-    ROLE_CHOICES = [
-        (VALIDATED, "validated"),
-        (PENDING, "pending"),
-        (REFUSED, "refused"),
-    ]
+    class State(models.IntegerChoices):
+        NOT_ANNOTATED = (0, "Not annotated")
+        IN_WORK = (1, "In work")
+        PENDING = (2, "Pending")
+        VALIDATED = (3, "Validated")
+    
 
     # Fields specific to Annotation
-    species = models.CharField(max_length=255, default="unknown")
     annotation_time = models.DateTimeField(null=True, blank=True)
-    validation_time = models.DateTimeField(auto_now=True)
+    validation_time = models.DateTimeField(auto_now=True,null=True)
 
-    gene_protein = models.ForeignKey(ConcreteModel, on_delete=models.CASCADE)
+    gene = models.CharField(max_length=255)
+    geneSymbol = models.CharField(max_length=255, blank = True)
+    geneBiotype = models.CharField(max_length=255, blank = True)
+    transcriptBiotype = models.CharField(max_length=255, blank = True)
+    description = models.TextField(blank = True)
+
+    gene_protein = models.ForeignKey(
+        "GeneProtein",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        help_text="Gene or protein to annotate",
+    )
 
     # Metadata for the annotation
     annotator = models.ForeignKey(
@@ -228,19 +216,11 @@ class Annotation(models.Model):
         blank=True,
         help_text="User who validated this annotation",
     )
-    status = models.CharField(
-        max_length=50,
-        choices=ROLE_CHOICES,
-        default=PENDING,
-        help_text="Current status of the annotation",
-    )
+    status = models.IntegerField(choices=State.choices, default=State.NOT_ANNOTATED)
+
     comment = models.TextField(
         blank=True, help_text="Optional comment or feedback on the annotation"
     )
-
-    # Validation flags
-    is_annotated = models.BooleanField(default=False)
-    is_validated = models.BooleanField(default=False)
 
     # String representation
     def __str__(self):
