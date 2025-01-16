@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 from django.conf import settings
-from annot.models import Genome, Gene, Protein
+from annot.models import Genome, Gene, Protein, Annotation, GeneProtein, Chromosome
 from annot.utils import parse, parse_allgenome
 import os
 import time
@@ -42,6 +42,7 @@ class Command(BaseCommand):
                             "cds_paths": file_path.replace(".fa", "_cds.fa"),
                             "pep_paths": file_path.replace(".fa", "_pep.fa"),
                         }
+
             self.log_message("FILES", f"Files discovered: {list(file.keys())}", step_start)
             for gfile in file:
                 step_start = time.time()
@@ -52,15 +53,26 @@ class Command(BaseCommand):
                 self.log_message("GENOME", "Genome parsed successfully", step_start)
 
                 # Create genome
+                print(genome_data["chromosome"])
                 genome = Genome.objects.create(
-                    sequence=genome_data["sequence"],
-                    chromosome=genome_data["chromosome"],
-                    start=genome_data["start"],
-                    end=genome_data["end"],
-                    strand=genome_data["strand"],
+                    id = genome_data["chromosome"],
+                    species = genome_data["species"],
+                    strain = genome_data["strain"],
+                    substrain = genome_data["substrain"]
                 )
                 self.log_message("GENOME", "Genome created successfully", step_start)
                 
+                # create Chromosome
+                chromosome = Chromosome.objects.create(
+                    id = genome_data["chromosome"],
+                    sequence = genome_data["sequence"],
+                    start = genome_data["start"],
+                    end = genome_data["end"],
+                    strand = genome_data["strand"],
+                    genome = genome
+                )
+                self.log_message("CHROMOSOME", "Chromosome created successfully", step_start)
+
                 # Parse CDS and pep
                 step_start = time.time()
                 cds_data = parse(file[gfile]["cds_paths"], isFile=True)
@@ -72,20 +84,30 @@ class Command(BaseCommand):
                 # Create protein and gene
                 step_start = time.time()
                 for pep, cds in zip(pep_data, cds_data):
-                    Protein.objects.create(
-                        accession_number=pep["id"],
-                        sequence=pep["sequence"],
-                        start=pep["start"],
-                        end=pep["end"],
-                        genome=genome,
-                    )
                     Gene.objects.create(
-                        accession_number=cds["id"],
+                        id=cds["id"],
                         sequence=cds["sequence"],
                         start=cds["start"],
                         end=cds["end"],
-                        genome=genome,
+                        chrom = chromosome,
                     )
+                    Protein.objects.create(
+                        id=pep["id"],
+                        sequence=pep["sequence"],
+                        start=pep["start"],
+                        end=pep["end"],
+                        chrom = chromosome,
+                    )
+                    if len(pep.keys()) > 6 :
+                        Annotation.objects.create(
+                            gene_protein= GeneProtein.objects.get(id=pep["id"]),
+                            gene = pep.get("gene",""),
+                            geneBiotype = pep.get("gene_biotype",""),
+                            geneSymbol = pep.get("gene_symbol",""),
+                            transcriptBiotype = pep.get("transcript_biotype",""),
+                            description = pep.get("description","")
+                        )
+                             
                 self.log_message("ENTRIES", "Proteins and Genes created successfully", step_start)
                 
             # Final message

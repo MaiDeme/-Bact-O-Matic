@@ -15,8 +15,8 @@ class Command(BaseCommand):
         # Permissions for annotations
         annotation_content_type = ContentType.objects.get_for_model(Annotation)
 
-        can_add_annotation = Permission.objects.get(codename="add_annotationgenome")
-        can_validate_annotation = Permission.objects.get(codename="validate_annotationgenome")
+        can_add_annotation = Permission.objects.get(codename="add_annotation")
+        can_validate_annotation = Permission.objects.get(codename="validate_annotation")
 
         # Assign permissions to groups
         annotator_group.permissions.add(can_add_annotation)

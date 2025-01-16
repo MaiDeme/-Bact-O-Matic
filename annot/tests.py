@@ -1,7 +1,7 @@
 from django.test import TestCase
 from django.core.management import call_command
 from django.conf import settings
-from annot.models import Genome, Gene, Protein
+from annot.models import Genome, Gene, Protein, Chromosome, Annotation
 import os
 
 class LoadDataTestCase(TestCase):
@@ -29,18 +29,21 @@ class LoadDataTestCase(TestCase):
         # Verify that the Genome entry was created
         genome = Genome.objects.first()
         self.assertIsNotNone(genome)
-        self.assertTrue(len(genome.sequence) > 0)
+
+        chromosome = Chromosome.objects.first()
+        self.assertIsNotNone(chromosome)
+        self.assertTrue(len(chromosome.sequence) > 0)
 
         # Verify that the Gene entries were created
         genes = Gene.objects.all()
         self.assertTrue(genes.exists())
         for gene in genes:
-            self.assertTrue(len(gene.accession_number) > 0)
+            self.assertTrue(len(gene.id) > 0)
             self.assertTrue(len(gene.sequence) > 0)
 
         # Verify that the Protein entries were created
         proteins = Protein.objects.all()
         self.assertTrue(proteins.exists())
         for protein in proteins:
-            self.assertTrue(len(protein.accession_number) > 0)
+            self.assertTrue(len(protein.id) > 0)
             self.assertTrue(len(protein.sequence) > 0)
