@@ -77,23 +77,34 @@ class CustomUser(AbstractUser):
     def __str__(self):
         return self.email
 
+
 ##################################
 # Class that represents the genome
 ##################################
 class Genome(models.Model):
-    # Field to store the genomic sequence as text (e.g., "ATCG...")
+    # Field to store the genomic sequence as text
     sequence = models.TextField(
         null=True,  # can be empty in the database
-        blank=True,  # can be left empty in formss
+        blank=True,  # can be left empty in forms
+        help_text="Complete nucleotide sequence of the genome",
     )
 
     # to store the chromosome name or identifier:
-    chromosome = models.CharField(max_length=255)
+    chromosome = models.CharField(
+        max_length=255, help_text="Name or identifier of the chromosome"
+    )
 
     # to store the start and end  position of the sequence on the chromosome
-    start = models.IntegerField(null=True)
-    end = models.IntegerField(null=True)
-    strand = models.IntegerField(null=True)
+    start = models.IntegerField(
+        null=True, help_text="Start position of the sequence on the chromosome."
+    )
+    end = models.IntegerField(
+        null=True, help_text="End position of the sequence on the chromosome."
+    )
+    strand = models.IntegerField(
+        null=True,
+        help_text="Strand direction: 1 for forward, -1 for reverse, 0 for unknown.",
+    )
 
     # verifying conditions ...
     def clean(self):
@@ -102,11 +113,16 @@ class Genome(models.Model):
 
     # storing the upload or modification time
     upload_time = models.DateTimeField(
-        auto_now_add=True  # Automatically updates to the current time when the object is saved
+        auto_now_add=True,  # Automatically updates to the current time when object is saved
+        help_text="Timestamp when the genome was uploaded.",
     )
 
     # Boolean field to indicate whether the sequence has been validated
-    is_validated = models.BooleanField("validated", default=False)
+    is_validated = models.BooleanField(
+        "validated",
+        default=False,
+        help_text="Indicates whether this genome sequence has been validated.",
+    )
 
     # String representation of the object
     def __str__(self):
@@ -160,6 +176,7 @@ class AbstractGeneProtein(models.Model):
         verbose_name_plural = "Genes/Proteins"
         abstract = True
 
+
 class ConcreteModel(AbstractGeneProtein):
     pass
 
@@ -193,7 +210,7 @@ class Annotation(models.Model):
     annotation_time = models.DateTimeField(null=True, blank=True)
     validation_time = models.DateTimeField(auto_now=True)
 
-    gene_protein = models.ForeignKey(ConcreteModel,on_delete=models.CASCADE)
+    gene_protein = models.ForeignKey(ConcreteModel, on_delete=models.CASCADE)
 
     # Metadata for the annotation
     annotator = models.ForeignKey(
