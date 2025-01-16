@@ -32,8 +32,3 @@ def signup_view(request):
 def annotations_list_view(request):
     annotations = Annotation.get_visible_annotations(request.user)
     return render(request, "annot/annotation_list.html", {"annotations": annotations})
-
-
-
-def home_view(request):
-    return render(request, 'home.html')
