@@ -1,5 +1,8 @@
 <!DOCTYPE html>
+{% extends 'base.html' %}
+{% block title %}Home - Bact O Matic{% endblock %}
 
+{% block content %}
 {% if user.is_authenticated %}
 <head>
     <title>Example Page</title>
@@ -19,3 +22,4 @@
 <p>You are not logged in</p>
 <a href="{% url 'login' %}">Log In</a>
 {% endif %}
+{% endblock %}
