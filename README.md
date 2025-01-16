@@ -14,6 +14,10 @@ python manage.py load_data
 python manage.py init_groups
 ```
 
+To generate the UML diagram whithout auto-generated tables like LogEntry, run the following command:
+```bash
+python manage.py graph_models -a -o my_project.png --exclude-models LogEntry,Session,ContentType,AbstractBaseSession,AbstractBaseUser,PermissionsMixin
+```
 
 
 If you wish to perfom tests simply run: 
