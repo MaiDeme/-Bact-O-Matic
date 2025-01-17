@@ -46,7 +46,7 @@ def blast_search(request):
         form = BlastForm(request.POST)
         if form.is_valid():
             sequence = form.cleaned_data['sequence']
-            #database = form.clean_data['database']
+            #database = form.cleaned_data['database']
             
             # Soumission de la séquence 
             params = {
@@ -79,6 +79,9 @@ def check_blast_status(rid):
     return "Status=READY" in response.text and "ThereAreHits=yes" in response.text
 
 def get_blast_results(rid):
-    params = {"CMD": "Get", "RID": rid, "FORMAT_TYPE": "JSON"}
+    params = {"CMD": "Get", "RID": rid, "FORMAT_TYPE": "Text"}
     response = requests.get(BLAST_URL, params=params)
-    return response.json()
+
+    print("Réponse brute de l'API:",response.text)
+
+    return response.text
