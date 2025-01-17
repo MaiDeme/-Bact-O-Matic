@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h1>Liste des annotations</h1>
+<ul>
+    {% for annotation in annotations %}
+        <li>
+            {{ annotation.species }} - 
+            {% if annotation.is_validated %}
+                Validée
+            {% else %}
+                En attente
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>
+
+{% endblock %}

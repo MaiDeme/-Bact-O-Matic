@@ -6,5 +6,8 @@ from . import views
 
 app_name = "annot"
 urlpatterns = [   
-    path("blast/", views.blast_search,name="blast")
+    path("", views.example_view, name="example"),
+    path("accounts/signup/", views.signup_view, name="signup"),
+    path("annotation/list", views.annotations_list_view, name="annotation_list"),
+    path("blast/", views.blast_search,name="blast"),
 ]
