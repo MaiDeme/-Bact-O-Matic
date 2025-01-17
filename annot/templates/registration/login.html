@@ -9,14 +9,24 @@
 
     {{ form }}
 
+    <br>
     <input type="submit" value="login">
 
-    <input type="hidden" name="next" value="{% url 'annot:example' %}">
+    <input type="hidden" name="next" value="{% url 'annot:home' %}">
 
 </form>
 
-
+<br>
 {# Assumes you set up the password_reset view in your URLconf #}
 
 <p><a href="{% url 'password_reset' %}">Lost password?</a></p>
+
+No account ? Create one :
+
+<p><a href="{% url 'annot:signup' %}">
+    <button> Sign in</button>
+</a></p>
+
+  
+
 {% endblock %}
