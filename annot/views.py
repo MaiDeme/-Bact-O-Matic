@@ -46,13 +46,13 @@ def blast_search(request):
         form = BlastForm(request.POST)
         if form.is_valid():
             sequence = form.cleaned_data['sequence']
-            #database = form.cleaned_data['database']
+            database = form.cleaned_data['database']
             
             # Soumission de la séquence 
             params = {
                 "CMD": "Put",
                 "PROGRAM": "blastn",
-                "DATABASE": "nt",
+                "DATABASE": database,
                 "QUERY": sequence
             }
             response = requests.post(BLAST_URL, data=params)
