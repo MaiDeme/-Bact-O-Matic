@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import CustomUser, Annotation
+from .models import CustomUser, Annotation, Gene, Protein
 
 class CustomUserAdmin(UserAdmin):
     
@@ -22,11 +22,14 @@ class CustomUserAdmin(UserAdmin):
     search_fields = ('email',)
     ordering = ('email',)
 
-class AnnotationGenomeAdmin(admin.ModelAdmin):
+class AnnotationAdmin(admin.ModelAdmin):
     model = Annotation
-    list_display = ('annotator', 'status')
+    list_display = ('gene_protein','annotator', 'status')
     list_filter = ('annotator', 'status')
 
 
 admin.site.register(CustomUser, CustomUserAdmin)
-admin.site.register(Annotation, AnnotationGenomeAdmin)
+admin.site.register(Annotation, AnnotationAdmin)
+
+admin.site.register(Gene)
+admin.site.register(Protein)

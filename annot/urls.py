@@ -3,10 +3,10 @@ from django.urls import path
 from django.urls import include
 from . import views
 
-
 app_name = "annot"
 urlpatterns = [   
-    path("", views.example_view, name="example"),
+    path("", views.home_view, name="home"),
     path("accounts/signup/", views.signup_view, name="signup"),
+    path("gene_protein/<str:pk>/", views.GeneProteinDetailView.as_view(), name="gene_protein_detail"),
     path("annotation/list", views.annotations_list_view, name="annotation_list"),
 ]

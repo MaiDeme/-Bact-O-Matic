@@ -8,9 +8,11 @@
     <title>Example Page</title>
 </head>
 <body>
-    <h1>{{ greeting }}</h1>
-    <p>Your mail is : {{ user.email }} </p>
+    <h1>Welcome to Bact-O-Matic !</h1>
+    <p>Your are logged in as {{ user.email }} </p>
 
+
+    <a href="{% url 'annot:annotation_list' %}">Available annotations</a>
 </body>
 
 <form action="{% url 'logout' %}" method="post">

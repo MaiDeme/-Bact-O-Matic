@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h1>Details for {{ object.id }}</h1>
+
+<p><strong>Type:</strong> {{ object.TYPE }}</p>
+<p><strong>Chromosome:</strong> {{ object.chrom }}</p>
+<p><strong>Start position:</strong> {{ object.start }}</p>
+<p><strong>End position:</strong> {{ object.end }}</p>
+<p><strong>Strand:</strong> {{ object.get_strand_display }}</p>
+
+{% if is_annotated %}
+    <h2>Annotation</h2>
+    {% if annotation %}
+        <p><strong>Gene:</strong> {{ annotation.gene }}</p>
+        <p><strong>Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
+        <p><strong>Gene Biotype:</strong> {{ annotation.geneBiotype }}</p>
+        <p><strong>Transcript Biotype:</strong> {{ annotation.transcriptBiotype }}</p>
+        <p><strong>Description:</strong> {{ annotation.description }}</p>
+        <p><strong>Comment:</strong> {{ annotation.comment }}</p>
+        <p><strong>Annotator:</strong> {{ annotation.annotator }}</p>
+        <p><strong>Validator:</strong> {{ annotation.validator }}</p>
+        <p><strong>Status:</strong> {{ annotation.get_status_display }}</p>
+    {% else %}
+        <p>The annotation exists, but you do not have permission to view it.</p>
+    {% endif %}
+{% else %}
+    <p>This gene/protein is not annotated.</p>
+{% endif %}
+
+{% endblock %}

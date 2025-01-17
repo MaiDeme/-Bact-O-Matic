@@ -149,6 +149,9 @@ class GeneProtein(models.Model):
    
     chrom = models.ForeignKey(Chromosome, on_delete=models.CASCADE)
     sequence = models.TextField()
+
+    TYPE = "Gene/Protein"
+
     # verification step
     def clean(self):
         if self.start > self.end:
@@ -157,7 +160,7 @@ class GeneProtein(models.Model):
     # String representation of the object
     def __str__(self):
         # Combines the accession number and the type for a meaningful representation
-        return self.accession_number + " " + self.type
+        return self.id + " " + self.TYPE
 
     class Meta:
         verbose_name = "Gene/Protein"
@@ -227,18 +230,21 @@ class Annotation(models.Model):
         if self.gene_protein:
             return f"Annotation for {self.gene_protein.accession_number} - Status: {self.status}"
         return f"Annotation - Status: {self.status}"
-
+    
     @staticmethod
     def get_visible_annotations(user):
         """
         Static method to return visible annotations for a given user.
         """
         if user.groups.filter(name="Validator").exists():
+            # Validators can see all annotations
             return Annotation.objects.all()
         elif user.groups.filter(name="Annotator").exists():
-            return Annotation.objects.filter(Q(is_validated=True) | Q(annotator=user))
+            # Annotators can see validated annotations or their own annotations
+            return Annotation.objects.filter(Q(status=Annotation.State.VALIDATED) | Q(annotator=user))
         else:
-            return Annotation.objects.filter(is_validated=True)
+            # Other users can only see validated annotations
+            return Annotation.objects.filter(status=Annotation.State.VALIDATED)
 
     class Meta:
         verbose_name = "Annotation"
