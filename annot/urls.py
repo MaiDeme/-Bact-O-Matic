@@ -9,4 +9,5 @@ urlpatterns = [
     path("accounts/signup/", views.signup_view, name="signup"),
     path("gene_protein/<str:pk>/", views.GeneProteinDetailView.as_view(), name="gene_protein_detail"),
     path("annotation/list", views.annotations_list_view, name="annotation_list"),
+    path("blast/", views.blast_search,name="blast"),
 ]
