@@ -21,6 +21,13 @@ class SignupForm(UserCreationForm):
             user.save()  # Call the save method of CustomUser
         return user
 
+class CustomUserUpdateForm(forms.ModelForm):
+    class Meta:
+        model = CustomUser
+        fields = ["email", "first_name", "last_name", "phone_number", 'role']  
+
+
+
 class BlastForm(forms.Form):
     sequence = forms.CharField(
         widget=forms.Textarea(attrs={'placeholder': 'Enter your sequence here'}),
