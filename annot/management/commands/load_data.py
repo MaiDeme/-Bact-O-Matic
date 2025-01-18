@@ -105,7 +105,8 @@ class Command(BaseCommand):
                             geneBiotype = pep.get("gene_biotype",""),
                             geneSymbol = pep.get("gene_symbol",""),
                             transcriptBiotype = pep.get("transcript_biotype",""),
-                            description = pep.get("description","")
+                            description = pep.get("description",""),
+                            status = Annotation.State.VALIDATED,
                         )
                              
                 self.log_message("ENTRIES", "Proteins and Genes created successfully", step_start)
