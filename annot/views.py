@@ -1,35 +1,85 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.generic import CreateView, DetailView
+from django.views.generic.edit import UpdateView
 from django.urls import reverse_lazy
-from django.contrib.auth import login, logout  
+from django.contrib.auth import login, update_session_auth_hash 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import UserCreationForm  
+from django.contrib.auth.forms import PasswordChangeForm 
 from django.http import JsonResponse
-from .forms import BlastForm 
+
 import requests
 import time
 
 from django.core.paginator import Paginator
 
-from .forms import SignupForm
-from .models import Annotation, GeneProtein
+from .forms import SignupForm, CustomUserUpdateForm, BlastForm
+from .models import Annotation, GeneProtein, CustomUser
 
-
+#view for the home page
 def home_view(request):
     return render(request, 'annot/home.html')
 
-
+# view for the sign up page
 def signup_view(request):
+     # Handle the case where the user submits the form (POST request)
     if request.method == 'POST':
         form = SignupForm(request.POST)
         if form.is_valid():
+            # Save the new user to the database
             user = form.save() 
+            # Log the user in after successful registration
             login(request, user)
             return redirect('annot/home.html')
     else:
+        # Handle the case where the user simply accesses the signup page (GET request)
         form = SignupForm()
     return render(request, 'registration/signup.html', {'form': form})
+
+
+# View to display user profile and related annotations
+@login_required
+def user_profile_view(request):
+    user = request.user
+
+    # Fetch annotations written by the user and validated annotations for validators
+    written_annotations = Annotation.objects.filter(annotator=user)
+    validated_annotations = Annotation.objects.filter(validator=user)
+
+    context = {
+        "user": user,
+        "written_annotations": written_annotations,
+        "validated_annotations": validated_annotations,
+    }
+    return render(request, "user/profile.html", context)
+
+# View to update user profile
+class UserProfileUpdateView(UpdateView):
+    model = CustomUser
+    form_class = CustomUserUpdateForm
+    template_name = "user/profile_update.html"
+
+    def get_object(self):
+        # Ensure the logged-in user can only edit their own profile
+        return self.request.user
+
+    def get_success_url(self):
+        # Redirect to the profile page after a successful update
+        return "/user/profile/"
+
+# View to change password
+@login_required
+def change_password_view(request):
+    if request.method == 'POST':
+        form = PasswordChangeForm(user=request.user, data=request.POST)
+        if form.is_valid():
+            form.save()
+            update_session_auth_hash(request, form.user)  # Keep the user logged in after password change
+            return redirect("/user/profile/")
+    else:
+        form = PasswordChangeForm(user=request.user)
+
+    return render(request, "user/change_password.html", {"form": form})
 
 
 class GeneProteinDetailView(LoginRequiredMixin,DetailView):
@@ -63,6 +113,9 @@ def annotations_list_view(request):
     page_obj = paginator.get_page(page_number)
 
     return render(request, "annot/annotation_list.html", {"page_obj": page_obj})
+
+
+
 
 
 BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
