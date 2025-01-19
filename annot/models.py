@@ -148,7 +148,6 @@ class GeneProtein(models.Model):
     end = models.IntegerField()
    
     chrom = models.ForeignKey(Chromosome, on_delete=models.CASCADE)
-    sequence = models.TextField()
 
     TYPE = "Gene/Protein"
 
@@ -169,10 +168,21 @@ class GeneProtein(models.Model):
 class Gene(GeneProtein):
     TYPE = "Gene"
 
+    # Sequence for the gene (nucleotide sequence)
+    nucleotide_sequence = models.TextField(help_text="The nucleotide sequence of the gene.",default="ATGC")
+
+    def __str__(self):
+        return f"Gene {self.id}"
+
 
 class Protein(GeneProtein):
     TYPE = "Protein"
 
+    # Sequence for the protein (amino acid sequence)
+    protein_sequence = models.TextField(help_text="The amino acid sequence of the protein.",default="KLMK")
+
+    def __str__(self):
+        return f"Protein {self.id}"
 
 ####################################################################
 # Class that represents an annotation with the related information

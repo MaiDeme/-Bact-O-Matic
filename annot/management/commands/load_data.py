@@ -86,14 +86,14 @@ class Command(BaseCommand):
                 for pep, cds in zip(pep_data, cds_data):
                     Gene.objects.create(
                         id=cds["id"],
-                        sequence=cds["sequence"],
+                        nucleotide_sequence=cds["sequence"],
                         start=cds["start"],
                         end=cds["end"],
                         chrom = chromosome,
                     )
                     Protein.objects.create(
                         id=pep["id"],
-                        sequence=pep["sequence"],
+                        protein_sequence=pep["sequence"],
                         start=pep["start"],
                         end=pep["end"],
                         chrom = chromosome,
