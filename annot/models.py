@@ -84,7 +84,7 @@ class CustomUser(AbstractUser):
 class Genome(models.Model):
 
     class State(models.IntegerChoices):
-        BLANK = (0, "Not annotated")
+        BLANK = (0, "No genes/proteins")
         IN_WORK = (1, "In work")
         VALIDATED = (2, "Validated")
 
@@ -92,6 +92,7 @@ class Genome(models.Model):
     species = models.CharField(max_length=255)
     strain = models.CharField(max_length=255)
     substrain = models.CharField(max_length=255, blank=True)
+
     status = models.IntegerField(choices=State.choices, default=State.BLANK)
         
     def __str__(self):
