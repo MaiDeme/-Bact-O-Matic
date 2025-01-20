@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h1>Genomes</h1>
+
+<ul>
+    {% for genome in page_obj %}
+        <li>
+            <a href="{% url 'annot:genome_detail' genome.id %}">
+                {{ genome }}
+            </a>
+            - {{ genome.get_status_display }}
+        </li>
+    {% endfor %}
+
+{% endblock %}
