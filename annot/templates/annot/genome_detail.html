@@ -1,4 +1,11 @@
 {% extends 'base.html' %}
 {% block content %}
 
+
+<h1>Details for Genome {{ object.id }}</h1>
+
+<p><strong>Species:</strong> {{ object.species }}</p>
+<p><strong>Strain:</strong> {{ object.strain }}</p>
+<p><strong>Substrain:</strong> {{ object.substrain }}</p>
+
 {% endblock %}
