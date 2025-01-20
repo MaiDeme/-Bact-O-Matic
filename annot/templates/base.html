@@ -35,19 +35,19 @@
         </a>
         <ul class="nav nav-pills flex-column">
             <li class="nav-item">
-                <a class="nav-link active" href="/">Home</a>
+                <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">Home</a> 
             </li>
             <li class="nav-item">
-                <a class="nav-link" href="annotation/list">Annotation</a>
+                <a class="nav-link {% if request.path == '/annotation/list/' %}active{% endif %}" href="/annotation/list/">Annotation</a> 
             </li>
             <li class="nav-item">
-                <a class="nav-link" href="genome/list">Genome</a>
+                <a class="nav-link {% if request.path == '/genome/list/' %}active{% endif %}" href="/genome/list/">Genome</a>        
             </li>
             <li class="nav-item">
-                <a class="nav-link" href="#">Search</a>
+                <a class="nav-link {% if request.path == '/search/' %}active{% endif %}" href="/#/">Search</a> 
             </li>
             <li class="nav-item">
-                <a class="nav-link" href="user/profile">Profile</a>
+                <a class="nav-link {% if request.path == '/user/profile/' %}active{% endif %}" href="/user/profile/">Profile</a>
             </li>
         </ul>
     </nav>
