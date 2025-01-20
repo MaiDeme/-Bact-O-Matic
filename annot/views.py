@@ -14,7 +14,7 @@ import time
 from django.core.paginator import Paginator
 
 from .forms import SignupForm, CustomUserUpdateForm, BlastForm
-from .models import Annotation, GeneProtein, CustomUser, Genome
+from .models import Annotation, GeneProtein, CustomUser, Genome, Chromosome
 
 #view for the home page
 def home_view(request):
@@ -130,11 +130,15 @@ class GenomeDetailView(LoginRequiredMixin,DetailView):
         context = super().get_context_data(**kwargs)
         genome = self.object
 
-        # Fetch associated annotations
-        annotations = Annotation.objects.filter(genome=genome)
+        # Fetch Chromosomes
+        chromosomes = Chromosome.objects.filter(genome=genome)
+        context["chromosomes"] = chromosomes
 
-        # Paginate the annotations - 50 per page
-        paginator = Paginator(annotations, 50)
+        # Fetch GeneProteins associated with these chromosomes
+        gen_prot = GeneProtein.objects.filter(chrom__in=chromosomes)
+
+        # Paginate the GeneProteins - 50 per page
+        paginator = Paginator(gen_prot, 50)
         page_number = self.request.GET.get('page')
         page_obj = paginator.get_page(page_number)
 
