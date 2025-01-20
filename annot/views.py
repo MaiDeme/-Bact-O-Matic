@@ -14,7 +14,7 @@ import time
 from django.core.paginator import Paginator
 
 from .forms import SignupForm, CustomUserUpdateForm, BlastForm
-from .models import Annotation, GeneProtein, CustomUser
+from .models import Annotation, GeneProtein, CustomUser, Genome
 
 #view for the home page
 def home_view(request):
@@ -115,8 +115,31 @@ def annotations_list_view(request):
     return render(request, "annot/annotation_list.html", {"page_obj": page_obj})
 
 
+@login_required
+def genome_list_view(request):
+    genomes = Genome.objects.all()
 
+    
+    return render(request, "annot/genome_list.html", {"page_obj": genomes})
 
+class GenomeDetailView(LoginRequiredMixin,DetailView):
+    model = Genome
+    template_name = "annot/genome_detail.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        genome = self.object
+
+        # Fetch associated annotations
+        annotations = Annotation.objects.filter(genome=genome)
+
+        # Paginate the annotations - 50 per page
+        paginator = Paginator(annotations, 50)
+        page_number = self.request.GET.get('page')
+        page_obj = paginator.get_page(page_number)
+
+        context["page_obj"] = page_obj
+        return context
 
 BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
 

@@ -13,4 +13,7 @@ urlpatterns = [
     path("gene_protein/<str:pk>/", views.GeneProteinDetailView.as_view(), name="gene_protein_detail"),
     path("annotation/list", views.annotations_list_view, name="annotation_list"),
     path("blast/", views.blast_search,name="blast"),
+    path("genome/list",views.genome_list_view,name="genome_list"),
+    path("genome/<str:pk>", views.GenomeDetailView.as_view(),name="genome_detail"),
+    
 ]
