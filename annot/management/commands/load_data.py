@@ -1,9 +1,12 @@
 from django.core.management.base import BaseCommand
 from django.conf import settings
+from django.db import transaction
 from annot.models import Genome, Gene, Protein, Annotation, GeneProtein, Chromosome
 from annot.utils import parse, parse_allgenome
+from annot.signals import disable_signals, enable_signals
 import os
 import time
+
 
 
 class Command(BaseCommand):
@@ -52,67 +55,75 @@ class Command(BaseCommand):
                 genome_data = parse_allgenome(file[gfile]["file_path"], isFile=True)
                 self.log_message("GENOME", "Genome parsed successfully", step_start)
 
-                # Create genome
-                print(genome_data["chromosome"])
-                genome = Genome.objects.create(
-                    id = genome_data["chromosome"],
-                    species = genome_data["species"],
-                    strain = genome_data["strain"],
-                    substrain = genome_data["substrain"]
-                )
-                self.log_message("GENOME", "Genome created successfully", step_start)
-                
-                # create Chromosome
-                chromosome = Chromosome.objects.create(
-                    id = genome_data["chromosome"],
-                    sequence = genome_data["sequence"],
-                    start = genome_data["start"],
-                    end = genome_data["end"],
-                    strand = genome_data["strand"],
-                    genome = genome
-                )
-                self.log_message("CHROMOSOME", "Chromosome created successfully", step_start)
-
-                # Parse CDS and pep
-                step_start = time.time()
-                cds_data = parse(file[gfile]["cds_paths"], isFile=True)
-                self.log_message("CDS", f"CDS data read. Total entries: {len(cds_data)}", step_start)
-
-                pep_data = parse(file[gfile]["pep_paths"], isFile=True)
-                self.log_message("PEP", f"Peptide data read. Total entries: {len(pep_data)}", step_start)
-
-                # Create protein and gene
-                step_start = time.time()
-                for pep, cds in zip(pep_data, cds_data):
-                    Gene.objects.create(
-                        id=cds["id"],
-                        nucleotide_sequence=cds["sequence"],
-                        start=cds["start"],
-                        end=cds["end"],
-                        chrom = chromosome,
+                disable_signals()
+                with transaction.atomic():
+                    genome = Genome.objects.create(
+                        id = genome_data["chromosome"],
+                        species = genome_data["species"],
+                        strain = genome_data["strain"],
+                        substrain = genome_data["substrain"],
+                        status = Genome.State.IN_WORK
                     )
-                    Protein.objects.create(
-                        id=pep["id"],
-                        protein_sequence=pep["sequence"],
-                        start=pep["start"],
-                        end=pep["end"],
-                        chrom = chromosome,
+                    if gfile != "new_coli.fa":
+                        print('im HEREEEEE')
+                        genome.status = Genome.State.VALIDATED
+                        genome.save()
+                    self.log_message("GENOME", "Genome created successfully", step_start)
+                    
+                    # create Chromosome
+                    chromosome = Chromosome.objects.create(
+                        id = genome_data["chromosome"],
+                        sequence = genome_data["sequence"],
+                        start = genome_data["start"],
+                        end = genome_data["end"],
+                        strand = genome_data["strand"],
+                        genome = genome
                     )
-                    if len(pep.keys()) > 6 :
-                        Annotation.objects.create(
-                            gene_protein= GeneProtein.objects.get(id=pep["id"]),
-                            gene = pep.get("gene",""),
-                            geneBiotype = pep.get("gene_biotype",""),
-                            geneSymbol = pep.get("gene_symbol",""),
-                            transcriptBiotype = pep.get("transcript_biotype",""),
-                            description = pep.get("description",""),
-                            status = Annotation.State.VALIDATED,
+                    self.log_message("CHROMOSOME", "Chromosome created successfully", step_start)
+    
+                    # Parse CDS and pep
+                    step_start = time.time()
+                    cds_data = parse(file[gfile]["cds_paths"], isFile=True)
+                    self.log_message("CDS", f"CDS data read. Total entries: {len(cds_data)}", step_start)
+    
+                    pep_data = parse(file[gfile]["pep_paths"], isFile=True)
+                    self.log_message("PEP", f"Peptide data read. Total entries: {len(pep_data)}", step_start)
+    
+                    # Create protein and gene
+                    step_start = time.time()
+                    # list of object to create in bulk 
+                    for pep, cds in zip(pep_data, cds_data):
+                        Gene.objects.create(
+                            id=cds["id"],
+                            nucleotide_sequence=cds["sequence"],
+                            start=cds["start"],
+                            end=cds["end"],
+                            chrom = chromosome,
                         )
+                        Protein.objects.create(
+                            id=pep["id"],
+                            protein_sequence=pep["sequence"],
+                            start=pep["start"],
+                            end=pep["end"],
+                            chrom = chromosome,
+                        )
+                   
+                        if len(pep.keys()) > 6 :
+                            Annotation.objects.create(
+                                gene_protein= GeneProtein.objects.get(id=pep["id"]),
+                                gene = pep.get("gene",""),
+                                geneBiotype = pep.get("gene_biotype",""),
+                                geneSymbol = pep.get("gene_symbol",""),
+                                transcriptBiotype = pep.get("transcript_biotype",""),
+                                description = pep.get("description",""),
+                                status = Annotation.State.VALIDATED,
+                            )
                              
                 self.log_message("ENTRIES", "Proteins and Genes created successfully", step_start)
                 
             # Final message
             self.stdout.write(self.style.SUCCESS("Data loaded successfully"))
+            enable_signals()
 
         except FileNotFoundError as e:
             self.stdout.write(
