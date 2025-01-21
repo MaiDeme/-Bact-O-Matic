@@ -15,5 +15,6 @@ urlpatterns = [
     path("blast/", views.blast_search,name="blast"),
     path("genome/list/",views.genome_list_view,name="genome_list"),
     path("genome/<str:pk>/", views.GenomeDetailView.as_view(),name="genome_detail"),
+    path("search/", views.genome_search_view, name="genome_search"),
     
 ]
