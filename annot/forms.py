@@ -29,6 +29,10 @@ class CustomUserUpdateForm(forms.ModelForm):
         fields = ["email", "first_name", "last_name", "phone_number", 'role']  
 
 
+class AnnotationForm(forms.ModelForm):
+    class Meta:
+        model = Annotation
+        fields = ['gene', 'geneSymbol', 'geneBiotype', 'transcriptBiotype', 'description']
 
 class BlastForm(forms.Form):
     sequence = forms.CharField(

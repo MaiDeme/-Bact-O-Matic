@@ -4,19 +4,17 @@ from django.views.generic.edit import UpdateView
 from django.urls import reverse_lazy
 from django.contrib.auth import login, update_session_auth_hash 
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import PasswordChangeForm 
-from django.http import JsonResponse
-from django.shortcuts import render
-import re
-from django.core.paginator import Paginator
-from django.db.models import Q
-from .forms import GenomeSearchForm
+from django.http import HttpResponseForbidden
+from django.utils.timezone import now
+
 import requests
 import time
 from django.core.paginator import Paginator
-from .forms import SignupForm, CustomUserUpdateForm, BlastForm
-from .models import Annotation, GeneProtein, CustomUser, Genome, Chromosome,Gene, Protein
+
+from .forms import SignupForm, CustomUserUpdateForm, BlastForm, AnnotationForm
+from .models import Annotation, GeneProtein, CustomUser, Genome, Chromosome
 
 # view for the home page
 def home_view(request):
@@ -84,6 +82,7 @@ def change_password_view(request):
     return render(request, "user/change_password.html", {"form": form})
 
 
+
 class GeneProteinDetailView(LoginRequiredMixin,DetailView):
     model = GeneProtein
     template_name = "annot/gene_protein_detail.html"
@@ -120,32 +119,148 @@ def annotations_list_view(request):
 @login_required
 def genome_list_view(request):
     genomes = Genome.objects.all()
-
-    
     return render(request, "annot/genome_list.html", {"page_obj": genomes})
 
-class GenomeDetailView(LoginRequiredMixin,DetailView):
+
+class GenomeDetailView(LoginRequiredMixin, DetailView):
     model = Genome
     template_name = "annot/genome_detail.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         genome = self.object
-
-        # Fetch Chromosomes
         chromosomes = Chromosome.objects.filter(genome=genome)
         context["chromosomes"] = chromosomes
 
-        # Fetch GeneProteins associated with these chromosomes
-        gen_prot = GeneProtein.objects.filter(chrom__in=chromosomes)
+        # Annotated gene/proteins filtered by categories
+        validated_annotations = GeneProtein.objects.filter(
+            id__in=Annotation.objects.filter(status=Annotation.State.VALIDATED).values_list("gene_protein", flat=True),
+            chrom__in=chromosomes
+        )
 
-        # Paginate the GeneProteins - 50 per page
-        paginator = Paginator(gen_prot, 50)
-        page_number = self.request.GET.get('page')
-        page_obj = paginator.get_page(page_number)
+        in_work_annotations = GeneProtein.objects.filter(
+            id__in=Annotation.objects.filter(
+                status__in=[Annotation.State.IN_WORK, Annotation.State.PENDING]
+            ).values_list("gene_protein", flat=True),
+            chrom__in=chromosomes
+        )
 
-        context["page_obj"] = page_obj
+        no_annotations = GeneProtein.objects.filter(
+            chrom__in=chromosomes
+        ).exclude(
+            id__in=Annotation.objects.exclude(
+                status=Annotation.State.REJECTED
+            ).values_list("gene_protein", flat=True)
+        )
+
+        context["validated_count"] = validated_annotations.count()
+        context["in_work_count"] = in_work_annotations.count()
+        context["no_annotation_count"] = no_annotations.count()
+
         return context
+
+@login_required
+def validated_genes_view(request, genome_id):
+    genome = get_object_or_404(Genome, id=genome_id)
+    chromosomes = Chromosome.objects.filter(genome=genome)
+    validated_genes = Annotation.objects.filter(
+        status=Annotation.State.VALIDATED,
+        gene_protein__chrom__in=chromosomes
+    )
+
+    paginator = Paginator(validated_genes, 50)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    return render(request, "annot/gene_list.html", {"page_obj": page_obj, "genome": genome})
+
+@login_required
+def in_work_genes_view(request, genome_id):
+    genome = get_object_or_404(Genome, id=genome_id)
+    chromosomes = Chromosome.objects.filter(genome=genome)
+    in_work_genes = Annotation.objects.filter(
+        status__in=[Annotation.State.IN_WORK, Annotation.State.PENDING],
+        gene_protein__chrom__in=chromosomes
+    )
+
+    paginator = Paginator(in_work_genes, 50)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    return render(request, "annot/gene_list.html", {"page_obj": page_obj, "genome": genome})
+
+@login_required
+def no_annotation_genes_view(request, genome_id):
+    genome = get_object_or_404(Genome, id=genome_id)
+    chromosomes = Chromosome.objects.filter(genome=genome)
+    no_annotation_genes = GeneProtein.objects.filter(
+        chrom__in=chromosomes
+    ).exclude(
+        id__in=Annotation.objects.exclude(
+            status=Annotation.State.REJECTED
+        ).values_list("gene_protein", flat=True)
+    )
+
+    paginator = Paginator(no_annotation_genes, 50)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    return render(request, "annot/gene_list.html", {"page_obj": page_obj, "genome": genome})
+
+
+
+# View to create an annotation
+@login_required
+@permission_required('app.add_annotation', raise_exception=True)
+def create_annotation(request, gene_protein_id):
+    gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
+
+    # Check if an annotation already exists and is not rejected
+    existing_annotations = Annotation.objects.filter(
+        gene_protein=gene_protein
+    ).exclude(status=Annotation.State.REJECTED)
+
+    if existing_annotations.exists():
+        return HttpResponseForbidden("This gene/protein already has an annotation.")
+
+    # If no valid annotations exist, allow creation
+    if request.method == 'POST':
+        form = AnnotationForm(request.POST)
+        if form.is_valid():
+            annotation = form.save(commit=False)
+            annotation.gene_protein = gene_protein
+            annotation.annotator = request.user
+            annotation.status = Annotation.State.IN_WORK
+            annotation.save()
+            return redirect('user_profile')
+    else:
+        form = AnnotationForm()
+
+    return render(request, 'annot/create_annotation.html', {'form': form, 'gene_protein': gene_protein})
+
+# View to edit an existing annotation
+@login_required
+def edit_annotation(request, annotation_id):
+    annotation = get_object_or_404(Annotation, id=annotation_id)
+
+    # Ensure the logged-in user is the annotator and the annotation is editable
+    if annotation.annotator != request.user:
+        return HttpResponseForbidden("You are not allowed to edit this annotation.")
+    if annotation.status != Annotation.State.IN_WORK:
+        return HttpResponseForbidden("This annotation cannot be edited.")
+
+    if request.method == 'POST':
+        form = AnnotationForm(request.POST, instance=annotation)
+        if form.is_valid():
+            annotation = form.save()
+            # If the user clicks "Submit", change status to PENDING and set annotation_time
+            if 'submit' in request.POST:
+                annotation.status = Annotation.State.PENDING
+                annotation.annotation_time = now()
+            annotation.save()
+            return redirect('user_profile')
+    else:
+        form = AnnotationForm(instance=annotation)
+
+    return render(request, 'annot/edit_annotation.html', {'form': form, 'annotation': annotation})
+
 
 BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
 
