@@ -1,5 +1,8 @@
 {% extends 'base.html' %}
+{% load static %}
+
 {% block content %}
+
 
 
 <h1>Details for Genome {{ object.id }}</h1>
@@ -7,5 +10,38 @@
 <p><strong>Species:</strong> {{ object.species }}</p>
 <p><strong>Strain:</strong> {{ object.strain }}</p>
 <p><strong>Substrain:</strong> {{ object.substrain }}</p>
+
+<script src="https://d3js.org/d3.v7.min.js"></script> <!-- Include D3.js -->
+    <style>
+        .gene {
+            fill: steelblue;
+            cursor: pointer;
+        }
+        .gene:hover {
+            fill: orange;
+        }
+        .tooltip {
+            position: absolute;
+            background: #fff;
+            border: 1px solid #ddd;
+            padding: 5px;
+            font-size: 12px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>Genome Visualization</h1>
+
+    <!-- SVG Container -->
+    <div id="visualization">
+        <svg width="800" height="200"></svg>
+    </div>
+
+    <!-- Tooltip for showing gene information -->
+    <div id="tooltip" class="tooltip" style="display: none;"></div>
+
+    <!-- Link the external JavaScript file -->
+    <script src="{% static 'js/genome.js' %}"></script>
 
 {% endblock %}
