@@ -194,6 +194,7 @@ class Annotation(models.Model):
         IN_WORK = (1, "In work")
         PENDING = (2, "Pending")
         VALIDATED = (3, "Validated")
+        REJECTED = (4, "Rejected")
     
 
     # Fields specific to Annotation
