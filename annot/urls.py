@@ -20,5 +20,6 @@ urlpatterns = [
      path("genome/<str:genome_id>/validated-genes/", views.validated_genes_view, name="validated_genes"),
     path("genome/<str:genome_id>/in-work-genes/", views.in_work_genes_view, name="in_work_genes"),
     path("genome/<str:genome_id>/no-annotation-genes/", views.no_annotation_genes_view, name="no_annotation_genes"),
+    path("search/", views.genome_search_view, name="genome_search"),
     
 ]
