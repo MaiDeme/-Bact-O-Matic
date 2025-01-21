@@ -12,9 +12,14 @@ urlpatterns = [
     path("user/profile/change-password/", views.change_password_view, name="change_password"),
     path("gene_protein/<str:pk>/", views.GeneProteinDetailView.as_view(), name="gene_protein_detail"),
     path("annotation/list/", views.annotations_list_view, name="annotation_list"),
+    path('annotations/create/<str:gene_protein_id>/', views.create_annotation, name='create_annotation'),
+    path('annotations/edit/<int:annotation_id>/', views.edit_annotation, name='edit_annotation'),
     path("blast/", views.blast_search,name="blast"),
     path("genome/list/",views.genome_list_view,name="genome_list"),
     path("genome/<str:pk>/", views.GenomeDetailView.as_view(),name="genome_detail"),
+     path("genome/<str:genome_id>/validated-genes/", views.validated_genes_view, name="validated_genes"),
+    path("genome/<str:genome_id>/in-work-genes/", views.in_work_genes_view, name="in_work_genes"),
+    path("genome/<str:genome_id>/no-annotation-genes/", views.no_annotation_genes_view, name="no_annotation_genes"),
     path("search/", views.genome_search_view, name="genome_search"),
     
 ]
