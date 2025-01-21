@@ -84,7 +84,7 @@ def change_password_view(request):
 
 
 
-class GeneProteinDetailView(LoginRequiredMixin,DetailView):
+class GeneProteinDetailView(LoginRequiredMixin, DetailView):
     model = GeneProtein
     template_name = "annot/gene_protein_detail.html"
 
@@ -102,6 +102,8 @@ class GeneProteinDetailView(LoginRequiredMixin,DetailView):
             if annotation in Annotation.get_visible_annotations(self.request.user):
                 context["annotation"] = annotation
 
+        # Pass permission to annotate if the user has the required permission
+        context["can_annotate"] = not annotation and self.request.user.has_perm('app.add_annotation')
         return context
 
 @login_required
@@ -207,21 +209,18 @@ def no_annotation_genes_view(request, genome_id):
 
 
 
-# View to create an annotation
+# View to cannotate a gene
 @login_required
 @permission_required('app.add_annotation', raise_exception=True)
 def create_annotation(request, gene_protein_id):
     gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
 
-    # Check if an annotation already exists and is not rejected
-    existing_annotations = Annotation.objects.filter(
-        gene_protein=gene_protein
-    ).exclude(status=Annotation.State.REJECTED)
+    # Check if an annotation already exists for this gene and is not rejected
+    existing_annotations = Annotation.objects.filter(gene_protein=gene_protein).exclude(status=Annotation.State.REJECTED)
 
     if existing_annotations.exists():
-        return HttpResponseForbidden("This gene/protein already has an annotation.")
+        return redirect('annot:gene_protein_detail', pk=gene_protein_id)
 
-    # If no valid annotations exist, allow creation
     if request.method == 'POST':
         form = AnnotationForm(request.POST)
         if form.is_valid():
@@ -230,11 +229,13 @@ def create_annotation(request, gene_protein_id):
             annotation.annotator = request.user
             annotation.status = Annotation.State.IN_WORK
             annotation.save()
-            return redirect('user_profile')
+            return redirect('annot:gene_protein_detail', pk=gene_protein_id)
     else:
         form = AnnotationForm()
 
     return render(request, 'annot/create_annotation.html', {'form': form, 'gene_protein': gene_protein})
+
+
 
 # View to edit an existing annotation
 @login_required

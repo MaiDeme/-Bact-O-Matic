@@ -26,6 +26,9 @@
     {% endif %}
 {% else %}
     <p>This gene/protein is not annotated.</p>
+    {% if can_annotate %}
+        <a href="{% url 'annot:create_annotation' object.id %}" class="btn btn-primary">Annotate this Gene</a>
+    {% endif %}
 {% endif %}
 
 {% endblock %}
