@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
-from .models import CustomUser
+from .models import CustomUser, Annotation
 
 class SignupForm(UserCreationForm):
     role = forms.ChoiceField(
@@ -27,6 +27,10 @@ class CustomUserUpdateForm(forms.ModelForm):
         fields = ["email", "first_name", "last_name", "phone_number", 'role']  
 
 
+class AnnotationForm(forms.ModelForm):
+    class Meta:
+        model = Annotation
+        fields = ['gene', 'geneSymbol', 'geneBiotype', 'transcriptBiotype', 'description']
 
 class BlastForm(forms.Form):
     sequence = forms.CharField(
