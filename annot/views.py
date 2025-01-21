@@ -13,7 +13,7 @@ import requests
 import time
 from django.core.paginator import Paginator
 
-from .forms import SignupForm, CustomUserUpdateForm, BlastForm, AnnotationForm
+from .forms import SignupForm, CustomUserUpdateForm, BlastForm, AnnotationForm, GenomeSearchForm
 from .models import Annotation, GeneProtein, CustomUser, Genome, Chromosome
 
 # view for the home page
