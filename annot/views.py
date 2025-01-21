@@ -11,13 +11,12 @@ from django.utils.timezone import now
 
 import requests
 import time
-
 from django.core.paginator import Paginator
 
 from .forms import SignupForm, CustomUserUpdateForm, BlastForm, AnnotationForm
 from .models import Annotation, GeneProtein, CustomUser, Genome, Chromosome
 
-#view for the home page
+# view for the home page
 def home_view(request):
     return render(request, 'annot/home.html')
 
@@ -310,3 +309,112 @@ def get_blast_results(rid):
     print("Réponse brute de l'API:",response.text)
 
     return response.text
+
+def genome_search_view(request):
+    """
+    Handle genome and gene/protein searches based on user input.
+    """
+    form = GenomeSearchForm(request.GET or None)  # Load the form
+    results = None  # Store search results
+    error_message = None  # Message if no results found
+
+    if form.is_valid():
+        # Extract cleaned data from the form
+        output_type = form.cleaned_data['output_type']
+        sequence = form.cleaned_data.get('sequence')
+        species = form.cleaned_data.get('species')
+        chromosome = form.cleaned_data.get('chromosome')
+        gene = form.cleaned_data.get('gene')
+        transcript = form.cleaned_data.get('transcript')
+        function = form.cleaned_data.get('function')
+
+        if output_type == 'genome':
+            # Search in Genome model
+            query = Q()
+            if sequence:
+                query &= Q(chromosome__sequence__icontains=sequence)
+            if species:
+                query &= Q(species__icontains=species)
+            if chromosome:
+                query &= Q(chromosome__id__icontains=chromosome)
+            results = Genome.objects.filter(query)
+
+        elif output_type == 'gene_protein':
+            # Separate Gene and Protein searches
+            if sequence:
+                # Check if sequence is DNA or protein
+                is_nucleotide = re.fullmatch(r'^[ATGCN]*$', sequence) is not None
+                is_protein = re.fullmatch(r'^[ACDEFGHIKLMNPQRSTVWY]*$', sequence) is not None
+
+                if is_nucleotide:
+                    # Search in Gene only
+                    query = Q(nucleotide_sequence__icontains=sequence)
+                    if species:
+                        query &= Q(chrom__genome__species__icontains=species)
+                    if chromosome:
+                        query &= Q(chrom__id__icontains=chromosome)
+                    if gene:
+                        query &= Q(id__icontains=gene)
+                    if transcript:
+                        query &= Q(annotation__gene__icontains=transcript)
+                    if function:
+                        query &= Q(annotation__description__icontains=function)
+                    results = Gene.objects.filter(query).select_related('chrom', 'chrom__genome')
+
+                elif is_protein:
+                    # Search in Protein only
+                    query = Q(protein_sequence__icontains=sequence)
+                    if species:
+                        query &= Q(chrom__genome__species__icontains=species)
+                    if chromosome:
+                        query &= Q(chrom__id__icontains=chromosome)
+                    if gene:
+                        query &= Q(id__icontains=gene)
+                    if transcript:
+                        query &= Q(annotation__gene__icontains=transcript)
+                    if function:
+                        query &= Q(annotation__description__icontains=function)
+                    results = Protein.objects.filter(query).select_related('chrom', 'chrom__genome')
+
+                else:
+                    # Invalid sequence format
+                    error_message = "The provided sequence is neither a valid DNA nor protein sequence."
+
+            else:
+                # Search both Gene and Protein when no sequence is provided
+                gene_query = Q()
+                protein_query = Q()
+                if species:
+                    gene_query &= Q(chrom__genome__species__icontains=species)
+                    protein_query &= Q(chrom__genome__species__icontains=species)
+                if chromosome:
+                    gene_query &= Q(chrom__id__icontains=chromosome)
+                    protein_query &= Q(chrom__id__icontains=chromosome)
+                if gene:
+                    gene_query &= Q(id__icontains=gene)
+                    protein_query &= Q(id__icontains=gene)
+                if transcript:
+                    gene_query &= Q(annotation__gene__icontains=transcript)
+                    protein_query &= Q(annotation__gene__icontains=transcript)
+                if function:
+                    gene_query &= Q(annotation__description__icontains=function)
+                    protein_query &= Q(annotation__description__icontains=function)
+
+                gene_results = Gene.objects.filter(gene_query).select_related('chrom', 'chrom__genome')
+                protein_results = Protein.objects.filter(protein_query).select_related('chrom', 'chrom__genome')
+                results = list(gene_results) + list(protein_results)
+
+        # Handle case when no results are found
+        if not results:
+            error_message = "No results found matching the provided criteria."
+
+    # Paginate results
+    paginator = Paginator(results, 15) if results else None
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number) if paginator else None
+
+    return render(request, "annot/genome_search.html", {
+        'form': form,
+        'page_obj': page_obj,
+        'error_message': error_message,
+    })

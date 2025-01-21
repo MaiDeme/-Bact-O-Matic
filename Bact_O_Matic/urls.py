@@ -18,9 +18,10 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from django.contrib.auth.views import LogoutView
-
+from annot import views
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("django.contrib.auth.urls")),
-    path("", include("annot.urls")),    
+    path("", include("annot.urls")), 
+    path("/search", views.genome_search_view, name="genome_search"),
 ]

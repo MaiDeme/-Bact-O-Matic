@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Search Results</h1>
+
+{% if page_obj and page_obj.object_list %}
+    <h2>Matching IDs</h2>
+    <ul>
+        {% for result in page_obj %}
+            <li>
+                {{ result.id }}
+            </li>
+        {% endfor %}
+    </ul>
+
+    <!-- Pagination -->
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-link">&laquo; Previous</a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="btn btn-link">Next &raquo;</a>
+        {% endif %}
+    </div>
+{% else %}
+    <p>No results found.</p>
+{% endif %}
+
+<a href="{% url 'genome_search' %}" class="btn btn-secondary mt-3">Back to Search</a>
+{% endblock %}
