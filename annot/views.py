@@ -34,7 +34,7 @@ def signup_view(request):
             user = form.save() 
             # Log the user in after successful registration
             login(request, user)
-            return redirect('annot/home.html')
+            return redirect('annot:home')
     else:
         # Handle the case where the user simply accesses the signup page (GET request)
         form = SignupForm()
