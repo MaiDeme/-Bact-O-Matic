@@ -1,8 +1,9 @@
+"""
 {% extends 'base.html' %}
 {% block content %}
 
 <div class="blast-link-container">
-    <a href="/blast/" target="_blank">
+    <a href="/blast/?id_seq={{object.id}}" target="_blank">
         Blast
     </a>
 </div>
@@ -15,6 +16,7 @@
 
 }
 </style>
+
 
 <h1>Details for {{ object.id }}</h1>
 
@@ -36,12 +38,19 @@
         <p><strong>Annotator:</strong> {{ annotation.annotator }}</p>
         <p><strong>Validator:</strong> {{ annotation.validator }}</p>
         <p><strong>Status:</strong> {{ annotation.get_status_display }}</p>
+
+        {% if can_edit %}
+            <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">Edit Annotation</a>
+        {% endif %}
     {% else %}
         <p>The annotation exists, but you do not have permission to view it.</p>
     {% endif %}
 {% else %}
     <p>This gene/protein is not annotated.</p>
+    {% if can_annotate %}
+        <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">Annotate this Gene</a>
+    {% endif %}
 {% endif %}
 
 {% endblock %}
-
+"""
