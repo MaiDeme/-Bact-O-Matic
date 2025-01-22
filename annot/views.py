@@ -14,6 +14,8 @@ from django.db.models import Q
 import requests
 import time
 from django.core.paginator import Paginator
+import re
+from django.db.models import Q
 
 from .forms import SignupForm, CustomUserUpdateForm, BlastForm, AnnotationForm, GenomeSearchForm
 from .models import Annotation, GeneProtein, CustomUser, Genome, Chromosome, Gene, Protein
@@ -379,12 +381,14 @@ def genome_search_view(request):
             # Separate Gene and Protein searches
             if sequence:
                 # Check if sequence is DNA or protein
-                is_nucleotide = re.fullmatch(r'^[ATGCN]*$', sequence) is not None
-                is_protein = re.fullmatch(r'^[ACDEFGHIKLMNPQRSTVWY]*$', sequence) is not None
-
+                is_nucleotide = re.fullmatch(r'^[ATGCN%]*$', sequence) is not None
+                is_protein = re.fullmatch(r'^[ACDEFGHIKLMNPQRSTVWY%]*$', sequence) is not None
+                print("nucleooooo",is_nucleotide, is_protein)
                 if is_nucleotide:
+
                     # Search in Gene only
                     query = Q(nucleotide_sequence__icontains=sequence)
+                    print(query)
                     if species:
                         query &= Q(chrom__genome__species__icontains=species)
                     if chromosome:
@@ -396,7 +400,7 @@ def genome_search_view(request):
                     if function:
                         query &= Q(annotation__description__icontains=function)
                     results = Gene.objects.filter(query).select_related('chrom', 'chrom__genome')
-
+                    print(results)
                 elif is_protein:
                     # Search in Protein only
                     query = Q(protein_sequence__icontains=sequence)
@@ -442,9 +446,11 @@ def genome_search_view(request):
 
         # Handle case when no results are found
         if not results:
+            print('error')
             error_message = "No results found matching the provided criteria."
-
+    print(error_message)
     # Paginate results
+    results = results.order_by('id') if results else None
     paginator = Paginator(results, 15) if results else None
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number) if paginator else None
