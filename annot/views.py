@@ -1,3 +1,4 @@
+import re
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.generic import CreateView, DetailView
 from django.views.generic.edit import UpdateView
@@ -8,13 +9,14 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import PasswordChangeForm 
 from django.http import HttpResponseForbidden
 from django.utils.timezone import now
+from django.db.models import Q
 
 import requests
 import time
 from django.core.paginator import Paginator
 
 from .forms import SignupForm, CustomUserUpdateForm, BlastForm, AnnotationForm, GenomeSearchForm
-from .models import Annotation, GeneProtein, CustomUser, Genome, Chromosome
+from .models import Annotation, GeneProtein, CustomUser, Genome, Chromosome, Gene, Protein
 
 # view for the home page
 def home_view(request):
@@ -37,24 +39,20 @@ def signup_view(request):
     return render(request, 'registration/signup.html', {'form': form})
 
 
-# View to display user profile and related annotations
+# View to display user profile
 @login_required
 def user_profile_view(request):
     user = request.user
-
-    # Fetch annotations written by the user and validated annotations for validators
-    written_annotations = Annotation.objects.filter(annotator=user)
-    validated_annotations = Annotation.objects.filter(validator=user)
+    is_annotator_or_validator = user.groups.filter(name__in=["Annotator", "Validator"]).exists()
 
     context = {
         "user": user,
-        "written_annotations": written_annotations,
-        "validated_annotations": validated_annotations,
+        "is_annotator_or_validator": is_annotator_or_validator,
     }
     return render(request, "user/profile.html", context)
 
 # View to update user profile
-class UserProfileUpdateView(UpdateView):
+class UserProfileUpdateView(LoginRequiredMixin, UpdateView):
     model = CustomUser
     form_class = CustomUserUpdateForm
     template_name = "user/profile_update.html"
@@ -82,7 +80,7 @@ def change_password_view(request):
     return render(request, "user/change_password.html", {"form": form})
 
 
-
+# View to display informations about a gene/a protein, annotations if available
 class GeneProteinDetailView(LoginRequiredMixin, DetailView):
     model = GeneProtein
     template_name = "annot/gene_protein_detail.html"
@@ -91,31 +89,122 @@ class GeneProteinDetailView(LoginRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
         gene_protein = self.object
 
-        # Fetch associated annotation, if any
-        annotation = Annotation.objects.filter(gene_protein=gene_protein).first()
-        context["is_annotated"] = bool(annotation)
-        context["annotation"] = None
+        # Fetch associated annotation for the current user
+        user_annotation = Annotation.objects.filter(gene_protein=gene_protein, annotator=self.request.user).first()
+        context["is_annotated"] = bool(user_annotation)
+        context["annotation"] = user_annotation
 
-        if annotation:
-            # Check if the annotation is visible to the user
-            if annotation in Annotation.get_visible_annotations(self.request.user):
-                context["annotation"] = annotation
+        # Check user permissions and the annotation's status
+        context["can_annotate"] = (
+            not user_annotation and self.request.user.groups.filter(name="Annotator").exists()
+        )
+        context["can_edit"] = (
+            user_annotation and user_annotation.status == Annotation.State.IN_WORK
+        )
 
-        # Pass permission to annotate if the user has the required permission
-        context["can_annotate"] = not annotation and self.request.user.has_perm('app.add_annotation')
         return context
+    
+# View to create or edit an annotation
+@login_required
+@permission_required('app.add_annotation', raise_exception=True)
+def create_or_edit_annotation(request, gene_protein_id):
+    gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
 
+    # Fetch the user's annotation if it exists + ensure that annotation status is in_work
+    annotation = Annotation.objects.filter(gene_protein=gene_protein, annotator=request.user, status__in=[Annotation.State.IN_WORK, Annotation.State.NOT_ANNOTATED]).first()
+
+    # Redirect if no annotation is found
+    if annotation and annotation.status == Annotation.State.PENDING:
+        return redirect('annot:gene_protein_detail', pk=gene_protein_id)
+
+    if request.method == 'POST':
+        form = AnnotationForm(request.POST, instance=annotation)
+        if form.is_valid():
+            annotation = form.save(commit=False)
+            annotation.gene_protein = gene_protein
+            annotation.annotator = request.user
+            if 'submit' in request.POST:  # Check if the submit button was clicked
+                annotation.status = Annotation.State.PENDING
+            else:
+                annotation.status = Annotation.State.IN_WORK
+            annotation.save()
+            return redirect('annot:gene_protein_detail', pk=gene_protein_id)
+    else:
+        form = AnnotationForm(instance=annotation)
+
+    return render(request, 'annot/create_annotation.html', {'form': form, 'gene_protein': gene_protein, 'annotation': annotation})
+
+
+# View to display a summary of annotations written/validated by a user
+@login_required
+def user_annotations_list_view(request):
+    user = request.user
+
+    # Check if the user is an annotator or validator
+    # if not, redirect to profile page
+    if not user.groups.filter(name__in=["Annotator", "Validator"]).exists():
+        return redirect("annot:user_profile")
+
+    # Fetch annotations written by the user
+    in_work_annotations = Annotation.objects.filter(annotator=user, status=Annotation.State.IN_WORK)[:10]
+    pending_annotations = Annotation.objects.filter(annotator=user, status=Annotation.State.PENDING)[:10]
+    validated_annotations = Annotation.objects.filter(annotator=user, status=Annotation.State.VALIDATED)[:10]
+    rejected_annotations = Annotation.objects.filter(annotator=user, status=Annotation.State.REJECTED)[:10]
+
+    # Fetch annotations validated by the user (if user is validator)
+    validated_by_user = []
+    rejected_by_user = []
+    if user.groups.filter(name="Validator").exists():
+        validated_by_user = Annotation.objects.filter(validator=user, status=Annotation.State.VALIDATED)[:10]
+        rejected_by_user = Annotation.objects.filter(validator=user, status=Annotation.State.REJECTED)[:10]
+
+    context = {
+        "in_work_count": Annotation.objects.filter(annotator=user, status=Annotation.State.IN_WORK).count(),
+        "pending_count": Annotation.objects.filter(annotator=user, status=Annotation.State.PENDING).count(),
+        "validated_count": Annotation.objects.filter(annotator=user, status=Annotation.State.VALIDATED).count(),
+        "rejected_count": Annotation.objects.filter(annotator=user, status=Annotation.State.REJECTED).count(),
+        "validated_by_user_count": Annotation.objects.filter(validator=user, status=Annotation.State.VALIDATED).count(),
+        "rejected_by_user_count": Annotation.objects.filter(validator=user, status=Annotation.State.REJECTED).count(),
+        "in_work_annotations": in_work_annotations,
+        "pending_annotations": pending_annotations,
+        "validated_annotations": validated_annotations,
+        "rejected_annotations": rejected_annotations,
+        "validated_by_user": validated_by_user,
+        "rejected_by_user": rejected_by_user,
+    }
+
+    return render(request, "user/user_annotations.html", context)
+
+# View to display all annotations annotations written/validated by a user, with a filter
 @login_required
 def annotations_list_view(request):
-    # Get all visible annotations for the user
-    annotations = Annotation.get_visible_annotations(request.user)
+    user = request.user
+    filter_param = request.GET.get("filter")
 
-    # Paginate the annotations - 50 per page
+    # Base query for annotations visible to the user
+    annotations = Annotation.get_visible_annotations(user)
+
+    # Apply filtering based on the `filter` parameter
+    if filter_param == "in_work":
+        annotations = annotations.filter(annotator=user, status=Annotation.State.IN_WORK)
+    elif filter_param == "pending":
+        annotations = annotations.filter(annotator=user, status=Annotation.State.PENDING)
+    elif filter_param == "validated":
+        annotations = annotations.filter(annotator=user, status=Annotation.State.VALIDATED)
+    elif filter_param == "rejected":
+        annotations = annotations.filter(annotator=user, status=Annotation.State.REJECTED)
+    elif filter_param == "validated_by_me":
+        annotations = annotations.filter(validator=user, status=Annotation.State.VALIDATED)
+    elif filter_param == "rejected_by_me":
+        annotations = annotations.filter(validator=user, status=Annotation.State.REJECTED)
+
+    # Paginate the filtered annotations
     paginator = Paginator(annotations, 50)
-    page_number = request.GET.get('page')
+    page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
 
     return render(request, "annot/annotation_list.html", {"page_obj": page_obj})
+
 
 
 @login_required
@@ -161,6 +250,7 @@ class GenomeDetailView(LoginRequiredMixin, DetailView):
 
         return context
 
+#view to display list of genes with a validated annotation in a genome
 @login_required
 def validated_genes_view(request, genome_id):
     genome = get_object_or_404(Genome, id=genome_id)
@@ -175,6 +265,7 @@ def validated_genes_view(request, genome_id):
     page_obj = paginator.get_page(page_number)
     return render(request, "annot/gene_list.html", {"page_obj": page_obj, "genome": genome})
 
+#view to display list of genes wtih an in work annotation in a genome
 @login_required
 def in_work_genes_view(request, genome_id):
     genome = get_object_or_404(Genome, id=genome_id)
@@ -189,6 +280,7 @@ def in_work_genes_view(request, genome_id):
     page_obj = paginator.get_page(page_number)
     return render(request, "annot/gene_list.html", {"page_obj": page_obj, "genome": genome})
 
+#view to display list of see genes without annotation in a genome
 @login_required
 def no_annotation_genes_view(request, genome_id):
     genome = get_object_or_404(Genome, id=genome_id)
@@ -205,62 +297,6 @@ def no_annotation_genes_view(request, genome_id):
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     return render(request, "annot/gene_list.html", {"page_obj": page_obj, "genome": genome})
-
-
-
-# View to cannotate a gene
-@login_required
-@permission_required('app.add_annotation', raise_exception=True)
-def create_annotation(request, gene_protein_id):
-    gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
-
-    # Check if an annotation already exists for this gene and is not rejected
-    existing_annotations = Annotation.objects.filter(gene_protein=gene_protein).exclude(status=Annotation.State.REJECTED)
-
-    if existing_annotations.exists():
-        return redirect('annot:gene_protein_detail', pk=gene_protein_id)
-
-    if request.method == 'POST':
-        form = AnnotationForm(request.POST)
-        if form.is_valid():
-            annotation = form.save(commit=False)
-            annotation.gene_protein = gene_protein
-            annotation.annotator = request.user
-            annotation.status = Annotation.State.IN_WORK
-            annotation.save()
-            return redirect('annot:gene_protein_detail', pk=gene_protein_id)
-    else:
-        form = AnnotationForm()
-
-    return render(request, 'annot/create_annotation.html', {'form': form, 'gene_protein': gene_protein})
-
-
-
-# View to edit an existing annotation
-@login_required
-def edit_annotation(request, annotation_id):
-    annotation = get_object_or_404(Annotation, id=annotation_id)
-
-    # Ensure the logged-in user is the annotator and the annotation is editable
-    if annotation.annotator != request.user:
-        return HttpResponseForbidden("You are not allowed to edit this annotation.")
-    if annotation.status != Annotation.State.IN_WORK:
-        return HttpResponseForbidden("This annotation cannot be edited.")
-
-    if request.method == 'POST':
-        form = AnnotationForm(request.POST, instance=annotation)
-        if form.is_valid():
-            annotation = form.save()
-            # If the user clicks "Submit", change status to PENDING and set annotation_time
-            if 'submit' in request.POST:
-                annotation.status = Annotation.State.PENDING
-                annotation.annotation_time = now()
-            annotation.save()
-            return redirect('user_profile')
-    else:
-        form = AnnotationForm(instance=annotation)
-
-    return render(request, 'annot/edit_annotation.html', {'form': form, 'annotation': annotation})
 
 
 BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
