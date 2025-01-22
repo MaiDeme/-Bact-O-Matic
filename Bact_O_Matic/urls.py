@@ -22,6 +22,5 @@ from annot import views
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("django.contrib.auth.urls")),
-    path("", include("annot.urls")), 
-    path("/search", views.genome_search_view, name="genome_search"),
-]
+    path("", include("annot.urls"))
+    ]
