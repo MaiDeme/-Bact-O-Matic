@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-
 {% block content %}
 <h1>User Profile</h1>
 
@@ -9,30 +8,17 @@
 <p><strong>Phone Number:</strong> {{ user.phone_number }}</p>
 <p><strong>Role:</strong> {{ user.role }}</p>
 
-<h2>Annotations Written</h2>
-<ul>
-    {% for annotation in written_annotations %}
-        <li>{{ annotation.gene_protein }} - {{ annotation.get_status_display }}</li>
-    {% empty %}
-        <li>No annotations written.</li>
-    {% endfor %}
-</ul>
+{% if is_annotator_or_validator %}
+    <a href="{% url 'annot:user_annotations' %}">View My Annotations</a><br>
+{% endif %}
 
-<h2>Annotations Validated</h2>
-<ul>
-    {% for annotation in validated_annotations %}
-        <li>{{ annotation.gene_protein }} - {{ annotation.get_status_display }}</li>
-    {% empty %}
-        <li>No annotations validated.</li>
-    {% endfor %}
-</ul>
-
-<a href="{% url 'annot:user_profile_update' %}">Edit Profile</a>
 <br>
+<a href="{% url 'annot:user_profile_update' %}">Edit Profile</a><br>
 <a href="{% url 'annot:change_password' %}">Change Password</a>
 
 <form action="{% url 'logout' %}" method="post">
     {% csrf_token %}
     <button type="submit">Log Out</button>
 </form>
+
 {% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h1>Details for Genome {{ object.id }}</h1>
+
+<p><strong>Species:</strong> {{ object.species }}</p>
+<p><strong>Strain:</strong> {{ object.strain }}</p>
+<p><strong>Substrain:</strong> {{ object.substrain }}</p>
+
+<h2>Annotations Overview</h2>
+<ul>
+    <li><a href="{% url 'annot:validated_genes' object.id %}">Validated Genes ({{ validated_count }})</a></li>
+    <li><a href="{% url 'annot:in_work_genes' object.id %}">Genes In Work or Pending ({{ in_work_count }})</a></li>
+    <li><a href="{% url 'annot:no_annotation_genes' object.id %}">Genes Without Annotations ({{ no_annotation_count }})</a></li>
+</ul>
+
+{% endblock %}

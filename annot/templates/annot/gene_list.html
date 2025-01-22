@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h1>Sequences for Genome {{ genome.id }}</h1>
+
+<ul>
+    {% for annotation in page_obj %}
+        <li>
+            {% if annotation.gene_protein %}
+                <a href="{% url 'annot:gene_protein_detail' annotation.gene_protein.id %}">
+                    {{ annotation.gene_protein }}
+                </a>
+                - {{ annotation.get_status_display }}
+            {% else %}
+                <a href="{% url 'annot:gene_protein_detail' annotation.id %}">
+                    {{ annotation }}
+                </a>
+            {% endif %}
+            
+        </li>
+    {% endfor %}
+</ul>
+
+<!-- Pagination controls -->
+<div class="pagination">
+    <span class="step-links">
+        {% if page_obj.has_previous %}
+            <a href="?page=1">&laquo; First</a>
+            <a href="?page={{ page_obj.previous_page_number }}">Previous</a>
+        {% endif %}
+
+        <span class="current">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}">Next</a>
+            <a href="?page={{ page_obj.paginator.num_pages }}">Last &raquo;</a>
+        {% endif %}
+    </span>
+</div>
+
+{% endblock %}
