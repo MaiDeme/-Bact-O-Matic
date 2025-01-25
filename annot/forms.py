@@ -111,14 +111,23 @@ class GenomeSearchForm(forms.Form):
         """
         Validates the sequence field to ensure it adheres to the expected format for DNA or protein sequences.
         """
-        sequence = self.cleaned_data.get('sequence')
+        sequence = self.cleaned_data.get('sequence','')
         output_type = self.cleaned_data.get('output_type')
 
         if sequence:
+            print("i recognize it as a sequence")
+            #Decode URL-encoded characters (e.g., %0D%0A for line breaks)
+            
+            sequence = ''.join(sequence.split())
+            sequence=sequence.strip('%')
+            print(sequence)
+            from urllib.parse import unquote
+            sequence = unquote(sequence)
+            print(sequence)
             # Validation for genome search
             if output_type == 'genome' and re.fullmatch(r'^[ATGCN]*$', sequence) is None:
                 raise ValidationError(
-                    "Protein sequences cannot be searched in a genome.",
+                    "Error: Please make sure you enter a valid sequence.",
                     code='invalid',
                 )
 

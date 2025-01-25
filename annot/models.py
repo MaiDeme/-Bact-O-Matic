@@ -240,7 +240,7 @@ class Annotation(models.Model):
     # String representation
     def __str__(self):
         if self.gene_protein:
-            return f"Annotation for {self.gene_protein.accession_number} - Status: {self.status}"
+            return f"Annotation for {self.gene_protein.id} - Status: {self.status}"
         return f"Annotation - Status: {self.status}"
     
     @staticmethod
