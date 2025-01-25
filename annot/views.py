@@ -9,16 +9,14 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import PasswordChangeForm 
 from django.http import HttpResponseForbidden
 from django.utils.timezone import now
-from django.db.models import Q
-
 import requests
 import time
 from django.core.paginator import Paginator
 import re
 from django.db.models import Q
-
 from .forms import SignupForm, CustomUserUpdateForm, BlastForm, AnnotationForm, GenomeSearchForm
 from .models import Annotation, GeneProtein, CustomUser, Genome, Chromosome, Gene, Protein
+from django.shortcuts import render
 
 # view for the home page
 def home_view(request):
@@ -348,47 +346,72 @@ def get_blast_results(rid):
 
     return response.text
 
+
+def clean_sequence(sequence):
+    """Remove special characters like '%' and convert to uppercase."""
+    return sequence.replace("%", "").upper()
+
+
+def is_nucleotide_sequence(sequence):
+    """Check if a sequence is nucleotide (ATGCN)."""
+    return re.fullmatch(r"^[ATGCN]+$", clean_sequence(sequence)) is not None
+
+
+def is_protein_sequence(sequence):
+    """Check if a sequence is a valid protein sequence."""
+    return re.fullmatch(r"^[ACDEFGHIKLMNPQRSTVWY]+$", clean_sequence(sequence)) is not None
+
+
 def genome_search_view(request):
     """
     Handle genome and gene/protein searches based on user input.
     """
-    form = GenomeSearchForm(request.GET or None)  # Load the form
-    results = None  # Store search results
-    error_message = None  # Message if no results found
+    print("DEBUG: Entering genome_search_view")  # Début de la fonction
+
+    form = GenomeSearchForm(request.GET or None)
+    results = None
+    error_message = None
 
     if form.is_valid():
-        # Extract cleaned data from the form
+        print("DEBUG: Form is valid")  # Formulaire validé
+        # Extract cleaned form data
         output_type = form.cleaned_data['output_type']
-        sequence = form.cleaned_data.get('sequence')
-        species = form.cleaned_data.get('species')
-        chromosome = form.cleaned_data.get('chromosome')
-        gene = form.cleaned_data.get('gene')
-        transcript = form.cleaned_data.get('transcript')
-        function = form.cleaned_data.get('function')
+        sequence = form.cleaned_data.get('sequence', '')
+        species = form.cleaned_data.get('species', '')
+        chromosome = form.cleaned_data.get('chromosome', '')
+        gene = form.cleaned_data.get('gene', '')
+        transcript = form.cleaned_data.get('transcript', '')
+        function = form.cleaned_data.get('function', '')
+
+        # Clean the sequence for processing
+        cleaned_sequence = clean_sequence(sequence) if sequence else None
+        print(f"DEBUG: Cleaned sequence: {cleaned_sequence}")  # Vérifier la séquence nettoyée
 
         if output_type == 'genome':
+            print("DEBUG: Output type is genome")  # Vérifier le type de sortie
             # Search in Genome model
             query = Q()
-            if sequence:
-                query &= Q(chromosome__sequence__icontains=sequence)
+            if cleaned_sequence:
+                query &= Q(chromosome__sequence__icontains=cleaned_sequence)
             if species:
                 query &= Q(species__icontains=species)
             if chromosome:
                 query &= Q(chromosome__id__icontains=chromosome)
+            print(f"DEBUG: Genome query: {query}")  # Afficher la requêt
+
             results = Genome.objects.filter(query)
+            print(results)
+            print(f"DEBUG: Genome results count: {results.count()}")  # Afficher le nombre de résultats
 
         elif output_type == 'gene_protein':
-            # Separate Gene and Protein searches
-            if sequence:
-                # Check if sequence is DNA or protein
-                is_nucleotide = re.fullmatch(r'^[ATGCN%]*$', sequence) is not None
-                is_protein = re.fullmatch(r'^[ACDEFGHIKLMNPQRSTVWY%]*$', sequence) is not None
-                print("nucleooooo",is_nucleotide, is_protein)
-                if is_nucleotide:
-
-                    # Search in Gene only
-                    query = Q(nucleotide_sequence__icontains=sequence)
-                    print(query)
+            print("DEBUG: Output type is gene/protein")  # Vérifier le type de sortie
+            # Distinguish between nucleotide and protein sequences
+            if cleaned_sequence:
+                print(f"DEBUG: Checking sequence type for: {cleaned_sequence}")
+                if is_nucleotide_sequence(cleaned_sequence):
+                    print("DEBUG: Sequence is nucleotide")  # Vérifier si c'est une séquence nucléotidique
+                    # Search in Gene model for nucleotide sequences
+                    query = Q(nucleotide_sequence__icontains=cleaned_sequence)
                     if species:
                         query &= Q(chrom__genome__species__icontains=species)
                     if chromosome:
@@ -399,11 +422,14 @@ def genome_search_view(request):
                         query &= Q(annotation__gene__icontains=transcript)
                     if function:
                         query &= Q(annotation__description__icontains=function)
+                    print(f"DEBUG: Gene query: {query}")  # Afficher la requête
                     results = Gene.objects.filter(query).select_related('chrom', 'chrom__genome')
-                    print(results)
-                elif is_protein:
-                    # Search in Protein only
-                    query = Q(protein_sequence__icontains=sequence)
+                    print(f"DEBUG: Gene results count: {results.count()}")  # Afficher le nombre de résultats
+
+                elif is_protein_sequence(cleaned_sequence):
+                    print("DEBUG: Sequence is protein")  # Vérifier si c'est une séquence protéique
+                    # Search in Protein model for protein sequences
+                    query = Q(protein_sequence__icontains=cleaned_sequence)
                     if species:
                         query &= Q(chrom__genome__species__icontains=species)
                     if chromosome:
@@ -414,14 +440,21 @@ def genome_search_view(request):
                         query &= Q(annotation__gene__icontains=transcript)
                     if function:
                         query &= Q(annotation__description__icontains=function)
+                    print(f"DEBUG: Protein query: {query}")  # Afficher la requête
                     results = Protein.objects.filter(query).select_related('chrom', 'chrom__genome')
+                    print(results)
+                    print(f"DEBUG: Protein results count: {results.count()}")  # Afficher le nombre de résultats
 
                 else:
                     # Invalid sequence format
-                    error_message = "The provided sequence is neither a valid DNA nor protein sequence."
-
+                    print("DEBUG: Invalid sequence format")
+                    error_message = (
+                        "The provided sequence is invalid. Please provide a valid DNA (ATGCN) "
+                        "or protein sequence (ACDEFGHIKLMNPQRSTVWY)."
+                    )
             else:
                 # Search both Gene and Protein when no sequence is provided
+                print("DEBUG: No sequence provided, searching both Gene and Protein")
                 gene_query = Q()
                 protein_query = Q()
                 if species:
@@ -440,23 +473,30 @@ def genome_search_view(request):
                     gene_query &= Q(annotation__description__icontains=function)
                     protein_query &= Q(annotation__description__icontains=function)
 
+                print(f"DEBUG: Gene query: {gene_query}")  # Afficher la requête pour genee
+                print(f"DEBUG: Protein query: {protein_query}")  # Afficher la requête pour Proteinnn
                 gene_results = Gene.objects.filter(gene_query).select_related('chrom', 'chrom__genome')
                 protein_results = Protein.objects.filter(protein_query).select_related('chrom', 'chrom__genome')
                 results = list(gene_results) + list(protein_results)
+                print(f"DEBUG: Combined Gene and Protein results count: {len(results)}")  # Afficher le nombre de résultats combinés
 
         # Handle case when no results are found
         if not results:
-            print('error')
+            print("DEBUG: No results found")
             error_message = "No results found matching the provided criteria."
-    print(error_message)
+        print(results)
+
+    print(f"DEBUG: Error message: {error_message}")  # Afficher le message d'erreur, s'il y en a
     # Paginate results
-    results = results.order_by('id') if results else None
+    results = results if results else None
     paginator = Paginator(results, 15) if results else None
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number) if paginator else None
 
+    print("DEBUG: Rendering template")  # Vérifier avant de rendre le template
     return render(request, "annot/genome_search.html", {
         'form': form,
         'page_obj': page_obj,
         'error_message': error_message,
     })
+

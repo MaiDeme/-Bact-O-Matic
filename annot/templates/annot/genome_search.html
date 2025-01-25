@@ -1,48 +1,42 @@
 {% extends "base.html" %}
-{% block content %}
-<h1>Genome and Gene/Protein Search</h1>
 
-<!-- search form -->
-<form method="get" action="/search/">
+{% block title %}Search Results - BACT O Matic{% endblock %}
+
+{% block content %}
+<h1>Search Results</h1>
+
+<!-- Formulaire -->
+<form method="get" action="">
     {{ form.as_p }}
     <button type="submit" class="btn btn-primary">Search</button>
 </form>
 
-<!-- Error message if there is no input in any part of the form-->
+<!-- Message d'erreur -->
 {% if error_message %}
-<p class="text-danger">{{ error_message }}</p>
+    <p class="text-danger">{{ error_message }}</p>
 {% endif %}
 
-<!-- results of the search -->
-{% if results %}
-<h2>Search Results</h2>
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Type</th>
-            <th>Details</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for result in results %}
-        <tr>
-            <td>{{ result.id }}</td>
-            <td>{{ result.TYPE }}</td>
-            <td>
-                {% if result.TYPE == "Genome" %}
-                <a href="{% url 'genome_detail' result.id %}" class="btn btn-link">View Genome</a>
-                {% elif result.TYPE == "Gene" %}
-                <a href="{% url 'gene_protein_detail' result.id %}" class="btn btn-link">View Gene</a>
-                {% elif result.TYPE == "Protein" %}
-                <a href="{% url 'gene_protein_detail' result.id %}" class="btn btn-link">View Protein</a>
-                {% endif %}
-            </td>
-        </tr>
+<!-- Résultats -->
+{% if page_obj %}
+    <ul>
+        {% for result in page_obj.object_list %}
+            <li>ID: {{ result.id}}</li>
         {% endfor %}
-    </tbody>
-</table>
+    </ul>
+
+    <!-- Pagination -->
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+            <a href="?page=1">&laquo; First</a>
+            <a href="?page={{ page_obj.previous_page_number }}">&lt; Previous</a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}">Next &gt;</a>
+            <a href="?page={{ page_obj.paginator.num_pages }}">Last &raquo;</a>
+        {% endif %}
+    </div>
 {% else %}
-<p>No results found matching your criteria.</p>
+    <p>No results found.</p>
 {% endif %}
 {% endblock %}
