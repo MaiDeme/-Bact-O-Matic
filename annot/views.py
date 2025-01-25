@@ -139,73 +139,51 @@ def create_or_edit_annotation(request, gene_protein_id):
 
 # View to display a summary of annotations written/validated by a user
 @login_required
-def user_annotations_list_view(request):
+def user_annotations_view(request):
     user = request.user
 
-    # Check if the user is an annotator or validator
-    # if not, redirect to profile page
-    if not user.groups.filter(name__in=["Annotator", "Validator"]).exists():
-        return redirect("annot:user_profile")
+    # Obtenir les annotations de l'utilisateur
+    annotations = Annotation.get_user_annotations(user)
 
-    # Fetch annotations written by the user
-    in_work_annotations = Annotation.objects.filter(annotator=user, status=Annotation.State.IN_WORK)[:10]
-    pending_annotations = Annotation.objects.filter(annotator=user, status=Annotation.State.PENDING)[:10]
-    validated_annotations = Annotation.objects.filter(annotator=user, status=Annotation.State.VALIDATED)[:10]
-    rejected_annotations = Annotation.objects.filter(annotator=user, status=Annotation.State.REJECTED)[:10]
+    # Calculer les aperçus pour chaque catégorie
+    previews = {key: value[:10] for key, value in annotations.items()}
 
-    # Fetch annotations validated by the user (if user is validator)
-    validated_by_user = []
-    rejected_by_user = []
-    if user.groups.filter(name="Validator").exists():
-        validated_by_user = Annotation.objects.filter(validator=user, status=Annotation.State.VALIDATED)[:10]
-        rejected_by_user = Annotation.objects.filter(validator=user, status=Annotation.State.REJECTED)[:10]
+    # Calculer les totaux pour chaque catégorie
+    totals = {key: value.count() for key, value in annotations.items()}
 
-    context = {
-        "in_work_count": Annotation.objects.filter(annotator=user, status=Annotation.State.IN_WORK).count(),
-        "pending_count": Annotation.objects.filter(annotator=user, status=Annotation.State.PENDING).count(),
-        "validated_count": Annotation.objects.filter(annotator=user, status=Annotation.State.VALIDATED).count(),
-        "rejected_count": Annotation.objects.filter(annotator=user, status=Annotation.State.REJECTED).count(),
-        "validated_by_user_count": Annotation.objects.filter(validator=user, status=Annotation.State.VALIDATED).count(),
-        "rejected_by_user_count": Annotation.objects.filter(validator=user, status=Annotation.State.REJECTED).count(),
-        "in_work_annotations": in_work_annotations,
-        "pending_annotations": pending_annotations,
-        "validated_annotations": validated_annotations,
-        "rejected_annotations": rejected_annotations,
-        "validated_by_user": validated_by_user,
-        "rejected_by_user": rejected_by_user,
-    }
+    return render(request, "annot/user_annotation.html", {
+        "previews": previews,
+        "totals": totals,
+    })
 
-    return render(request, "user/user_annotations.html", context)
-
-# View to display all annotations annotations written/validated by a user, with a filter
-@login_required
-def annotations_list_view(request):
+def user_annotations_list_view(request, filter_type):
     user = request.user
-    filter_param = request.GET.get("filter")
 
-    # Base query for annotations visible to the user
-    annotations = Annotation.get_visible_annotations(user)
+    # Filtrer les annotations selon le type demandé
+    if filter_type == "in_progress":
+        annotations = Annotation.objects.by_annotator_and_status(user, [1])
+    elif filter_type == "pending":
+        annotations = Annotation.objects.by_annotator_and_status(user, [2])
+    elif filter_type == "validated":
+        annotations = Annotation.objects.by_annotator_and_status(user, [3])
+    elif filter_type == "rejected":
+        annotations = Annotation.objects.by_annotator_and_status(user, [4])
+    elif filter_type == "validated_by_me":
+        annotations = Annotation.objects.validated_or_rejected_by_validator(user, [3])
+    elif filter_type == "rejected_by_me":
+        annotations = Annotation.objects.validated_or_rejected_by_validator(user, [4])
+    else:
+        annotations = Annotation.objects.none()
 
-    # Apply filtering based on the `filter` parameter
-    if filter_param == "in_work":
-        annotations = annotations.filter(annotator=user, status=Annotation.State.IN_WORK)
-    elif filter_param == "pending":
-        annotations = annotations.filter(annotator=user, status=Annotation.State.PENDING)
-    elif filter_param == "validated":
-        annotations = annotations.filter(annotator=user, status=Annotation.State.VALIDATED)
-    elif filter_param == "rejected":
-        annotations = annotations.filter(annotator=user, status=Annotation.State.REJECTED)
-    elif filter_param == "validated_by_me":
-        annotations = annotations.filter(validator=user, status=Annotation.State.VALIDATED)
-    elif filter_param == "rejected_by_me":
-        annotations = annotations.filter(validator=user, status=Annotation.State.REJECTED)
 
     # Paginate the filtered annotations
     paginator = Paginator(annotations, 50)
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
 
-    return render(request, "annot/annotation_list.html", {"page_obj": page_obj})
+    return render(request, "annot/annotation_list.html", {
+        "annotations": annotations,
+        "page_obj": page_obj})
 
 
 
@@ -214,91 +192,43 @@ def genome_list_view(request):
     genomes = Genome.objects.all()
     return render(request, "annot/genome_list.html", {"page_obj": genomes})
 
+@login_required
+def genome_detail_view(request, genome_id):
+    genome = get_object_or_404(Genome, pk=genome_id)
 
-class GenomeDetailView(LoginRequiredMixin, DetailView):
-    model = Genome
-    template_name = "annot/genome_detail.html"
+    # Obtenir les statistiques des gènes pour ce génome
+    gene_counts = GeneProtein.get_gene_counts_by_status(genome)
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        genome = self.object
-        chromosomes = Chromosome.objects.filter(genome=genome)
-        context["chromosomes"] = chromosomes
-
-        # Annotated gene/proteins filtered by categories
-        validated_annotations = GeneProtein.objects.filter(
-            id__in=Annotation.objects.filter(status=Annotation.State.VALIDATED).values_list("gene_protein", flat=True),
-            chrom__in=chromosomes
-        )
-
-        in_work_annotations = GeneProtein.objects.filter(
-            id__in=Annotation.objects.filter(
-                status__in=[Annotation.State.IN_WORK, Annotation.State.PENDING]
-            ).values_list("gene_protein", flat=True),
-            chrom__in=chromosomes
-        )
-
-        no_annotations = GeneProtein.objects.filter(
-            chrom__in=chromosomes
-        ).exclude(
-            id__in=Annotation.objects.exclude(
-                status=Annotation.State.REJECTED
-            ).values_list("gene_protein", flat=True)
-        )
-
-        context["validated_count"] = validated_annotations.count()
-        context["in_work_count"] = in_work_annotations.count()
-        context["no_annotation_count"] = no_annotations.count()
-
-        return context
+    return render(request, "annot/genome_detail.html", {
+        "genome": genome,
+        "gene_counts": gene_counts,
+    })
 
 #view to display list of genes with a validated annotation in a genome
 @login_required
-def validated_genes_view(request, genome_id):
-    genome = get_object_or_404(Genome, id=genome_id)
-    chromosomes = Chromosome.objects.filter(genome=genome)
-    validated_genes = Annotation.objects.filter(
-        status=Annotation.State.VALIDATED,
-        gene_protein__chrom__in=chromosomes
-    )
+def gene_list_view(request, genome_id, filter_type):
+    genome = get_object_or_404(Genome, pk=genome_id)
 
-    paginator = Paginator(validated_genes, 50)
+    if filter_type == "validated":
+        genes = GeneProtein.objects.with_annotation_status(genome, [3])
+    elif filter_type == "in_progress":
+        genes = GeneProtein.objects.with_annotation_status(genome, [1, 2])
+    elif filter_type == "not_annotated_or_rejected":
+        genes = GeneProtein.objects.with_annotation_status(genome, [0, 4, 5])
+    elif filter_type == "without_annotations":
+        genes = GeneProtein.objects.without_annotations(genome)
+    else:
+        genes = GeneProtein.objects.filter(chrom__genome=genome)
+
+    paginator = Paginator(genes, 50)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
-    return render(request, "annot/gene_list.html", {"page_obj": page_obj, "genome": genome})
-
-#view to display list of genes wtih an in work annotation in a genome
-@login_required
-def in_work_genes_view(request, genome_id):
-    genome = get_object_or_404(Genome, id=genome_id)
-    chromosomes = Chromosome.objects.filter(genome=genome)
-    in_work_genes = Annotation.objects.filter(
-        status__in=[Annotation.State.IN_WORK, Annotation.State.PENDING],
-        gene_protein__chrom__in=chromosomes
-    )
-
-    paginator = Paginator(in_work_genes, 50)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
-    return render(request, "annot/gene_list.html", {"page_obj": page_obj, "genome": genome})
-
-#view to display list of see genes without annotation in a genome
-@login_required
-def no_annotation_genes_view(request, genome_id):
-    genome = get_object_or_404(Genome, id=genome_id)
-    chromosomes = Chromosome.objects.filter(genome=genome)
-    no_annotation_genes = GeneProtein.objects.filter(
-        chrom__in=chromosomes
-    ).exclude(
-        id__in=Annotation.objects.exclude(
-            status=Annotation.State.REJECTED
-        ).values_list("gene_protein", flat=True)
-    )
-
-    paginator = Paginator(no_annotation_genes, 50)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
-    return render(request, "annot/gene_list.html", {"page_obj": page_obj, "genome": genome})
+    return render(request, "annot/gene_list.html", {
+        "page_obj": page_obj, 
+        "genes": genes,
+        "filter_type": filter_type,
+    })
+ 
 
 
 BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
