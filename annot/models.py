@@ -138,6 +138,56 @@ class Chromosome(models.Model):
 #######################################################################################################
 # Class that focuses on individual genes or proteins, their sequences, and their positions on a genome
 ########################################################################################################
+class GeneProteinQuerySet(models.QuerySet):
+    def filter_by_genome(self, genome):
+        return self.filter(chrom__genome=genome)
+
+    def filter_with_annotations(self, status=None):
+        qs = self.filter(annotation__isnull=False)
+        if status is not None:
+            qs = qs.filter(annotation__status=status)
+        return qs
+
+class GeneProteinManager(models.Manager):
+    def get_queryset(self):
+        return GeneProteinQuerySet(self.model, using=self._db)
+
+    def filter_by_genome(self, genome):
+        return self.get_queryset().filter_by_genome(genome)
+
+    def filter_with_annotations(self, status=None):
+        return self.get_queryset().filter_with_annotations(status=status)
+    
+    def with_annotation_status(self, genome, statuses):
+        """
+        Filtre les gènes d'un genome donné qui ont une annotation avec les statuts spécifiés.
+        """
+        return self.filter(
+            chrom__genome=genome,  # Filtre les gènes liés au génome
+            annotation__status__in=statuses  # Filtre les annotations par statut
+        ).distinct()
+
+    def without_annotations(self, genome):
+        """
+        Filtre les gènes d'un genome donné qui n'ont aucune annotation.
+        """
+        return self.filter(
+            chrom__genome=genome,  # Filtre les gènes liés au génome
+        ).exclude(annotation__isnull=False)  # Exclut ceux qui ont une annotation
+    
+    @staticmethod
+    def get_gene_counts_by_status(genome):
+        """
+        Renvoie les comptages de gènes pour chaque catégorie d'annotations.
+        """
+        return {
+            "validated": Gene.objects.with_annotation_status(genome, [3]).count(),
+            "in_progress": Gene.objects.with_annotation_status(genome, [1, 2]).count(),
+            "not_annotated_or_rejected": Gene.objects.with_annotation_status(genome, [0, 4, 5]).count(),
+            "without_annotations": Gene.objects.without_annotations(genome).count(),
+        }
+
+
 class GeneProtein(models.Model):
     class Strand(models.IntegerChoices):
         FORWARD = (1, "Forward")
@@ -152,6 +202,8 @@ class GeneProtein(models.Model):
 
     TYPE = "Gene/Protein"
 
+    objects = GeneProteinManager()
+    
     # verification step
     def clean(self):
         if self.start > self.end:
@@ -165,6 +217,18 @@ class GeneProtein(models.Model):
     class Meta:
         verbose_name = "Gene/Protein"
         verbose_name_plural = "Genes/Proteins"
+
+    @staticmethod
+    def get_gene_counts_by_status(genome):
+        """
+        Renvoie les comptages de gènes pour chaque catégorie d'annotations.
+        """
+        return {
+            "validated": Gene.objects.with_annotation_status(genome, [3]).count(),
+            "in_progress": Gene.objects.with_annotation_status(genome, [1, 2]).count(),
+            "not_annotated_or_rejected": Gene.objects.with_annotation_status(genome, [0, 4, 5]).count(),
+            "without_annotations": Gene.objects.without_annotations(genome).count(),
+        }
 
 class Gene(GeneProtein):
     TYPE = "Gene"
@@ -188,6 +252,53 @@ class Protein(GeneProtein):
 ####################################################################
 # Class that represents an annotation with the related information
 ####################################################################
+
+class AnnotationQuerySet(models.QuerySet):
+    def filter_by_user_role(self, user):
+        if user.role == "annotator":
+            return self.filter(annotator=user)
+        elif user.role == "validator":
+            return self.filter(validator=user)
+        return self
+
+    def filter_by_status(self, status):
+        return self.filter(status=status)
+
+    def filter_by_gene(self, gene):
+        return self.filter(gene_protein__id=gene.id)
+
+    def filter_by_genome(self, genome):
+        return self.filter(gene_protein__chrom__genome=genome)
+
+class AnnotationManager(models.Manager):
+    def get_queryset(self):
+        return AnnotationQuerySet(self.model, using=self._db)
+
+    def filter_by_user_role(self, user):
+        return self.get_queryset().filter_by_user_role(user)
+
+    def filter_by_status(self, status):
+        return self.get_queryset().filter_by_status(status)
+    
+    def by_annotator_and_status(self, user, statuses):
+        """
+        Filtre les annotations écrites par un utilisateur donné, avec les statuts spécifiés.
+        """
+        return self.filter(annotator=user, status__in=statuses)
+
+    def validated_or_rejected_by_validator(self, user, statuses):
+        """
+        Filtre les annotations validées ou rejetées par un utilisateur donné.
+        """
+        return self.filter(validator=user, status__in=statuses)
+
+    def by_status_and_limited(self, user, statuses, limit=10):
+        """
+        Filtre les annotations pour un utilisateur donné avec un statut et retourne un aperçu limité.
+        """
+        return self.by_annotator_and_status(user, statuses)[:limit]
+
+
 class Annotation(models.Model):
     class State(models.IntegerChoices):
         NOT_ANNOTATED = (0, "Not annotated")
@@ -195,6 +306,7 @@ class Annotation(models.Model):
         PENDING = (2, "Pending")
         VALIDATED = (3, "Validated")
         REJECTED = (4, "Rejected")
+        ABANDONED = (5, "Abandoned")
     
 
     # Fields specific to Annotation
@@ -237,10 +349,12 @@ class Annotation(models.Model):
         blank=True, help_text="Optional comment or feedback on the annotation"
     )
 
+    objects = AnnotationManager()
+
     # String representation
     def __str__(self):
         if self.gene_protein:
-            return f"Annotation for {self.gene_protein.accession_number} - Status: {self.status}"
+            return f"Annotation for {self.gene_protein.id} - Status: {self.status}"
         return f"Annotation - Status: {self.status}"
     
     @staticmethod
@@ -258,9 +372,49 @@ class Annotation(models.Model):
             # Other users can only see validated annotations
             return Annotation.objects.filter(status=Annotation.State.VALIDATED)
 
+    @staticmethod
+    def get_user_annotations(user):
+        """
+        Renvoie un dictionnaire des annotations d'un utilisateur, classées par catégories.
+        """
+        annotations = {
+            "in_progress": Annotation.objects.by_annotator_and_status(user, [1]),  # IN_WORK
+            "pending": Annotation.objects.by_annotator_and_status(user, [2]),  # PENDING
+            "validated": Annotation.objects.by_annotator_and_status(user, [3]),  # VALIDATED
+            "rejected": Annotation.objects.by_annotator_and_status(user, [4]),  # REJECTED
+        }
+
+        if user.role == "validator":
+            annotations.update({
+                "validated_by_me": Annotation.objects.validated_or_rejected_by_validator(user, [3]),
+                "rejected_by_me": Annotation.objects.validated_or_rejected_by_validator(user, [4]),
+            })
+
+        return annotations
+
     class Meta:
         verbose_name = "Annotation"
         verbose_name_plural = "Annotations"
         permissions = [
             ("validate_annotation", "Can validate annotations"),
         ]
+
+
+class AnnotationFilter:
+    def __init__(self, user=None, status=None, gene=None, genome=None):
+        self.user = user
+        self.status = status
+        self.gene = gene
+        self.genome = genome
+
+    def apply(self):
+        qs = Annotation.objects.all()
+        if self.user:
+            qs = qs.filter_by_user_role(self.user)
+        if self.status:
+            qs = qs.filter_by_status(self.status)
+        if self.gene:
+            qs = qs.filter_by_gene(self.gene)
+        if self.genome:
+            qs = qs.filter_by_genome(self.genome)
+        return qs
