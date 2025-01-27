@@ -23,9 +23,8 @@
 <ul id="gene-list"></ul>
 
 <div>
-    <!-- Slider pour le zoom -->
-    <input type="range" id="zoom-slider" min="1" max="10" step="1" value="10" defaultValue="10">
-    <span id="zoom-value">Zoom:</span> <!-- Affiche la valeur du zoom -->
+    <input id="zoom-range" type="range" min="1" max="250" value="1" style="width: 1000px;">
+    <span id="zoom-value">Zoom : 1x</span>
 </div>
 
 <div>
@@ -34,9 +33,7 @@
 </div>
 
 <div>
-    <!-- Slider pour déplacer la fenêtre -->
-    <input type="range" id="window-slider" min="0" max="4641652" step="10000" value="10000">
-    <span id="window-value">Fenêtre: </span> <!-- Affiche la valeur de la fenêtre -->
+    <input id="window-range" type="range" min="0" max="4641652" step="10000" value="0" style="width: 1000px;">
 </div>
 
 <!-- Tooltip -->

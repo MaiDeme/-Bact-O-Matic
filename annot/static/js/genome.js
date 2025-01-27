@@ -1,96 +1,98 @@
+const maxChromosomeSize = 4641652; // Longueur totale du chromosome 
+
+// Variables globales pour lz zoom et la fnetre
+let zoomLevel = 1;
+let visibleRange = maxChromosomeSize/zoomLevel;
+let windowStart = 0;
+
 const svg = d3.select("svg");
 const width = +svg.attr("width");
 const height = +svg.attr("height");
 
-const maxChromosomeLength = 4641652; // Longueur totale du chromosome (exemple)
-let zoomLevel = 1; // Niveau de zoom initial
-const minZoom = 1;
-
-const maxZoom = 100;
-const windowWidth = 500000; // Taille de la fenêtre visible, par exemple 500,000 bases par vue
-const zoomScaleFactor = 10; // Facteur de zoom
-
-let currentWindowStart = 0;
-
 const tooltip = d3.select("#tooltip");
 
-
+// Échelle X pour mapper les positions génomiques aux pixels
 const xScale = d3.scaleLinear()
-    .domain([0, maxChromosomeLength])
-    .range([0, width]);
-
-// Créer une échelle pour gérer le zoom (afficher plus ou moins de gènes)
-const xScaleZoom = d3.scaleLinear()
-    .domain([0,100])
+    .domain([0, visibleRange]) // Domaine initial
     .range([0, width]);
 
 
-// Appliquer l'événement sur le slider de zoom
-document.getElementById("zoom-slider").addEventListener("input", function() {
-    currentZoomLevel =this.value;
-    document.getElementById("zoom-value").textContent = `Zoom: ${currentZoomLevel}x`;
-    updateVisualization();
-});
-
-// Appliquer l'événement sur le slider de fenêtre
-document.getElementById("window-slider").addEventListener("input", function() {
-    currentWindowStart = parseInt(this.value);
-    document.getElementById("window-value").textContent = `Fenêtre: ${currentWindowStart}`;
-    updateVisualization();
-});
-
-function updateScaleDisplay() {
-    const scaleDisplay = document.getElementById("scale-display");
-    scaleDisplay.textContent = `Scale: Domain - ${xScale.domain()} | Range - ${xScale.range()}`;
-}
 tooltip.style("display", "block").style("opacity", 0.9);
+// Dessiner les gènes
+function drawGenes() {
+    // console.log(selectedGeneData.filter(d => d[2] >= windowStart && d[1] <= windowStart + visibleRange))
+    svg.selectAll(".gene").remove(); // Supprimer les gènes existants
 
-// Fonction pour mettre à jour la visualisation des gènes selon le zoom et la fenêtre
-function updateVisualization() {
-    const visibleWindow = [currentWindowStart, currentWindowStart + windowWidth / currentZoomLevel];
-    
-    // Filtrer les gènes qui sont dans la fenêtre visible actuelle
-    const filteredGeneData = selectedGeneData.filter(d => {
-        return d[1] >= visibleWindow[0] && d[1] <= visibleWindow[1];
-    });
-    // Créer ou mettre à jour les rectangles pour les gènes
-    svg.selectAll("rect")
-        .data(filteredGeneData)
-        .join(
-            enter => enter.append("rect")
-                .attr("class", "gene")
-                .attr("x", d => xScaleZoom(d[1])) // Position du gène sur l'échelle X
-                .attr("y", 50)
-                .attr("width", d => xScaleZoom(d[2] - d[1])*zoomScaleFactor) // Largeur du gène selon le zoom
-                .attr("height", 50)
-                .on("mouseover", (event, d) => {
-                    tooltip.style("display", "block")
-                        .html(`<strong>${d[0]}</strong><br>Start: ${d[1]}, End: ${d[2]}`)
-                        .style("left", `${event.pageX + 10}px`)
-                        .style("top", (event.pageY + 10) + "px");
-                })
-                .on("mousemove", (event) => {
-                    tooltip.style("left", (event.pageX + 10) + "px")
-                        .style("top", (event.pageY + 10) + "px");
-                })
-                .on("mouseout", () => {
-                    tooltip.style("display", "none");
-                })
-                .on("click", (event, d) => {
-                    const geneID = d[0];
-                    const url = `/gene_protein/${geneID}`;
-                    window.location.href = url;
-                }),
-                update => update
-                .attr("x", d => (d[1] - currentWindowStart) / currentZoomLevel)
-                .attr("width", d => (d[2] - d[1]) / currentZoomLevel)
-        );
-    // Mise à jour de l'axe X
-    const xAxis = d3.axisBottom(xScaleZoom).ticks(10);
-    svg.select("g.x-axis")
+    svg.selectAll(".gene")
+        .data(selectedGeneData.filter(d => d[2] >= windowStart && d[1] <= windowStart + visibleRange)) // Filtrer par fenêtre visible
+        .enter()
+        .append("rect")
+        .attr("class", "gene")
+        .attr("x", d => xScale(d[1] - windowStart)) // Ajuster par rapport à la fenêtre
+        .attr("y", 50)
+        .attr("width", d => xScale(d[2] - d[1]))
+        .attr("height", 50)
+        .on("mouseover", (event, d) => {
+            tooltip.style("display", "block")
+                .html(`<strong>${d[0]}</strong><br>Start: ${d[1]}<br>End: ${d[2]}`)
+                .style("left", (event.pageX + 10) + "px")
+                .style("top", (event.pageY + 10) + "px");
+        })
+        .on("mousemove", (event) => {
+            tooltip.style("left", (event.pageX + 10) + "px")
+                .style("top", (event.pageY + 10) + "px");
+        })
+        .on("mouseout", () => {
+            tooltip.style("display", "none");
+        })
+        .on("click", d => {
+            // Redirigez vers une URL spécifique
+            window.location.href = `/gene/${d[0]}`;
+        });
+}
+   // Dessiner l'axe X
+function updateXAxis() {
+    svg.select(".x-axis").remove(); // Supprimer l'axe précédent
+    const xAxis = d3.axisBottom(xScale).ticks(10);
+    svg.append("g")
+        .attr("class", "x-axis")
         .attr("transform", `translate(0, ${height - 50})`)
         .call(xAxis);
-    updateScaleDisplay();
 }
-//  Initialiser l'affichage avec la première valeur du slider
-updateVisualization(slider.value);
+
+// Initialisation des sliders
+const zoomSlider = document.getElementById("zoom-range");
+const windowSlider = document.getElementById("window-range");
+
+// Mettre à jour le zoom
+zoomSlider.addEventListener("input", function () {
+    zoomLevel = +zoomSlider.value;
+    visibleRange = maxChromosomeSize / zoomLevel;
+
+    // Mettre à jour les paramètres de la fenêtre
+    windowSlider.max = maxChromosomeSize - visibleRange;
+    console.log(visibleRange,windowSlider.max,windowStart, windowStart + visibleRange)
+    // Ajuster l'échelle et redessiner
+    xScale.domain([windowStart, windowStart + visibleRange]);
+    drawGenes();
+    updateXAxis();
+    document.getElementById("zoom-value").textContent = `Zoom: ${zoomLevel}x`;
+});
+
+// Mettre à jour la fenêtre
+windowSlider.addEventListener("input", function () {
+    windowStart = +windowSlider.value;
+
+    // Ajuster l'échelle et redessiner
+    xScale.domain([windowStart, windowStart + visibleRange]);
+    console.log(visibleRange,windowSlider.max,windowStart, windowStart + visibleRange)
+    drawGenes();
+    updateXAxis();
+});
+
+// Initialiser le graphique
+drawGenes();
+updateXAxis();
+document.getElementById("zoom-value").textContent = `Zoom: ${zoomLevel}x`;
+document.getElementById("window-range").value = windowStart;
+document.getElementById("zoom-range").value = zoomLevel;
