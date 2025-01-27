@@ -1,8 +1,8 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block content %}
 
+{% block content %}
 
 <h1>Details for Genome {{ object.id }}</h1>
 
@@ -10,83 +10,49 @@
 <p><strong>Strain:</strong> {{ object.strain }}</p>
 <p><strong>Substrain:</strong> {{ object.substrain }}</p>
 
-<script src="https://d3js.org/d3.v7.min.js"></script> <!-- Include D3.js -->
-    <style>
-        .gene {
-            fill: steelblue;
-            cursor: pointer;
-        }
-        .gene:hover {
-            fill: orange;
-        }
-        .tooltip {
-            position: absolute;
-            background: #fff;
-            border: 1px solid #ddd;
-            padding: 5px;
-            font-size: 12px;
-            pointer-events: none;
-        }
 
-    </style>
+<h1>Genome Visualization</h1>
+<select name="select_myK">
+    <option value="">Select a chromosome</option>
+    {% for chrom in chrom %}
+        <option value="{{ chrom.id }}">{{ chrom }}</option>
+    {% endfor %}
+</select>
 
+<h2>Genes</h2>
+<ul id="gene-list"></ul>
 
-<body>
-    <h1>Genome Visualization</h1>
-    <select name="select_myK">
-        <option value="">Select a chromosome</option>
-        {% for chrom in chrom %}
-            <option value="{{ chrom.id }}">{{ chrom }}</option>
-        {% endfor %}
-    </select>
+<div>
+    <!-- Slider pour le zoom -->
+    <input type="range" id="zoom-slider" min="1" max="10" step="1" value="10" defaultValue="10">
+    <span id="zoom-value">Zoom:</span> <!-- Affiche la valeur du zoom -->
+</div>
 
-    <h2>Genes</h2>
-    <ul id="gene-list"></ul>
-    <script>
-        // Initialize a JavaScript object to hold gene data
-        const chromosomeGenes = JSON.parse('{{ genes|safe|escapejs }}');
-    </script>
-    
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const chromosomeSelect = document.getElementById("chromosome-select");
-            const geneList = document.getElementById("gene-list");
-    
-            // Update the list of genes
-            function updateGeneList(chromosomeId) {
-                geneList.innerHTML = ""; // Clear existing genes
-                if (chromosomeGenes[chromosomeId]) {
-                    chromosomeGenes[chromosomeId].forEach(([id, name, start, end]) => {
-                        const listItem = document.createElement("li");
-                        listItem.textContent = `Gene: ${name}, Start: ${start}, End: ${end}`;
-                        geneList.appendChild(listItem);
-                    });
-                } else {
-                    const noGeneItem = document.createElement("li");
-                    noGeneItem.textContent = "No genes available for this chromosome.";
-                    geneList.appendChild(noGeneItem);
-                }
-            }
-    
-            // Listen for dropdown selection changes
-            chromosomeSelect.addEventListener("change", (event) => {
-                const selectedChromosome = event.target.value;
-                updateGeneList(selectedChromosome);
-            });
-        });
-    </script>
-    
+<div>
+    <!-- Zone de visualisation des gènes -->
+    <svg width="1000" height="200"></svg>
+</div>
 
+<div>
+    <!-- Slider pour déplacer la fenêtre -->
+    <input type="range" id="window-slider" min="0" max="4641652" step="10000" value="10000">
+    <span id="window-value">Fenêtre: </span> <!-- Affiche la valeur de la fenêtre -->
+</div>
 
-    <!-- SVG Container -->
-    <div id="visualization">
-        <svg width="800" height="200"></svg>
-    </div>
+<!-- Tooltip -->
+<div id="tooltip" class="tooltip" style="display:none;"></div>
 
-    <!-- Tooltip for showing gene information -->
-    <div id="tooltip" class="tooltip" style="display: none;"></div>
+<!-- Load the CSS and JavaScript files -->
+<link rel="stylesheet" href="{% static 'css/genome.css' %}">
+<script src="https://d3js.org/d3.v7.min.js" ></script>
+<script>
+    // java script variable to hold gene data
+    const geneData = JSON.parse('{{ genes | escapejs }}');
 
-    <!-- Link the external JavaScript file -->
-    <script src="{% static 'js/genome.js' %}"></script>
+    const selectedChromosome = document.querySelector('select[name="select_myK"]').value;  
+    const selectedGeneData = geneData[selectedChromosome];
+</script>
+<script src="{% static 'js/genome.js' %}" ></script>
+
 
 {% endblock %}

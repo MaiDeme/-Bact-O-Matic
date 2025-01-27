@@ -145,8 +145,6 @@ class GenomeDetailView(LoginRequiredMixin,DetailView):
 
         # Pass genes as JSON to the template
         context["genes"] = json.dumps(genes_by_chromosome, cls=DjangoJSONEncoder)
-        print("Chromosomes:", chromosomes)
-        print("Genes by Chromosome:", genes_by_chromosome)
 
         return context
 

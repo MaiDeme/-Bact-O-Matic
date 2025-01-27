@@ -1,44 +1,84 @@
-// genomeVisualization.js
 const svg = d3.select("svg");
 const width = +svg.attr("width");
 const height = +svg.attr("height");
 
-const data = [
-    { id: "Gene1", start: 10, end: 100, info: "Gene 1 Info" },
-    { id: "Gene2", start: 150, end: 250, info: "Gene 2 Info" },
-    { id: "Gene3", start: 300, end: 400, info: "Gene 3 Info" },
-];
+const maxChromosomeLength = 4641652; // Longueur totale du chromosome (exemple)
+
+const initialZoomLevel = 1;
+const windowWidth = 500000; // Taille de la fenêtre visible, par exemple 500,000 bases par vue
+const zoomScaleFactor = 10; // Facteur de zoom
+
+let currentZoomLevel = initialZoomLevel;
+let currentWindowStart = 0;
+
 
 const xScale = d3.scaleLinear()
-    .domain([0, 500]) // Assume the genome spans 0 to 500 for this example
+    .domain([0, maxChromosomeLength]) // Assume the genome spans 0 to 500 for this example
+    .range([0, width]);
+
+// Créer une échelle pour gérer le zoom (afficher plus ou moins de gènes)
+const xScaleZoom = d3.scaleLinear()
+    .domain([0, maxChromosomeLength])
     .range([0, width]);
 
 const tooltip = d3.select("#tooltip");
 
-svg.selectAll("rect")
-    .data(data)
-    .enter()
-    .append("rect")
-    .attr("class", "gene")
-    .attr("x", d => xScale(d.start))
-    .attr("y", 50)
-    .attr("width", d => xScale(d.end - d.start))
-    .attr("height", 30)
-    .on("mouseover", (event, d) => {
-        tooltip.style("display", "block")
-            .html(`<strong>${d.id}</strong><br>${d.info}`)
-            .style("left", (event.pageX + 10) + "px")
-            .style("top", (event.pageY + 10) + "px");
-    })
-    .on("mousemove", (event) => {
-        tooltip.style("left", (event.pageX + 10) + "px")
-            .style("top", (event.pageY + 10) + "px");
-    })
-    .on("mouseout", () => {
-        tooltip.style("display", "none");
+// Appliquer l'événement sur le slider de zoom
+document.getElementById("zoom-slider").addEventListener("input", function() {
+    currentZoomLevel =this.value;
+    document.getElementById("zoom-value").textContent = `Zoom: ${currentZoomLevel}x`;
+    updateVisualization();
+});
+
+// Appliquer l'événement sur le slider de fenêtre
+document.getElementById("window-slider").addEventListener("input", function() {
+    currentWindowStart = parseInt(this.value);
+    document.getElementById("window-value").textContent = `Fenêtre: ${currentWindowStart}`;
+    updateVisualization();
+});
+
+// Fonction pour mettre à jour la visualisation des gènes selon le zoom et la fenêtre
+function updateVisualization() {
+    const visibleWindow = [currentWindowStart, currentWindowStart + windowWidth / currentZoomLevel];
+    
+    // Filtrer les gènes qui sont dans la fenêtre visible actuelle
+    const filteredGeneData = selectedGeneData.filter(d => {
+        return d[1] >= visibleWindow[0] && d[1] <= visibleWindow[1];
     });
 
-const xAxis = d3.axisBottom(xScale).ticks(10);
-svg.append("g")
-    .attr("transform", `translate(0, ${height - 50})`)
-    .call(xAxis);
+    // Créer ou mettre à jour les rectangles pour les gènes
+    svg.selectAll("rect")
+        .data(filteredGeneData)
+        .join(
+            enter => enter.append("rect")
+                .attr("class", "gene")
+                .attr("x", d => xScaleZoom(d[1])) // Position du gène sur l'échelle X
+                .attr("y", 50)
+                .attr("width", d => xScaleZoom(d[2] - d[1])*zoomScaleFactor) // Largeur du gène selon le zoom
+                .attr("height", 50)
+                .on("mouseover", (event, d) => {
+                    tooltip.style("display", "block")
+                        .html(`<strong>${d[0]}</strong><br>Start: ${d[1]}, End: ${d[2]}`)
+                        .style("left", (event.pageX + 10) + "px")
+                        .style("top", (event.pageY + 10) + "px");
+                })
+                .on("mousemove", (event) => {
+                    tooltip.style("left", (event.pageX + 10) + "px")
+                        .style("top", (event.pageY + 10) + "px");
+                })
+                .on("mouseout", () => {
+                    tooltip.style("display", "none");
+                }),
+            update => update
+                .attr("x", d => xScaleZoom(d[1])) // Mise à jour de la position du gène
+                .attr("width", d => xScaleZoom(d[2] - d[1])) // Mise à jour de la largeur du gène
+        );
+
+    // Mise à jour de l'axe X
+    const xAxis = d3.axisBottom(xScaleZoom).ticks(10);
+    svg.select("g.x-axis")
+        .attr("transform", `translate(0, ${height - 50})`)
+        .call(xAxis);
+}
+//  Initialiser l'affichage avec la première valeur du slider
+updateVisualization(slider.value);
