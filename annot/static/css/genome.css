@@ -1,0 +1,17 @@
+.gene {
+    fill: steelblue;
+    cursor: pointer;
+}
+
+.gene:hover {
+    fill: orange;
+}
+
+.tooltip {
+    position: absolute;
+    background: #fff;
+    border: 1px solid #ddd;
+    padding: 5px;
+    font-size: 12px;
+    pointer-events: none;
+}
