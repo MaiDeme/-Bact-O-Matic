@@ -21,7 +21,7 @@ const xScaleZoom = d3.scaleLinear()
     .domain([0, maxChromosomeLength])
     .range([0, width]);
 
-const tooltip = d3.select("#tooltip");
+const tooltip = d3.select("tooltip");
 
 // Appliquer l'événement sur le slider de zoom
 document.getElementById("zoom-slider").addEventListener("input", function() {
@@ -68,6 +68,11 @@ function updateVisualization() {
                 })
                 .on("mouseout", () => {
                     tooltip.style("display", "none");
+                })
+                .on("click", (event, d) => {
+                    const geneID = d[0];
+                    const url = `/gene_protein/${geneID}`;
+                    window.location.href = url;
                 }),
             update => update
                 .attr("x", d => xScaleZoom(d[1])) // Mise à jour de la position du gène
