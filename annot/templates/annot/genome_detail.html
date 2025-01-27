@@ -4,7 +4,6 @@
 {% block content %}
 
 
-
 <h1>Details for Genome {{ object.id }}</h1>
 
 <p><strong>Species:</strong> {{ object.species }}</p>
@@ -28,10 +27,56 @@
             font-size: 12px;
             pointer-events: none;
         }
+
     </style>
-</head>
+
+
 <body>
     <h1>Genome Visualization</h1>
+    <select name="select_myK">
+        <option value="">Select a chromosome</option>
+        {% for chrom in chrom %}
+            <option value="{{ chrom.id }}">{{ chrom }}</option>
+        {% endfor %}
+    </select>
+
+    <h2>Genes</h2>
+    <ul id="gene-list"></ul>
+    <script>
+        // Initialize a JavaScript object to hold gene data
+        const chromosomeGenes = JSON.parse('{{ genes|safe|escapejs }}');
+    </script>
+    
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const chromosomeSelect = document.getElementById("chromosome-select");
+            const geneList = document.getElementById("gene-list");
+    
+            // Update the list of genes
+            function updateGeneList(chromosomeId) {
+                geneList.innerHTML = ""; // Clear existing genes
+                if (chromosomeGenes[chromosomeId]) {
+                    chromosomeGenes[chromosomeId].forEach(([id, name, start, end]) => {
+                        const listItem = document.createElement("li");
+                        listItem.textContent = `Gene: ${name}, Start: ${start}, End: ${end}`;
+                        geneList.appendChild(listItem);
+                    });
+                } else {
+                    const noGeneItem = document.createElement("li");
+                    noGeneItem.textContent = "No genes available for this chromosome.";
+                    geneList.appendChild(noGeneItem);
+                }
+            }
+    
+            // Listen for dropdown selection changes
+            chromosomeSelect.addEventListener("change", (event) => {
+                const selectedChromosome = event.target.value;
+                updateGeneList(selectedChromosome);
+            });
+        });
+    </script>
+    
+
 
     <!-- SVG Container -->
     <div id="visualization">
