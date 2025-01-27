@@ -49,8 +49,9 @@ def parse(ToParse, isFile):
             if key in remaining_parts:
                 key_index = remaining_parts.find(key)
                 key_value = remaining_parts[key_index + len(key) + 1 :]
-                if " " in key_value:
-                    key_value = key_value.split(" ")[0]
+                if key != "description" : 
+                    if " " in key_value:
+                        key_value = key_value.split(" ")[0]
                 entry[key] = key_value
                 
         entry["sequence"] = sequence
