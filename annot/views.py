@@ -10,7 +10,8 @@ from django.http import JsonResponse
 
 import requests
 import time
-
+import json
+from django.core.serializers.json import DjangoJSONEncoder
 from django.core.paginator import Paginator
 
 from .forms import SignupForm, CustomUserUpdateForm, BlastForm
@@ -118,9 +119,9 @@ def annotations_list_view(request):
 @login_required
 def genome_list_view(request):
     genomes = Genome.objects.all()
-
-    
+  
     return render(request, "annot/genome_list.html", {"page_obj": genomes})
+
 
 class GenomeDetailView(LoginRequiredMixin,DetailView):
     model = Genome
@@ -130,19 +131,23 @@ class GenomeDetailView(LoginRequiredMixin,DetailView):
         context = super().get_context_data(**kwargs)
         genome = self.object
 
+
         # Fetch Chromosomes
         chromosomes = Chromosome.objects.filter(genome=genome)
-        context["chromosomes"] = chromosomes
+        context["chrom"] = chromosomes
 
-        # Fetch GeneProteins associated with these chromosomes
-        gen_prot = GeneProtein.objects.filter(chrom__in=chromosomes)
+        # Group genes by chromosome
+        genes_by_chromosome = {}
+        for chrom in chromosomes:
+            genes_by_chromosome[chrom.id] = list(
+                GeneProtein.objects.filter(chrom=chrom).values_list('id', 'start', 'end')
+            )
 
-        # Paginate the GeneProteins - 50 per page
-        paginator = Paginator(gen_prot, 50)
-        page_number = self.request.GET.get('page')
-        page_obj = paginator.get_page(page_number)
+        # Pass genes as JSON to the template
+        context["genes"] = json.dumps(genes_by_chromosome, cls=DjangoJSONEncoder)
+        print("Chromosomes:", chromosomes)
+        print("Genes by Chromosome:", genes_by_chromosome)
 
-        context["page_obj"] = page_obj
         return context
 
 BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
