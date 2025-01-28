@@ -13,24 +13,22 @@ const tooltip = d3.select("#tooltip");
 
 // Échelle X pour mapper les positions génomiques aux pixels
 const xScale = d3.scaleLinear()
-    .domain([0, visibleRange]) // Domaine initial
+    .domain([windowStart, windowStart+visibleRange]) // Domaine initial
     .range([0, width]);
 
 
 tooltip.style("display", "block").style("opacity", 0.9);
 // Dessiner les gènes
 function drawGenes() {
-    // console.log(selectedGeneData.filter(d => d[2] >= windowStart && d[1] <= windowStart + visibleRange))
     svg.selectAll(".gene").remove(); // Supprimer les gènes existants
-
     svg.selectAll(".gene")
         .data(selectedGeneData.filter(d => d[2] >= windowStart && d[1] <= windowStart + visibleRange)) // Filtrer par fenêtre visible
         .enter()
         .append("rect")
         .attr("class", "gene")
-        .attr("x", d => xScale(d[1] - windowStart)) // Ajuster par rapport à la fenêtre
+        .attr("x", d => xScale(d[1]))// S'assurer qu'il n'y a pas de positions négatives        
         .attr("y", 50)
-        .attr("width", d => xScale(d[2] - d[1]))
+        .attr("width", d => Math.max(0, xScale(d[2] - windowStart) - xScale(d[1] - windowStart))) // Eviter une largeur négative        
         .attr("height", 50)
         .on("mouseover", (event, d) => {
             tooltip.style("display", "block")
@@ -49,6 +47,7 @@ function drawGenes() {
             // Redirigez vers une URL spécifique
             window.location.href = `/gene/${d[0]}`;
         });
+    
 }
    // Dessiner l'axe X
 function updateXAxis() {
@@ -71,7 +70,6 @@ zoomSlider.addEventListener("input", function () {
 
     // Mettre à jour les paramètres de la fenêtre
     windowSlider.max = maxChromosomeSize - visibleRange;
-    console.log(visibleRange,windowSlider.max,windowStart, windowStart + visibleRange)
     // Ajuster l'échelle et redessiner
     xScale.domain([windowStart, windowStart + visibleRange]);
     drawGenes();
@@ -85,7 +83,6 @@ windowSlider.addEventListener("input", function () {
 
     // Ajuster l'échelle et redessiner
     xScale.domain([windowStart, windowStart + visibleRange]);
-    console.log(visibleRange,windowSlider.max,windowStart, windowStart + visibleRange)
     drawGenes();
     updateXAxis();
 });
@@ -94,5 +91,6 @@ windowSlider.addEventListener("input", function () {
 drawGenes();
 updateXAxis();
 document.getElementById("zoom-value").textContent = `Zoom: ${zoomLevel}x`;
+document.getElementById("window-range").max = maxChromosomeSize - visibleRange;
 document.getElementById("window-range").value = windowStart;
 document.getElementById("zoom-range").value = zoomLevel;
