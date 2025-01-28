@@ -133,17 +133,17 @@ class GenomeDetailView(LoginRequiredMixin,DetailView):
 
 
         # Fetch Chromosomes
-        chromosomes = Chromosome.objects.filter(genome=genome)
-        context["chrom"] = chromosomes
-
+        chromosomes = Chromosome.objects.filter(genome=genome).values_list('id','end')
         # Group genes by chromosome
         genes_by_chromosome = {}
         for chrom in chromosomes:
-            genes_by_chromosome[chrom.id] = list(
-                GeneProtein.objects.filter(chrom=chrom).values_list('id', 'start', 'end')
+            chrom_id,_ = chrom  # Unpack the tuple (id, end)
+            genes_by_chromosome[chrom_id] = list(
+                GeneProtein.objects.filter(chrom=chrom_id).values_list('id', 'start', 'end')
             )
 
         # Pass genes as JSON to the template
+        context["chrom"] = list(map(list, chromosomes))
         context["genes"] = json.dumps(genes_by_chromosome, cls=DjangoJSONEncoder)
 
         return context
