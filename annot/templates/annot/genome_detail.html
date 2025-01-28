@@ -55,7 +55,8 @@
         const chrom = {{ chrom | safe }};
         const geneData = JSON.parse('{{ genes | escapejs }}');
         const selectedChromosome = this.value;
-        const selectedChromosomeData = chrom.find(chromosome => chromosome[0] === selectedChromosome);       
+        const selectedChromosomeData = chrom.find(chromosome => chromosome[0] === selectedChromosome);
+        window.chromsequence = selectedChromosomeData[2];
         window.selectedGeneData = geneData[selectedChromosome] // Filter the geneData to only include genes on the selected chromosome
         window.maxChromosomeSize = selectedChromosomeData[1]; // Set maxChromosomeSize to the 'end' value
         reloadScript('{% static "js/genome.js" %}');

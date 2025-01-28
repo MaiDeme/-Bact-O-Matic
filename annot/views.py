@@ -260,7 +260,7 @@ class GenomeDetailView(LoginRequiredMixin, DetailView):
         context["in_work_count"] = in_work_annotations.count()
         context["no_annotation_count"] = no_annotations.count()
         # Pass genes as JSON to the template
-        chromosomes = chromosomes.values_list('id', 'end')
+        chromosomes = chromosomes.values_list('id', 'end','sequence','strand')
         context["chrom"] = list(map(list, chromosomes))
         context["genes"] = json.dumps(genes_by_chromosome, cls=DjangoJSONEncoder)
 
