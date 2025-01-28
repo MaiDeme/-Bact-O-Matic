@@ -11,6 +11,8 @@ from django.http import HttpResponseForbidden
 from django.utils.timezone import now
 import requests
 import time
+import json
+from django.core.serializers.json import DjangoJSONEncoder
 from django.core.paginator import Paginator
 import re
 from django.db.models import Q
@@ -210,8 +212,8 @@ def annotations_list_view(request):
 @login_required
 def genome_list_view(request):
     genomes = Genome.objects.all()
+  
     return render(request, "annot/genome_list.html", {"page_obj": genomes})
-
 
 class GenomeDetailView(LoginRequiredMixin, DetailView):
     model = Genome
@@ -220,10 +222,20 @@ class GenomeDetailView(LoginRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         genome = self.object
-        chromosomes = Chromosome.objects.filter(genome=genome)
-        context["chromosomes"] = chromosomes
 
-        # Annotated gene/proteins filtered by categories
+
+        # Fetch Chromosomes
+        chromosomes = Chromosome.objects.filter(genome=genome)
+        # Group genes by chromosome
+        genes_by_chromosome = {}
+        for chrom in chromosomes:
+            print(chrom.id)
+            genes_by_chromosome[chrom.id] = list(
+                GeneProtein.objects.filter(chrom=chrom).values_list('id', 'start', 'end')
+            )
+        
+
+
         validated_annotations = GeneProtein.objects.filter(
             id__in=Annotation.objects.filter(status=Annotation.State.VALIDATED).values_list("gene_protein", flat=True),
             chrom__in=chromosomes
@@ -247,6 +259,10 @@ class GenomeDetailView(LoginRequiredMixin, DetailView):
         context["validated_count"] = validated_annotations.count()
         context["in_work_count"] = in_work_annotations.count()
         context["no_annotation_count"] = no_annotations.count()
+        # Pass genes as JSON to the template
+        chromosomes = chromosomes.values_list('id', 'end')
+        context["chrom"] = list(map(list, chromosomes))
+        context["genes"] = json.dumps(genes_by_chromosome, cls=DjangoJSONEncoder)
 
         return context
 
