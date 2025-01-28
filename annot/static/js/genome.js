@@ -21,6 +21,36 @@ tooltip.style("display", "block").style("opacity", 0.9);
 // Dessiner les gènes
 function drawGenes() {
     svg.selectAll(".gene").remove(); // Supprimer les gènes existants
+    svg.selectAll(".base").remove();
+
+    const visibleSeq = chromsequence.slice(windowStart, windowStart + visibleRange);
+    svg.selectAll(".base")
+        .data(visibleSeq.split('').map((base, index) => [index + windowStart, base])) // Index global de la base
+        .enter()
+        .append("text")
+        .attr("class", "base")
+        .attr("x", d => xScale(d[0])) // Position horizontale en pixels
+        .attr("y", 120) // Position en dessous des rectangles
+        .text(d => d[1]) // Texte de la lettre
+        .attr("fill", d => {
+            // Colorer les bases correspondant à un gène
+            const gene = selectedGeneData.find(g => g[1] <= d[0] && g[2] >= d[0]);
+            return gene ? "red" : "black"; // Rouge pour les bases dans un gène
+        })
+        .on("mouseover", (event, d) => {
+            tooltip.style("display", "block")
+                .html(`<strong>Base: ${d[1]}</strong><br>Position: ${d[0]}`)
+                .style("left", (event.pageX + 10) + "px")
+                .style("top", (event.pageY + 10) + "px");
+        })
+        .on("mouseout", () => {
+            tooltip.style("display", "none");
+        });
+
+
+
+
+    // pour dessiner les genes en rectangle sur le chromosome
     svg.selectAll(".gene")
         .data(selectedGeneData.filter(d => d[2] >= windowStart && d[1] <= windowStart + visibleRange)) // Filtrer par fenêtre visible
         .enter()
