@@ -44,8 +44,7 @@ function drawGenes() {
             tooltip.style("display", "none");
         })
         .on("click", d => {
-            // Redirigez vers une URL spécifique
-            window.location.href = `/gene/${d[0]}`;
+            window.location.href = `/gene_protein/${d[0]}`;
         });
     
 }
