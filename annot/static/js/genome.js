@@ -1,5 +1,5 @@
 const maxChromosomeSize = 4641652; // Longueur totale du chromosome 
-
+console.log(selectedGeneData);
 // Variables globales pour lz zoom et la fnetre
 let zoomLevel = 1;
 let visibleRange = maxChromosomeSize/zoomLevel;
@@ -31,10 +31,12 @@ function drawGenes() {
         .attr("width", d => Math.max(0, xScale(d[2] - windowStart) - xScale(d[1] - windowStart))) // Eviter une largeur négative        
         .attr("height", 50)
         .on("mouseover", (event, d) => {
+            window.geneID = d[0];
             tooltip.style("display", "block")
                 .html(`<strong>${d[0]}</strong><br>Start: ${d[1]}<br>End: ${d[2]}`)
                 .style("left", (event.pageX + 10) + "px")
                 .style("top", (event.pageY + 10) + "px");
+                
         })
         .on("mousemove", (event) => {
             tooltip.style("left", (event.pageX + 10) + "px")
@@ -44,7 +46,8 @@ function drawGenes() {
             tooltip.style("display", "none");
         })
         .on("click", d => {
-            window.location.href = `/gene_protein/${d[0]}`;
+            const url = `/gene_protein/${geneID}`;
+            window.location.href = url;
         });
     
 }
