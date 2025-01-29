@@ -31,17 +31,17 @@
 <br>
 
 <div>
-    <input id="zoom-range" type="range" min="1" max="250" value="1" style="width: 1000px;">
+    <input id="zoom-range" type="range" min="1" max="10000" value="1" style="width: 1100px;">
     <span id="zoom-value">Zoom : 1x</span>
 </div>
 
 <div>
     <!-- Zone de visualisation des gènes -->
-    <svg width="1000" height="200"></svg>
+    <svg width="1100" height="200"></svg>
 </div>
 
 <div>
-    <input id="window-range" type="range" min="0" max="4641652" step="10000" value="0" style="width: 1000px;">
+    <input id="window-range" type="range" min="0" max="4641652" step="1000" value="0" style="width: 1100px;">
 </div>
 
 <!-- Tooltip -->
@@ -50,33 +50,6 @@
 <!-- Load the CSS and JavaScript files -->
 <link rel="stylesheet" href="{% static 'css/genome.css' %}">
 <script src="https://d3js.org/d3.v7.min.js" ></script>
-<script>
-    document.getElementById('select_myK').addEventListener('change', function() {
-        const chrom = {{ chrom | safe }};
-        const geneData = JSON.parse('{{ genes | escapejs }}');
-        const selectedChromosome = this.value;
-        const selectedChromosomeData = chrom.find(chromosome => chromosome[0] === selectedChromosome);
-        window.chromsequence = selectedChromosomeData[2];
-        window.selectedGeneData = geneData[selectedChromosome] // Filter the geneData to only include genes on the selected chromosome
-        window.maxChromosomeSize = selectedChromosomeData[1]; // Set maxChromosomeSize to the 'end' value
-        reloadScript('{% static "js/genome.js" %}');
-    });
-    // Function to dynamically reload the genome.js script
-    function reloadScript(src) {
-        // Find and remove the old script element
-        const oldScript = document.querySelector(`script[src="${src}"]`);
-        if (oldScript) {
-            oldScript.remove(); // Remove the existing script
-        }
-
-        // Create a new script element
-        const script = document.createElement('script');
-        script.src = src;
-
-        // Append the new script element to the head or body
-        document.head.appendChild(script);
-    }
-</script>
-
+<script src="{% static 'js/genome.js' %}"></script>
 
 {% endblock %}

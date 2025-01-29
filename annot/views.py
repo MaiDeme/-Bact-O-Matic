@@ -8,6 +8,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import PasswordChangeForm 
 from django.http import HttpResponseForbidden
+from django.http import JsonResponse
 from django.utils.timezone import now
 import requests
 import time
@@ -208,7 +209,6 @@ def annotations_list_view(request):
     return render(request, "annot/annotation_list.html", {"page_obj": page_obj})
 
 
-
 @login_required
 def genome_list_view(request):
     genomes = Genome.objects.all()
@@ -229,13 +229,10 @@ class GenomeDetailView(LoginRequiredMixin, DetailView):
         # Group genes by chromosome
         genes_by_chromosome = {}
         for chrom in chromosomes:
-            print(chrom.id)
             genes_by_chromosome[chrom.id] = list(
                 GeneProtein.objects.filter(chrom=chrom).values_list('id', 'start', 'end')
             )
         
-
-
         validated_annotations = GeneProtein.objects.filter(
             id__in=Annotation.objects.filter(status=Annotation.State.VALIDATED).values_list("gene_protein", flat=True),
             chrom__in=chromosomes
@@ -260,11 +257,32 @@ class GenomeDetailView(LoginRequiredMixin, DetailView):
         context["in_work_count"] = in_work_annotations.count()
         context["no_annotation_count"] = no_annotations.count()
         # Pass genes as JSON to the template
-        chromosomes = chromosomes.values_list('id', 'end','sequence','strand')
+        chromosomes = chromosomes.values_list('id', 'end','strand')
         context["chrom"] = list(map(list, chromosomes))
-        context["genes"] = json.dumps(genes_by_chromosome, cls=DjangoJSONEncoder)
-
         return context
+
+        
+@login_required
+def get_chromosome_segment(request,chromosome_id):
+    
+    """
+    Vue API pour récupérer une portion de la séquence d'un chromosome.
+    """
+    start = int(request.GET.get('start'))
+    end = int(request.GET.get('end'))
+    chromosome = get_object_or_404(Chromosome, id=chromosome_id)
+
+    start = max(0, int(start))  
+    end = min(len(chromosome.sequence), int(end))
+    if end-start > 1000:
+        return JsonResponse({"id": chromosome.id,"sequence":"", "totalLength":len(chromosome.sequence)})
+    segment = chromosome.sequence[start:end]
+    return JsonResponse({"id": chromosome.id, "sequence": segment, "totalLength": len(chromosome.sequence)})
+    
+@login_required
+def get_genes(request, chromosome_id):
+    genes = Gene.objects.filter(chrom_id=chromosome_id).values("id", "start", "end")
+    return JsonResponse(list(genes), safe=False)
 
 #view to display list of genes with a validated annotation in a genome
 @login_required
