@@ -100,11 +100,11 @@ class GenomeSearchForm(forms.Form):
         max_length=255,
         widget=forms.TextInput(attrs={'placeholder': 'Enter gene ID '}),
     )
-    function = forms.CharField(
-        label='Function',
+    description = forms.CharField(
+        label='Description',
         required=False,
-        widget=forms.Textarea(attrs={'placeholder': 'Enter gene/protein function (optional)'}),
-        help_text='Provide a description or function to filter results',
+        widget=forms.Textarea(attrs={'placeholder': 'Enter gene/protein function'}),
+    
     )
 
     def clean_sequence(self):
@@ -125,7 +125,7 @@ class GenomeSearchForm(forms.Form):
             sequence = unquote(sequence)
             print(sequence)
             # Validation for genome search
-            if output_type == 'genome' and re.fullmatch(r'^[ATGCN]*$', sequence) is None:
+            if output_type == 'genome' and re.fullmatch(r'^[ACDEFGHIKLMNPQRSTVWY]*$', sequence) is None:
                 raise ValidationError(
                     "Error: Please make sure you enter a valid sequence.",
                     code='invalid',
@@ -145,7 +145,7 @@ class GenomeSearchForm(forms.Form):
 
             # Validation for motif searches
             if '%' in sequence:
-                if not re.fullmatch(r'%[ATGCN]+%|%[ARNDCQEGHILKMFPSTWYV]+%', sequence):
+                if not re.fullmatch(r'%[ARNDCQEGHILKMFPSTWYV]$*', sequence):
                     raise ValidationError(
                         "Invalid motif format. Use %DNA% or %Protein% format.",
                         code='invalid',
@@ -157,7 +157,6 @@ class GenomeSearchForm(forms.Form):
                         "Sequence must be a valid DNA (ATGCN) or protein sequence (ACDEFGHIKLMNPQRSTVWY).",
                         code='invalid',
                     )
-
         return sequence
 
     def clean(self):
@@ -170,12 +169,12 @@ class GenomeSearchForm(forms.Form):
         chromosome = cleaned_data.get('chromosome')
         gene = cleaned_data.get('gene')
         transcript = cleaned_data.get('transcript')
-        function = cleaned_data.get('function')
+        description = cleaned_data.get('description')
 
         # Require at least one search criterion
-        if not any([sequence, species, chromosome, gene, transcript, function]):
+        if not any([sequence, species, chromosome, gene, transcript, description]):
             raise ValidationError(
-                "You must provide at least one search criterion (sequence, species, chromosome, gene, transcript, or function).",
+                "You must provide at least one search criterion (sequence, species, chromosome, gene, transcript, or description).",
                 code='invalid',
             )
 
