@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path
-from django.urls import include
+from django.views.generic.base import RedirectView
 from . import views
 
 app_name = "annot"
@@ -19,5 +19,4 @@ urlpatterns = [
     path("genome/<str:genome_id>/", views.genome_detail_view, name="genome_detail"),
     path("genome/<str:genome_id>/genes/<str:filter_type>/", views.gene_list_view, name="gene_list"),
     path("search/", views.genome_search_view, name="genome_search"),
-    
 ]

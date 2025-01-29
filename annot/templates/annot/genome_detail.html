@@ -10,20 +10,19 @@
 
 <ul>
     <li>
-        <strong>Gènes validés :</strong> {{ gene_counts.validated }}
-        <a href="{% url 'annot:gene_list' genome.id 'validated' %}">Voir les gènes</a>
+        <a href="{% url 'annot:gene_list' genome.id 'validated' %}"> 
+            <strong>Genes with validated annotation :</strong> {{ gene_counts.validated }} </a>
     </li>
     <li>
-        <strong>Gènes en cours (ou en attente) :</strong> {{ gene_counts.in_progress }}
-        <a href="{% url 'annot:gene_list' genome.id 'in_progress' %}">Voir les gènes</a>
+        
+        <a href="{% url 'annot:gene_list' genome.id 'in_progress' %}">
+            <strong>Genes with annotation in work :</strong> {{ gene_counts.in_progress }}
+        </a>
     </li>
     <li>
-        <strong>Gènes sans annotations ou refusés :</strong> {{ gene_counts.not_annotated_or_rejected }}
-        <a href="{% url 'annot:gene_list' genome.id 'not_annotated_or_rejected' %}">Voir les gènes</a>
-    </li>
-    <li>
-        <strong>Gènes sans annotations :</strong> {{ gene_counts.without_annotations }}
-        <a href="{% url 'annot:gene_list' genome.id 'without_annotations' %}">Voir les gènes</a>
+        <a href="{% url 'annot:gene_list' genome.id 'no_annotation' %}">
+            <strong>Genes without annotation :</strong> {{ gene_counts.no_annotation }}
+        </a>
     </li>
 </ul>
 {% endblock %}
