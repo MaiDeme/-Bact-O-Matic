@@ -2,6 +2,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const selectChrom = document.getElementById('select_myK');
     const zoomSlider = document.getElementById("zoom-range");
     const windowSlider = document.getElementById("window-range");
+
+    const windowInput = document.getElementById("window-input");
+
     const tooltip = d3.select("#tooltip");
     tooltip.style("display", "block").style("opacity", 0.9);
 
@@ -19,6 +22,27 @@ document.addEventListener("DOMContentLoaded", function () {
     const svg = d3.select("svg");
     const width = +svg.attr("width");
     const height = +svg.attr("height");
+
+
+    windowInput.addEventListener("change", function () {
+        let newStart = parseInt(windowInput.value, 10);
+        
+        // Vérifier que la valeur est valide
+        if (isNaN(newStart) || newStart < 0 || newStart > maxChromosomeSize - visibleRange) {
+            alert("Position invalide !");
+            return;
+        }
+    
+        windowStart = newStart;
+        windowSlider.value = newStart; // Met à jour le slider aussi
+        xScale.domain([windowStart, windowStart + visibleRange]);
+    
+        fetchSequence();
+        updateXAxis();
+    });
+    
+    
+
 
 
     selectChrom.addEventListener('change', function() {
@@ -67,16 +91,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function drawGenes() {
         svg.selectAll(".base").remove();
         svg.selectAll(".gene").remove();
-        svg.selectAll(".base")
-            .data(chromsequence.split(''))
-            .enter()
-            .append("text")
-            .attr("class", "base")
-            .attr("x", (d, i) => xScale(i + windowStart))
-            .attr("y", 120)
-            .text(d => d)
-            .attr("fill", d => selectedGeneData.some(g => g[1] <= windowStart + d && g[2] >= windowStart + d) ? "red" : "black");
-        console.log(windowStart,windowStart+visibleRange);
+
         svg.selectAll(".gene")
             .data(selectedGeneData.filter(d => d.end >= windowStart && d.start <= windowStart + visibleRange))
             .enter()
@@ -91,23 +106,87 @@ document.addEventListener("DOMContentLoaded", function () {
                     .html(`<strong>${d.id}</strong><br>Start: ${d.start}<br>End: ${d.end}`)
                     .style("left", (event.pageX + 10) + "px")
                     .style("top", (event.pageY + 10) + "px");
-                    
+
+                // met les nucleotides correspondant en oranges
+                svg.selectAll(".base")
+                .filter((d,i) => {
+                    const basePosition = windowStart + i;
+                    console.log(basePosition);
+                    console.log(selectedGeneData.some(gene => gene.start <= basePosition && gene.end >= basePosition))
+                    return gene.start <= basePosition && gene.end >= basePosition;
+                    })
+                    .attr("fill", "orange");
             })
             .on("mousemove", event => {
                 tooltip.style.left = (event.pageX + 10) + "px";
                 tooltip.style.top = (event.pageY + 10) + "px";
             })
             .on("mouseout", () => {
-                tooltip.style.display = "none";
+                d3.select(this).classed("hovered", false);
+                                svg.selectAll(".base")
+                .filter((d, i) => {
+                    const basePosition = windowStart + i;
+                    return basePosition >= gene.start && basePosition <= gene.end;
+                })
+                .attr("fill", (d, i) => {
+                    const basePosition = windowStart + i;
+                    return selectedGeneData.some(g => 
+                        basePosition >= g.start && basePosition <= g.end
+                    ) ? "blue" : "black"; // ✅ Vérifie si ça fait partie d'un gène
+                });
             })
             .on("click", (event,d) => {
                 const url = `/gene_protein/${d.id}`;
                 window.open(url);
             });
         
+       
+        // Si chromsequence est bien initialisé
+        if (chromsequence && chromsequence.length > 0) {
+
+            const lineLength = 105; // Nombre de bases par ligne
+            const baseHeight = 20; // Hauteur de chaque ligne de bases
+            const spaceBetweenLines = 5; // Espacement entre les lignes
+
+            const lines = [];
+            // Diviser la séquence en lignes de "lineLength" bases
+            for (let i = 0; i < chromsequence.length; i += lineLength) {
+                lines.push(chromsequence.substring(i, i + lineLength));
+            }
+       
+            // Dessiner chaque ligne de bases
+            svg.selectAll(".base")
+                .data(lines)
+                .enter()
+                .append("text")
+                .attr("class", "base")
+                .attr("x", 10)  // Décalage horizontal pour toutes les lignes
+                .attr("y", (d, i) => (i * (baseHeight + spaceBetweenLines)) + 150) // Décalage vertical pour chaque ligne
+                .text(d => d)  // Afficher les bases pour cette ligne
+                .attr("font-size", "16px")
+                .attr("fill",(d,i) =>{
+                    const basePosition = windowStart + i;
+                    console.log(basePosition);
+                    console.log(selectedGeneData.some(gene => gene.start <= basePosition && gene.end >= basePosition))
+                    return selectedGeneData.some(gene => gene.start <= basePosition && gene.end >= basePosition)
+                    ? "blue" : "black";
+                })
+                .on("mouseover", (event, d) => {
+                    tooltip.style.display = "block";
+                    tooltip.innerHTML = `Bases: ${d}`;
+                    tooltip.style.left = (event.pageX + 10) + "px";
+                    tooltip.style.top = (event.pageY + 10) + "px";
+                })
+                .on("mouseout", () => {
+                    tooltip.style.display = "none";
+                });
+        
+        }
+        
     }
 
     zoomSlider.addEventListener("input", function () {
+        windowInput.value = windowStart; // Synchronise l'input avec le slider
         zoomLevel = +zoomSlider.value;
         visibleRange = maxChromosomeSize / zoomLevel;
         windowSlider.max = maxChromosomeSize - visibleRange;
@@ -120,10 +199,12 @@ document.addEventListener("DOMContentLoaded", function () {
     windowSlider.addEventListener("input", function () {
         windowStart = +windowSlider.value;
         xScale.domain([windowStart, windowStart + visibleRange]);
+        windowInput.value = windowStart;
         fetchSequence();
         updateXAxis();
 
     });
+
 
     // Dessiner l'axe X
     function updateXAxis() {
@@ -131,7 +212,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const xAxis = d3.axisBottom(xScale).ticks(10);
         svg.append("g")
             .attr("class", "x-axis")
-            .attr("transform", `translate(0, ${height - 50})`)
+            .attr("transform", `translate(0, 100)`)
             .call(xAxis);
     }
 
@@ -139,7 +220,9 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("zoom-value").textContent = `Zoom: ${zoomLevel}x`;
     document.getElementById("window-range").max = maxChromosomeSize - visibleRange;
     document.getElementById("window-range").value = windowStart;
+    document.getElementById("window-input").value = windowStart;
     document.getElementById("zoom-range").value = zoomLevel;
+
         
 
 });
