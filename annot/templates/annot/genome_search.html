@@ -1,42 +1,50 @@
 {% extends "base.html" %}
 
-{% block title %}Search Results - BACT O Matic{% endblock %}
+{% block title %}Search Results{% endblock %}
 
 {% block content %}
 <h1>Search Results</h1>
 
-<!-- Formulaire -->
-<form method="get" action="">
+<!-- Display the form -->
+<form method="get" action="{% url 'annot:genome_search' %}">
     {{ form.as_p }}
     <button type="submit" class="btn btn-primary">Search</button>
 </form>
 
-<!-- Message d'erreur -->
+<!-- Display error message if present -->
 {% if error_message %}
     <p class="text-danger">{{ error_message }}</p>
 {% endif %}
 
-<!-- Résultats -->
-{% if page_obj %}
+<!-- Display results -->
+{% if results %}
+    <h2>Results</h2>
     <ul>
-        {% for result in page_obj.object_list %}
-            <li>ID: {{ result.id}}</li>
+        {% for result in results %}
+            {% if result.type == "Genome" %}
+                <li>
+                    <strong>Genome ID:</strong> {{ result.object.id }}<br>
+                    <strong>Species:</strong> {{ result.object.species }}<br>
+                    <strong>Strain:</strong> {{ result.object.strain }}
+                </li>
+            {% elif result.type == "Gene" %}
+                <li>
+                    <strong>Gene ID:</strong> {{ result.object.id }}<br>
+                    <strong>Nucleotide Sequence (first 50 chars):</strong>
+                    {{ result.object.nucleotide_sequence|slice:":50" }}...
+                </li>
+            {% elif result.type == "Protein" %}
+                <li>
+                    <strong>Protein ID:</strong> {{ result.object.id }}<br>
+                    <strong>Protein Sequence (first 50 chars):</strong>
+                    {{ result.object.protein_sequence|slice:":50" }}...
+                </li>
+            {% endif %}
         {% endfor %}
     </ul>
-
-    <!-- Pagination -->
-    <div class="pagination">
-        {% if page_obj.has_previous %}
-            <a href="?page=1">&laquo; First</a>
-            <a href="?page={{ page_obj.previous_page_number }}">&lt; Previous</a>
-        {% endif %}
-        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}
-            <a href="?page={{ page_obj.next_page_number }}">Next &gt;</a>
-            <a href="?page={{ page_obj.paginator.num_pages }}">Last &raquo;</a>
-        {% endif %}
-    </div>
 {% else %}
-    <p>No results found.</p>
+    {% if not error_message %}
+        <p>No results found. Try refining your search criteria.</p>
+    {% endif %}
 {% endif %}
 {% endblock %}
