@@ -12,7 +12,7 @@
     <p>Your are logged in as {{ user.email }} </p>
 
 
-    <a href="{% url 'annot:annotation_list' %}">Available annotations</a>
+    <a href="{% url 'annot:user_annotations' %}">My annotations</a>
 </body>
 
 <form action="{% url 'logout' %}" method="post">

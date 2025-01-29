@@ -1,12 +1,17 @@
 from django.db import models
 from django.db.models import Q
+from django.db.models.signals import post_save, post_delete
 from django.contrib.auth.models import AbstractUser, Group
 from django.contrib.auth.base_user import BaseUserManager
-from django.contrib.contenttypes.models import ContentType
-from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
+from django.dispatch import receiver
+from django.utils.timezone import now
 from jsonschema import ValidationError
+from .constants import AnnotationState
 
 
+##################################
+# Class for the User
+##################################
 class CustomUserManager(BaseUserManager):
     """
     Custom user model manager where email is the unique identifiers
@@ -39,20 +44,20 @@ class CustomUserManager(BaseUserManager):
             raise ValueError(("Superuser must have is_superuser=True."))
         return self.create_user(email, password, **extra_fields)
 
-
+# Custom user model, with email as identifier and roles
 class CustomUser(AbstractUser):
+    ROLE_CHOICES = [
+        ("reader", "Reader"),
+        ("annotator", "Annotator"),
+        ("validator", "Validator"),
+    ]
+
     username = None
     email = models.EmailField(("email address"), unique=True)
     first_name = models.CharField(blank=True, max_length=150, verbose_name="first name")
     last_name = models.CharField(blank=True, max_length=150, verbose_name="last name")
     phone_number = models.CharField(max_length=15, blank=True, null=True)
     last_login_time = models.DateTimeField(auto_now=True)
-
-    ROLE_CHOICES = [
-        ("reader", "Reader"),
-        ("annotator", "Annotator"),
-        ("validator", "Validator"),
-    ]
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default="reader")
 
     USERNAME_FIELD = "email"
@@ -68,7 +73,6 @@ class CustomUser(AbstractUser):
 
             # Get or create the corresponding group
             group, _ = Group.objects.get_or_create(name=self.role.capitalize())
-
             # Add the user to the group
             self.groups.add(group)
         else:
@@ -139,56 +143,57 @@ class Chromosome(models.Model):
 # Class that focuses on individual genes or proteins, their sequences, and their positions on a genome
 ########################################################################################################
 class GeneProteinQuerySet(models.QuerySet):
-    def filter_by_genome(self, genome):
-        return self.filter(chrom__genome=genome)
+    def filter_by_genome_and_annotation(self, genome=None, status=None):
+        """
+        Filters genes linked to a given genome (if given) and having annotations (optional: with a specific status), 
+        considering only the most recent annotation via current_status.
+        """
+        qs = self.all()
 
-    def filter_with_annotations(self, status=None):
-        qs = self.filter(annotation__isnull=False)
-        if status is not None:
-            qs = qs.filter(annotation__status=status)
+        # Filtrer by genome if given
+        if genome is not None:
+            qs = qs.filter(chrom__genome=genome)
+
+        # Filtrer by annoation status (via current_status)
+        if status == "all":  
+            qs = qs.exclude(current_status__isnull=True)
+        elif status is not None: 
+            if isinstance(status, (list, tuple, set)):  # For list of status
+                qs = qs.filter(current_status__in=status)
+            else:
+                qs = qs.filter(current_status=status)
+
         return qs
+
+    def filter_by_genome_without_annotation(self, genome=None):
+        """
+        Filters genes linked to a given genome (if given) and having no annotations,
+        considering only the current_status field.
+        """
+        qs = self.all()
+
+        # Filtrer by genome if given
+        if genome is not None:
+            qs = qs.filter(chrom__genome=genome)
+
+        # Exclude genes without annotation
+        return qs.filter(current_status__isnull=True)
+
+
 
 class GeneProteinManager(models.Manager):
     def get_queryset(self):
         return GeneProteinQuerySet(self.model, using=self._db)
 
-    def filter_by_genome(self, genome):
-        return self.get_queryset().filter_by_genome(genome)
-
-    def filter_with_annotations(self, status=None):
-        return self.get_queryset().filter_with_annotations(status=status)
+    def filter_by_genome_and_annotation(self, genome=None, status=None):
+        return self.get_queryset().filter_by_genome_and_annotation(genome=genome, status=status)
     
-    def with_annotation_status(self, genome, statuses):
-        """
-        Filtre les gènes d'un genome donné qui ont une annotation avec les statuts spécifiés.
-        """
-        return self.filter(
-            chrom__genome=genome,  # Filtre les gènes liés au génome
-            annotation__status__in=statuses  # Filtre les annotations par statut
-        ).distinct()
-
-    def without_annotations(self, genome):
-        """
-        Filtre les gènes d'un genome donné qui n'ont aucune annotation.
-        """
-        return self.filter(
-            chrom__genome=genome,  # Filtre les gènes liés au génome
-        ).exclude(annotation__isnull=False)  # Exclut ceux qui ont une annotation
+    def filter_by_genome_without_annotation(self, genome=None):
+        return self.get_queryset().filter_by_genome_without_annotation(genome=genome)
     
-    @staticmethod
-    def get_gene_counts_by_status(genome):
-        """
-        Renvoie les comptages de gènes pour chaque catégorie d'annotations.
-        """
-        return {
-            "validated": Gene.objects.with_annotation_status(genome, [3]).count(),
-            "in_progress": Gene.objects.with_annotation_status(genome, [1, 2]).count(),
-            "not_annotated_or_rejected": Gene.objects.with_annotation_status(genome, [0, 4, 5]).count(),
-            "without_annotations": Gene.objects.without_annotations(genome).count(),
-        }
-
 
 class GeneProtein(models.Model):
+
     class Strand(models.IntegerChoices):
         FORWARD = (1, "Forward")
         REVERSE = (-1, "Reverse")
@@ -204,31 +209,57 @@ class GeneProtein(models.Model):
 
     objects = GeneProteinManager()
     
+    #latest annotation
+    current_annotation = models.ForeignKey(
+        "Annotation",  
+        on_delete=models.SET_NULL, 
+        null=True,
+        blank=True,
+        related_name="linked_genes", 
+    )
+
+    # Current status based on the most recent annotation
+    current_status = models.IntegerField(
+        choices=AnnotationState.choices,
+        null=True,
+        blank=True,
+        help_text="Le statut le plus récent basé sur les annotations.",
+    )
+
+    def update_current_annotation(self):
+        """
+        update current annotation and current status associated
+        """
+        latest_annotation = self.annotation_set.order_by('-created_at').first()
+        self.current_status = latest_annotation.status if latest_annotation else None
+        self.current_annotation = latest_annotation
+        self.save()
+
     # verification step
     def clean(self):
         if self.start > self.end:
             raise ValidationError("Start position cannot be greater than end position.")
 
+
+    @staticmethod
+    def get_gene_counts_by_status(genome):
+        """
+        Returns gene counts for annotation status category.
+        """
+        return {
+            "validated": Gene.objects.filter_by_genome_and_annotation(genome, [3]).count(),
+            "in_progress": Gene.objects.filter_by_genome_and_annotation(genome, [1, 2]).count(),
+            "no_annotation": Gene.objects.filter_by_genome_and_annotation(genome, [0, 4, 5]).count() + Gene.objects.filter_by_genome_without_annotation(genome).count(),
+        }
+
     # String representation of the object
     def __str__(self):
-        # Combines the accession number and the type for a meaningful representation
-        return self.id + " " + self.TYPE
+        return self.id
 
     class Meta:
         verbose_name = "Gene/Protein"
         verbose_name_plural = "Genes/Proteins"
 
-    @staticmethod
-    def get_gene_counts_by_status(genome):
-        """
-        Renvoie les comptages de gènes pour chaque catégorie d'annotations.
-        """
-        return {
-            "validated": Gene.objects.with_annotation_status(genome, [3]).count(),
-            "in_progress": Gene.objects.with_annotation_status(genome, [1, 2]).count(),
-            "not_annotated_or_rejected": Gene.objects.with_annotation_status(genome, [0, 4, 5]).count(),
-            "without_annotations": Gene.objects.without_annotations(genome).count(),
-        }
 
 class Gene(GeneProtein):
     TYPE = "Gene"
@@ -248,6 +279,8 @@ class Protein(GeneProtein):
 
     def __str__(self):
         return f"Protein {self.id}"
+
+
 
 ####################################################################
 # Class that represents an annotation with the related information
@@ -300,16 +333,9 @@ class AnnotationManager(models.Manager):
 
 
 class Annotation(models.Model):
-    class State(models.IntegerChoices):
-        NOT_ANNOTATED = (0, "Not annotated")
-        IN_WORK = (1, "In work")
-        PENDING = (2, "Pending")
-        VALIDATED = (3, "Validated")
-        REJECTED = (4, "Rejected")
-        ABANDONED = (5, "Abandoned")
     
-
     # Fields specific to Annotation
+    created_at = models.DateTimeField(default=now, editable=False, help_text="Timestamp when the annotation was created.")
     annotation_time = models.DateTimeField(null=True, blank=True)
     validation_time = models.DateTimeField(auto_now=True,null=True)
 
@@ -343,7 +369,7 @@ class Annotation(models.Model):
         blank=True,
         help_text="User who validated this annotation",
     )
-    status = models.IntegerField(choices=State.choices, default=State.NOT_ANNOTATED)
+    status = models.IntegerField(choices=AnnotationState.choices, default=AnnotationState.NOT_ANNOTATED)
 
     comment = models.TextField(
         blank=True, help_text="Optional comment or feedback on the annotation"
@@ -357,20 +383,6 @@ class Annotation(models.Model):
             return f"Annotation for {self.gene_protein.id} - Status: {self.status}"
         return f"Annotation - Status: {self.status}"
     
-    @staticmethod
-    def get_visible_annotations(user):
-        """
-        Static method to return visible annotations for a given user.
-        """
-        if user.groups.filter(name="Validator").exists():
-            # Validators can see all annotations
-            return Annotation.objects.all()
-        elif user.groups.filter(name="Annotator").exists():
-            # Annotators can see validated annotations or their own annotations
-            return Annotation.objects.filter(Q(status=Annotation.State.VALIDATED) | Q(annotator=user))
-        else:
-            # Other users can only see validated annotations
-            return Annotation.objects.filter(status=Annotation.State.VALIDATED)
 
     @staticmethod
     def get_user_annotations(user):
@@ -418,3 +430,20 @@ class AnnotationFilter:
         if self.genome:
             qs = qs.filter_by_genome(self.genome)
         return qs
+
+
+
+
+@receiver(post_save, sender=Annotation)
+def update_geneprotein_status_on_annotation_save(sender, instance, **kwargs):
+    """
+    Met à jour le statut du gène lié lorsque l'annotation est sauvegardée.
+    """
+    instance.gene_protein.update_current_annotation()
+
+@receiver(post_delete, sender=Annotation)
+def update_geneprotein_status_on_annotation_delete(sender, instance, **kwargs):
+    """
+    Met à jour le statut du gène lié lorsque l'annotation est supprimée.
+    """
+    instance.gene_protein.update_current_annotation()

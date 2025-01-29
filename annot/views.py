@@ -24,6 +24,9 @@ from .models import Annotation, GeneProtein, CustomUser, Genome, Chromosome, Gen
 def home_view(request):
     return render(request, 'annot/home.html')
 
+#####################################
+# Views for registration and profile
+#####################################
 # view for the sign up page
 def signup_view(request):
      # Handle the case where the user submits the form (POST request)
@@ -81,6 +84,55 @@ def change_password_view(request):
 
     return render(request, "user/change_password.html", {"form": form})
 
+#####################################
+# Views for genomes and gene/proteins 
+#####################################
+
+#view to display the list of genomes
+@login_required
+def genome_list_view(request):
+    genomes = Genome.objects.all()
+    return render(request, "annot/genome_list.html", {"page_obj": genomes})
+
+#view to display information about a genome + summary of genes status
+@login_required
+def genome_detail_view(request, genome_id):
+    genome = get_object_or_404(Genome, pk=genome_id)
+
+    # Get stats for the genes
+    gene_counts = GeneProtein.get_gene_counts_by_status(genome)
+
+    return render(request, "annot/genome_detail.html", {
+        "genome": genome,
+        "gene_counts": gene_counts,
+    })
+
+#view to display list of genes in a genome, filtered by annotation
+@login_required
+def gene_list_view(request, genome_id, filter_type):
+    genome = get_object_or_404(Genome, pk=genome_id)
+
+    if filter_type == "validated":
+        genes = GeneProtein.objects.filter_by_genome_and_annotation(genome, status=3)
+    elif filter_type == "in_progress":
+        genes = GeneProtein.objects.filter_by_genome_and_annotation(genome, status=[1, 2])
+    elif filter_type == "no_annotation":
+        # Combine the two filters
+        genes_with_no_annotation = GeneProtein.objects.filter_by_genome_without_annotation(genome)
+        genes_rejected_or_not_annotated = GeneProtein.objects.filter_by_genome_and_annotation(genome, status=[0, 4, 5])
+        genes = genes_with_no_annotation | genes_rejected_or_not_annotated
+    else:
+        genes = GeneProtein.objects.filter(chrom__genome=genome)
+
+    paginator = Paginator(genes, 50)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    return render(request, "annot/gene_list.html", {
+        "genome_id" : genome_id,
+        "page_obj": page_obj, 
+        "genes": genes,
+        "filter_type": filter_type,
+    })
 
 # View to display informations about a gene/a protein, annotations if available
 class GeneProteinDetailView(LoginRequiredMixin, DetailView):
@@ -105,7 +157,11 @@ class GeneProteinDetailView(LoginRequiredMixin, DetailView):
         )
 
         return context
-    
+ 
+#####################################
+# Views for annotations
+#####################################  
+ 
 # View to create or edit an annotation
 @login_required
 @permission_required('app.add_annotation', raise_exception=True)
@@ -156,6 +212,7 @@ def user_annotations_view(request):
         "totals": totals,
     })
 
+# View to display annotations written/validated filtered by annotation status
 def user_annotations_list_view(request, filter_type):
     user = request.user
 
@@ -186,98 +243,9 @@ def user_annotations_list_view(request, filter_type):
         "page_obj": page_obj})
 
 
-
-@login_required
-def genome_list_view(request):
-    genomes = Genome.objects.all()
-    return render(request, "annot/genome_list.html", {"page_obj": genomes})
-
-@login_required
-def genome_detail_view(request, genome_id):
-    genome = get_object_or_404(Genome, pk=genome_id)
-
-    # Obtenir les statistiques des gènes pour ce génome
-    gene_counts = GeneProtein.get_gene_counts_by_status(genome)
-
-    return render(request, "annot/genome_detail.html", {
-        "genome": genome,
-        "gene_counts": gene_counts,
-    })
-
-#view to display list of genes with a validated annotation in a genome
-@login_required
-def gene_list_view(request, genome_id, filter_type):
-    genome = get_object_or_404(Genome, pk=genome_id)
-
-    if filter_type == "validated":
-        genes = GeneProtein.objects.with_annotation_status(genome, [3])
-    elif filter_type == "in_progress":
-        genes = GeneProtein.objects.with_annotation_status(genome, [1, 2])
-    elif filter_type == "not_annotated_or_rejected":
-        genes = GeneProtein.objects.with_annotation_status(genome, [0, 4, 5])
-    elif filter_type == "without_annotations":
-        genes = GeneProtein.objects.without_annotations(genome)
-    else:
-        genes = GeneProtein.objects.filter(chrom__genome=genome)
-
-    paginator = Paginator(genes, 50)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
-    return render(request, "annot/gene_list.html", {
-        "page_obj": page_obj, 
-        "genes": genes,
-        "filter_type": filter_type,
-    })
- 
-
-
-BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
-
-def blast_search(request):
-    if request.method == 'POST' : 
-        form = BlastForm(request.POST)
-        if form.is_valid():
-            sequence = form.cleaned_data['sequence']
-            database = form.cleaned_data['database']
-            
-            # Soumission de la séquence 
-            params = {
-                "CMD": "Put",
-                "PROGRAM": "blastn",
-                "DATABASE": database,
-                "QUERY": sequence
-            }
-            response = requests.post(BLAST_URL, data=params)
-            if response.status_code == 200:
-                rid = response.text.split("RID = ")[1].split("\n")[0].strip()
-
-                # Attente des résultats 
-                while True:
-                    status = check_blast_status(rid)
-                    if status:
-                        results = get_blast_results(rid)
-                        return render(request, "annot/results.html", {"results": results})
-                    time.sleep(5)
-
-    else:
-        form = BlastForm()
-
-    return render(request, "annot/submit_sequence.html", {"form": form})
-
-
-def check_blast_status(rid):
-    params = {"CMD": "Get", "RID": rid, "FORMAT_OBJECT": "SearchInfo"}
-    response = requests.get(BLAST_URL, params=params)
-    return "Status=READY" in response.text and "ThereAreHits=yes" in response.text
-
-def get_blast_results(rid):
-    params = {"CMD": "Get", "RID": rid, "FORMAT_TYPE": "Text"}
-    response = requests.get(BLAST_URL, params=params)
-
-    print("Réponse brute de l'API:",response.text)
-
-    return response.text
-
+#####################################
+# Views for search
+#####################################  
 def genome_search_view(request):
     """
     Handle genome and gene/protein searches based on user input.
@@ -390,3 +358,56 @@ def genome_search_view(request):
         'page_obj': page_obj,
         'error_message': error_message,
     })
+
+
+#####################################
+# Views for BLAST
+#####################################  
+
+
+BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
+
+def blast_search(request):
+    if request.method == 'POST' : 
+        form = BlastForm(request.POST)
+        if form.is_valid():
+            sequence = form.cleaned_data['sequence']
+            database = form.cleaned_data['database']
+            
+            # Soumission de la séquence 
+            params = {
+                "CMD": "Put",
+                "PROGRAM": "blastn",
+                "DATABASE": database,
+                "QUERY": sequence
+            }
+            response = requests.post(BLAST_URL, data=params)
+            if response.status_code == 200:
+                rid = response.text.split("RID = ")[1].split("\n")[0].strip()
+
+                # Attente des résultats 
+                while True:
+                    status = check_blast_status(rid)
+                    if status:
+                        results = get_blast_results(rid)
+                        return render(request, "annot/results.html", {"results": results})
+                    time.sleep(5)
+
+    else:
+        form = BlastForm()
+
+    return render(request, "annot/submit_sequence.html", {"form": form})
+
+
+def check_blast_status(rid):
+    params = {"CMD": "Get", "RID": rid, "FORMAT_OBJECT": "SearchInfo"}
+    response = requests.get(BLAST_URL, params=params)
+    return "Status=READY" in response.text and "ThereAreHits=yes" in response.text
+
+def get_blast_results(rid):
+    params = {"CMD": "Get", "RID": rid, "FORMAT_TYPE": "Text"}
+    response = requests.get(BLAST_URL, params=params)
+
+    print("Réponse brute de l'API:",response.text)
+
+    return response.text
