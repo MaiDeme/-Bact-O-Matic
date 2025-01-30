@@ -73,8 +73,8 @@ class GenomeSearchForm(forms.Form):
     sequence = forms.CharField(
         label='Sequence:',
         required=False,  
-        widget=forms.Textarea(attrs={'placeholder': 'Enter DNA or protein sequence (optional)'}),
-        help_text='DNA (ATGCN) or protein sequences (ACDEFGHIKLMNPQRSTVWY) allowed. Use % for motif searches.',
+        widget=forms.Textarea(attrs={'placeholder': 'DNA (ATGCN) or protein sequences (ACDEFGHIKLMNPQRSTVWY) allowed. Use % for motif searches.'}),
+        
     )
     species = forms.CharField(
         label='Species',
@@ -98,7 +98,7 @@ class GenomeSearchForm(forms.Form):
         label='Gene',
         required=False,
         max_length=255,
-        widget=forms.TextInput(attrs={'placeholder': 'Enter gene ID '}),
+        widget=forms.TextInput(attrs={'placeholder': 'Enter gene symbol '}),
     )
     description = forms.CharField(
         label='Description',
