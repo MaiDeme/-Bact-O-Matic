@@ -1,50 +1,28 @@
 {% extends "base.html" %}
 
-{% block title %}Search Results{% endblock %}
+{% block title %} Search Genome & Genes {% endblock %}
 
 {% block content %}
-<h1>Search Results</h1>
+<div class="container mt-5">
+    <div class="card shadow-lg p-4">
+        <h1 class="text-center text-primary">🔍 Search for Genomes & Genes</h1>
 
-<!-- Display the form -->
-<form method="get" action="{% url 'annot:genome_search' %}">
-    {{ form.as_p }}
-    <button type="submit" class="btn btn-primary">Search</button>
-</form>
+        <form method="get" action="{% url 'annot:genome_search' %}">
+            <div class="mb-3">
+                {{ form.as_p }}
+            </div>
+            <div class="text-center">
+                <button type="submit" class="btn btn-lg btn-primary">
+                    🔎 Search
+                </button>
+            </div>
+        </form>
+    </div>
 
-<!-- Display error message if present -->
-{% if error_message %}
-    <p class="text-danger">{{ error_message }}</p>
-{% endif %}
-
-<!-- Display results -->
-{% if results %}
-    <h2>Results</h2>
-    <ul>
-        {% for result in results %}
-            {% if result.type == "Genome" %}
-                <li>
-                    <strong>Genome ID:</strong> {{ result.object.id }}<br>
-                    <strong>Species:</strong> {{ result.object.species }}<br>
-                    <strong>Strain:</strong> {{ result.object.strain }}
-                </li>
-            {% elif result.type == "Gene" %}
-                <li>
-                    <strong>Gene ID:</strong> {{ result.object.id }}<br>
-                    <strong>Nucleotide Sequence (first 50 chars):</strong>
-                    {{ result.object.nucleotide_sequence|slice:":50" }}...
-                </li>
-            {% elif result.type == "Protein" %}
-                <li>
-                    <strong>Protein ID:</strong> {{ result.object.id }}<br>
-                    <strong>Protein Sequence (first 50 chars):</strong>
-                    {{ result.object.protein_sequence|slice:":50" }}...
-                </li>
-            {% endif %}
-        {% endfor %}
-    </ul>
-{% else %}
-    {% if not error_message %}
-        <p>No results found. Try refining your search criteria.</p>
+    {% if error_message %}
+        <div class="alert alert-danger text-center mt-4" role="alert">
+            ❌ {{ error_message }}
+        </div>
     {% endif %}
-{% endif %}
+</div>
 {% endblock %}
