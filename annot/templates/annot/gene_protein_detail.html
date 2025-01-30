@@ -1,40 +1,63 @@
-"""
 {% extends 'base.html' %}
+
+{% block title %}Gene/Protein Details - {{ object.id }}{% endblock %}
+
 {% block content %}
+<div class="container mt-5">
+    <div class="card shadow-lg p-4">
+        <h1 class="text-center text-primary">🔬 Details for {{ object.id }}</h1>
 
-<h1>Details for {{ object.id }}</h1>
+        <div class="card-body">
+            <h4 class="text-success">{{ object.TYPE }}</h4>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><strong>📌 Chromosome:</strong> {{ object.chrom }}</li>
+                <li class="list-group-item"><strong>📍 Start position:</strong> {{ object.start }}</li>
+                <li class="list-group-item"><strong>📍 End position:</strong> {{ object.end }}</li>
+                <li class="list-group-item"><strong>🧭 Strand:</strong> {{ object.get_strand_display }}</li>
+            </ul>
+        </div>
 
-<p><strong>Type:</strong> {{ object.TYPE }}</p>
-<p><strong>Chromosome:</strong> {{ object.chrom }}</p>
-<p><strong>Start position:</strong> {{ object.start }}</p>
-<p><strong>End position:</strong> {{ object.end }}</p>
-<p><strong>Strand:</strong> {{ object.get_strand_display }}</p>
+        {% if is_annotated %}
+            <div class="mt-4">
+                <h2 class="text-secondary">📝 Annotation</h2>
+                {% if annotation %}
+                    <div class="card p-3">
+                        <p><strong>🧬 Gene:</strong> {{ annotation.gene }}</p>
+                        <p><strong>🔖 Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
+                        <p><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
+                        <p><strong>📝 Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
+                        <p><strong>📝 Description:</strong> {{ annotation.description }}</p>
+                        <p><strong>💬 Comment:</strong> {{ annotation.comment }}</p>
+                        <p><strong>👤 Annotator:</strong> {{ annotation.annotator }}</p>
+                        <p><strong>✅ Validator:</strong> {{ annotation.validator }}</p>
+                        <p><strong>📌 Status:</strong> <span class="badge bg-success">{{ annotation.get_status_display }}</span></p>
 
-{% if is_annotated %}
-    <h2>Annotation</h2>
-    {% if annotation %}
-        <p><strong>Gene:</strong> {{ annotation.gene }}</p>
-        <p><strong>Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
-        <p><strong>Gene Biotype:</strong> {{ annotation.geneBiotype }}</p>
-        <p><strong>Transcript Biotype:</strong> {{ annotation.transcriptBiotype }}</p>
-        <p><strong>Description:</strong> {{ annotation.description }}</p>
-        <p><strong>Comment:</strong> {{ annotation.comment }}</p>
-        <p><strong>Annotator:</strong> {{ annotation.annotator }}</p>
-        <p><strong>Validator:</strong> {{ annotation.validator }}</p>
-        <p><strong>Status:</strong> {{ annotation.get_status_display }}</p>
-
-        {% if can_edit %}
-            <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">Edit Annotation</a>
+                        {% if can_edit %}
+                            <div class="text-center mt-3">
+                                <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">
+                                    ✏️ Edit Annotation
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-danger mt-3 text-center">
+                        ❌ The annotation exists, but you do not have permission to view it.
+                    </div>
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="alert alert-warning mt-3 text-center">
+                ⚠️ This gene/protein is not annotated.
+            </div>
+            {% if can_annotate %}
+                <div class="text-center mt-3">
+                    <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">
+                        ➕ Annotate this Gene
+                    </a>
+                </div>
+            {% endif %}
         {% endif %}
-    {% else %}
-        <p>The annotation exists, but you do not have permission to view it.</p>
-    {% endif %}
-{% else %}
-    <p>This gene/protein is not annotated.</p>
-    {% if can_annotate %}
-        <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">Annotate this Gene</a>
-    {% endif %}
-{% endif %}
-
+    </div>
+</div>
 {% endblock %}
-"""
