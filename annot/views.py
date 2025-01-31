@@ -272,8 +272,8 @@ def get_chromosome_segment(request,chromosome_id):
     end = int(request.GET.get('end'))
     chromosome = get_object_or_404(Chromosome, id=chromosome_id)
 
-    start = max(0, int(start))  
-    end = min(len(chromosome.sequence), int(end))
+    start = max(0, int(start)) - 1  
+    end = min(len(chromosome.sequence), int(end)) +1
     if end-start > 1000:
         return JsonResponse({"id": chromosome.id,"sequence":"", "totalLength":len(chromosome.sequence)})
     segment = chromosome.sequence[start:end]

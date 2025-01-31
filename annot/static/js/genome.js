@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
    
     let zoomLevel = 1;
-    let windowStart = 0;
+    let windowStart = 1;
     let maxChromosomeSize = null;
     let visibleRange = null;
     let xScale = d3.scaleLinear();
@@ -22,6 +22,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const svg = d3.select("svg");
     const width = +svg.attr("width");
     const height = +svg.attr("height");
+
+    const lineLength = 105; // Nombre de bases par ligne
+    const baseHeight = 20; // Hauteur de chaque ligne de bases
+    const spaceBetweenLines = 5; // Espacement entre les lignes
 
 
     windowInput.addEventListener("change", function () {
@@ -91,9 +95,8 @@ document.addEventListener("DOMContentLoaded", function () {
     function drawGenes() {
         svg.selectAll(".base").remove();
         svg.selectAll(".gene").remove();
-
         svg.selectAll(".gene")
-            .data(selectedGeneData.filter(d => d.end >= windowStart && d.start <= windowStart + visibleRange))
+            .data(selectedGeneData.filter(d =>  windowStart <= d.end && d.start <= windowStart + visibleRange))
             .enter()
             .append("rect")
             .attr("class", "gene")
@@ -107,33 +110,50 @@ document.addEventListener("DOMContentLoaded", function () {
                     .style("left", (event.pageX + 10) + "px")
                     .style("top", (event.pageY + 10) + "px");
 
-                // met les nucleotides correspondant en oranges
-                svg.selectAll(".base")
-                .filter((d,i) => {
-                    const basePosition = windowStart + i;
-                    console.log(basePosition);
-                    console.log(selectedGeneData.some(gene => gene.start <= basePosition && gene.end >= basePosition))
-                    return gene.start <= basePosition && gene.end >= basePosition;
-                    })
-                    .attr("fill", "orange");
-            })
+                if (chromsequence && chromsequence.length > 0) {
+
+                    // met les nucleotides correspondant en oranges
+                    svg.selectAll(".base")
+                        .each(function(lineText, lineIndex) {
+                            // Pour chaque ligne de bases, on itère sur les bases individuelles
+                            d3.select(this)
+                                .selectAll("tspan")
+                                .each(function(base, baseIndex) {
+                                    // Position de la base (calculée pour chaque base dans la ligne)
+                                    let basePosition = windowStart + lineIndex * lineLength + baseIndex;
+
+                                    // Si la base est dans la plage du gène, on la colore en orange
+                                    if (d.start <= basePosition && basePosition <= d.end) {
+                                        d3.select(this).attr("fill", "orange");
+                                    }
+                                });
+                        });
+                    }
+            })         
             .on("mousemove", event => {
                 tooltip.style.left = (event.pageX + 10) + "px";
                 tooltip.style.top = (event.pageY + 10) + "px";
             })
-            .on("mouseout", () => {
-                d3.select(this).classed("hovered", false);
-                                svg.selectAll(".base")
-                .filter((d, i) => {
-                    const basePosition = windowStart + i;
-                    return basePosition >= gene.start && basePosition <= gene.end;
-                })
-                .attr("fill", (d, i) => {
-                    const basePosition = windowStart + i;
-                    return selectedGeneData.some(g => 
-                        basePosition >= g.start && basePosition <= g.end
-                    ) ? "blue" : "black"; // ✅ Vérifie si ça fait partie d'un gène
-                });
+            .on("mouseout", (event,d) => {
+                tooltip.style("display", "none");
+                
+                if (chromsequence && chromsequence.length > 0) {
+
+                    svg.selectAll(".base")
+                    .each(function(lineText, lineIndex) {
+                        d3.select(this)
+                            .selectAll("tspan")
+                            .each(function(base, baseIndex) {
+                                let basePosition = windowStart + lineIndex * lineLength + baseIndex;
+        
+                                // Vérifie si la base est dans un gène
+                                const isBaseInGene = selectedGeneData.some(g => g.start <= basePosition && basePosition <= g.end);
+                                
+                                // Si la base est dans un gène, la mettre en bleu, sinon noir
+                                d3.select(this).attr("fill", isBaseInGene ? "blue" : "black");
+                            });
+                    });
+                }
             })
             .on("click", (event,d) => {
                 const url = `/gene_protein/${d.id}`;
@@ -144,43 +164,36 @@ document.addEventListener("DOMContentLoaded", function () {
         // Si chromsequence est bien initialisé
         if (chromsequence && chromsequence.length > 0) {
 
-            const lineLength = 105; // Nombre de bases par ligne
-            const baseHeight = 20; // Hauteur de chaque ligne de bases
-            const spaceBetweenLines = 5; // Espacement entre les lignes
 
             const lines = [];
             // Diviser la séquence en lignes de "lineLength" bases
             for (let i = 0; i < chromsequence.length; i += lineLength) {
                 lines.push(chromsequence.substring(i, i + lineLength));
             }
-       
             // Dessiner chaque ligne de bases
             svg.selectAll(".base")
                 .data(lines)
                 .enter()
                 .append("text")
                 .attr("class", "base")
-                .attr("x", 10)  // Décalage horizontal pour toutes les lignes
-                .attr("y", (d, i) => (i * (baseHeight + spaceBetweenLines)) + 150) // Décalage vertical pour chaque ligne
-                .text(d => d)  // Afficher les bases pour cette ligne
+                .attr("x", 10)  
+                .attr("y", (d, lineIndex) => (lineIndex * (baseHeight + spaceBetweenLines)) + 150)  
                 .attr("font-size", "16px")
-                .attr("fill",(d,i) =>{
-                    const basePosition = windowStart + i;
-                    console.log(basePosition);
-                    console.log(selectedGeneData.some(gene => gene.start <= basePosition && gene.end >= basePosition))
-                    return selectedGeneData.some(gene => gene.start <= basePosition && gene.end >= basePosition)
-                    ? "blue" : "black";
-                })
-                .on("mouseover", (event, d) => {
-                    tooltip.style.display = "block";
-                    tooltip.innerHTML = `Bases: ${d}`;
-                    tooltip.style.left = (event.pageX + 10) + "px";
-                    tooltip.style.top = (event.pageY + 10) + "px";
-                })
-                .on("mouseout", () => {
-                    tooltip.style.display = "none";
+                .each(function (lineText, lineIndex) {
+                    d3.select(this)
+                        .selectAll("tspan")
+                        .data(lineText.split("")) // Split into single characters
+                        .enter()
+                        .append("tspan")
+                        .attr("x", (base, baseIndex) => 10 + baseIndex * 10)
+                        .attr("y", (lineIndex * (baseHeight + spaceBetweenLines)) + 150)
+                        .text(base => base)
+                        .attr("fill", (base, baseIndex) => {
+                            let basePosition = windowStart + lineIndex * lineLength + baseIndex ;
+                            const isBaseInGene = selectedGeneData.some(g => g.start <= basePosition && basePosition <= g.end);
+                            return isBaseInGene ? "blue" : "black";
+                        });
                 });
-        
         }
         
     }
