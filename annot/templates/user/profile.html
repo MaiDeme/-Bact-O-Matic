@@ -13,8 +13,12 @@
 {% endif %}
 
 <br>
-<a href="{% url 'annot:user_profile_update' %}">Edit Profile</a><br>
-<a href="{% url 'annot:change_password' %}">Change Password</a>
+<button onclick="window.location.href='user/profile/update/'">Edit Profile</button>
+<br>
+<br>
+<button onclick="window.location.href='user/profile/change-password/'">Change Password</button>
+<br>
+<br>
 
 <form action="{% url 'logout' %}" method="post">
     {% csrf_token %}

@@ -17,6 +17,15 @@
     <li><a href="{% url 'annot:no_annotation_genes' object.id %}">Genes Without Annotations ({{ no_annotation_count }})</a></li>
 </ul>
 
+<!-- Instructions for user -->
+<h3>How to Use the Genome Visualization</h3>
+<ul>
+    <li><strong>Select a chromosome:</strong> Choose a chromosome from the dropdown to view its details.</li>
+    <li><strong>Position Input:</strong> Enter the starting position in the number input field to move to a specific part of the chromosome.</li>
+    <li><strong>Zoom:</strong> Use the zoom slider to zoom in or out to view more or fewer bases at once.</li>
+    <li><strong>Window Range:</strong> Adjust the window range to move along the chromosome.</li>
+</ul>
+
 
 <h1>Genome Visualization</h1>
 <br>
@@ -30,52 +39,34 @@
 <br>
 <br>
 
+<label for="window-input">Position :</label>
+<input type="number" id="window-input" min="0" step="1">
+
 <div>
-    <input id="zoom-range" type="range" min="1" max="250" value="1" style="width: 1000px;">
+    <input id="zoom-range" type="range" min="1" max="9900" value="1" style="width: 1100px;">
     <span id="zoom-value">Zoom : 1x</span>
 </div>
 
 <div>
     <!-- Zone de visualisation des gènes -->
-    <svg width="1000" height="200"></svg>
+    <svg width="1100" height="400"></svg>
 </div>
 
+
 <div>
-    <input id="window-range" type="range" min="0" max="4641652" step="10000" value="0" style="width: 1000px;">
+    <input id="window-range" type="range" min="1" max="4641652" step="1000" value="1" style="width: 1100px;">
 </div>
+
 
 <!-- Tooltip -->
 <div id="tooltip" class="tooltip" style="display:none;"></div>
 
+
+
+
 <!-- Load the CSS and JavaScript files -->
 <link rel="stylesheet" href="{% static 'css/genome.css' %}">
 <script src="https://d3js.org/d3.v7.min.js" ></script>
-<script>
-    document.getElementById('select_myK').addEventListener('change', function() {
-        const chrom = {{ chrom | safe }};
-        const geneData = JSON.parse('{{ genes | escapejs }}');
-        const selectedChromosome = this.value;
-        const selectedChromosomeData = chrom.find(chromosome => chromosome[0] === selectedChromosome);       
-        window.selectedGeneData = geneData[selectedChromosome] // Filter the geneData to only include genes on the selected chromosome
-        window.maxChromosomeSize = selectedChromosomeData[1]; // Set maxChromosomeSize to the 'end' value
-        reloadScript('{% static "js/genome.js" %}');
-    });
-    // Function to dynamically reload the genome.js script
-    function reloadScript(src) {
-        // Find and remove the old script element
-        const oldScript = document.querySelector(`script[src="${src}"]`);
-        if (oldScript) {
-            oldScript.remove(); // Remove the existing script
-        }
-
-        // Create a new script element
-        const script = document.createElement('script');
-        script.src = src;
-
-        // Append the new script element to the head or body
-        document.head.appendChild(script);
-    }
-</script>
-
+<script src="{% static 'js/genome.js' %}"></script>
 
 {% endblock %}
