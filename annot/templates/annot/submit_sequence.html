@@ -1,9 +1,90 @@
 {% extends 'base.html' %}
 {% block content %}
-<h1>Soumettre une séquence</h1>
-<form method="post">
+
+<h2>Submit BLAST Query</h2>
+<form method="post" id="blastForm">
     {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Soumettre</button>
+    <div>
+        <label for="id_program">Program<br></label>
+        <label>
+            <input type="radio" name="program" value="blastn" id="id_program_0" {% if form.program.value == 'blastn' %}checked{% endif %} data-sequence="{{ nucleotide_sequence }}">
+            BLASTN
+        </label>
+        <label>
+            <input type="radio" name="program" value="blastp" id="id_program_1" {% if form.program.value == 'blastp' %}checked{% endif %} data-sequence="{{ protein_sequence }}">
+            BLASTP
+        </label>
+    </div>
+    {{ form.sequence.as_widget }}<br>
+    <label for="id_database">Database:</label>
+    <select name="database" id="id_database">
+        <!-- Les options seront ajoutées dynamiquement par JavaScript -->
+    </select><br>
+    <button type="submit">Submit</button>
 </form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const programRadios = document.querySelectorAll('input[name="program"]');
+    const sequenceInput = document.getElementById('id_sequence');
+    const databaseSelect = document.getElementById('id_database');
+
+    const blastnDatabases = [
+        ['core_nt', 'Core nucleotide database'],
+        ['refseq_select', 'RefSeq Select RNA sequences'],
+        ['refseq_rna', 'Reference RNA sequences'],
+        ['refseq_reference_genomes', 'RefSeq Reference genomes'],
+        ['refseq_genomes', 'RefSeq Genome Database'],
+        ['nr/nt', 'Nucleotide collection'],
+        ['wgs', 'Whole-genome shotgun contigs'],
+        ['est', 'Expressed sequence tags'],
+        ['sra', 'Sequence Read Archive'],
+        ['tsa', 'Transcriptome Shotgun Assembly'],
+        ['tls', 'Targeted Loci'],
+        ['htgs', 'High throughput genomic sequences'],
+        ['pat', 'Patent sequences'],
+        ['pdb', 'PDB nucleotide database'],
+        ['refseq_gene', 'Human RefSeqGene sequences'],
+        ['gss', 'Genomic survey sequences'],
+        ['dbsts', 'Sequence tagged sites']
+    ];
+
+    const blastpDatabases = [
+        ['refseq_protein', 'RefSeq Protein Database'],
+        ['nr', 'Non-redundant protein sequences'],
+        ['swissprot', 'Swiss-Prot protein sequences'],
+        ['pdb', 'PDB protein database'],
+        ['pat', 'Patent protein sequences'],
+        ['env_nr', 'Environmental samples protein sequences']
+    ];
+
+    function updateDatabases(program) {
+        databaseSelect.innerHTML = '';
+        const databases = program === 'blastn' ? blastnDatabases : blastpDatabases;
+        databases.forEach(db => {
+            const option = document.createElement('option');
+            option.value = db[0];
+            option.text = db[1];
+            databaseSelect.add(option);
+        });
+    }
+
+    programRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            const sequence = this.getAttribute('data-sequence');
+            sequenceInput.value = sequence;
+            updateDatabases(this.value);
+        });
+    });
+
+    // Initialiser la séquence et les bases de données en fonction du programme sélectionné par défaut
+    const defaultProgram = document.querySelector('input[name="program"]:checked');
+    if (defaultProgram) {
+        sequenceInput.value = defaultProgram.getAttribute('data-sequence');
+        updateDatabases(defaultProgram.value);
+    }
+});
+</script>
+
 {% endblock %}
+
