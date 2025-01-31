@@ -31,7 +31,9 @@ def parse(ToParse, isFile):
         if "chromosome:" in remaining_parts:
             chrom_parts = remaining_parts.split("chromosome:")[1].split(":")
         elif "plasmid:" in remaining_parts:
-            chrom_parts = remaining_parts.split("plasmid:")[1].split(":")
+            # on ignore les plasmides pour se simplifier la tache
+            break
+            #chrom_parts = remaining_parts.split("plasmid:")[1].split(":")
         
         entry["chromosome"] = chrom_parts[0]
         entry["start"] = chrom_parts[2]

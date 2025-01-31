@@ -23,4 +23,5 @@ urlpatterns = [
     path("genome/<str:genome_id>/no-annotation-genes/", views.no_annotation_genes_view, name="no_annotation_genes"),
     path("search/", views.genome_search_view, name="genome_search"),
     path("search_results/",views.genome_search_view, name= "search_results"),
-]
+    path("api/chromosome/<str:chromosome_id>/segment/", views.get_chromosome_segment, name="get_chromosome_segment"),
+    path("api/chromosome/<str:chromosome_id>/", views.get_genes, name="get_genes"),]
