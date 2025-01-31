@@ -1,0 +1,37 @@
+"""
+{% extends 'base.html' %}
+{% block content %}
+
+<h2>BLAST request</h2>
+<p id="status">Loading...</p>
+<div id="results"></div>
+
+<script>
+function checkStatus(taskId) {
+    fetch(`/blast/status/api/${taskId}/`) 
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === "RUNNING") {
+                document.getElementById("status").innerText = "Please wait, your BLAST is running..."
+            } else {
+                document.getElementById("status").innerText = `Statut : ${data.status}`;
+            }
+
+            if (data.status === "SUCCESS") {
+                document.getElementById("results").innerHTML = `<pre>${data.result}</pre>`;
+            } else {
+                setTimeout(() => checkStatus(taskId), 5000); // Vérifie toutes les 5 sec
+            }
+        })
+        .catch(error => {
+            console.error('Erreur lors de la récupération du statut de la tâche:', error);
+            setTimeout(() => checkStatus(taskId), 5000); // Vérifie toutes les 5 sec en cas d'erreur
+        });
+}
+
+
+checkStatus("{{ task_id }}");
+</script>
+
+{% endblock %}
+"""

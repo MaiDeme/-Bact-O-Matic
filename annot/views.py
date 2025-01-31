@@ -7,18 +7,20 @@ from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import PasswordChangeForm 
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, JsonResponse
 from django.utils.timezone import now
-from django.db.models import Q
+from django.db.models import Q 
 
 import requests
+import threading
 import time
 from django.core.paginator import Paginator
 import re
 from django.db.models import Q
 
 from .forms import SignupForm, CustomUserUpdateForm, BlastForm, AnnotationForm, GenomeSearchForm
-from .models import Annotation, GeneProtein, CustomUser, Genome, Chromosome, Gene, Protein
+from .models import Annotation, GeneProtein, CustomUser, Genome, Chromosome, Gene, Protein, BlastTask
+from annot. tasks import run_blast_task 
 
 # view for the home page
 def home_view(request):
@@ -301,59 +303,60 @@ def no_annotation_genes_view(request, genome_id):
     return render(request, "annot/gene_list.html", {"page_obj": page_obj, "genome": genome})
 
 
-BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
-
 def blast_search(request):
+    default_program = 'blastn'
     
     if request.method == 'POST' : 
         form = BlastForm(request.POST)
         if form.is_valid():
             sequence = form.cleaned_data['sequence']
-            database = form.cleaned_data['database']
-            
-            # Soumission de la séquence 
-            params = {
-                "CMD": "Put",
-                "PROGRAM": "blastn",
-                "DATABASE": database,
-                "QUERY": sequence
-            }
-            response = requests.post(BLAST_URL, data=params)
-            if response.status_code == 200:
-                rid = response.text.split("RID = ")[1].split("\n")[0].strip()
+            database = request.POST.get('database')
+            program = form.cleaned_data['program']
 
-                # Attente des résultats => recharger toute la page, à faire autrement. 
-                while True:
-                    status = check_blast_status(rid)
-                    if status:
-                        results = get_blast_results(rid)
-                        return render(request, "annot/results.html", {"results": results})
-                    time.sleep(5)
+            task = BlastTask.objects.create(sequence=sequence,database=database,status='PENDING')
+
+            thread = threading.Thread(target=run_blast_task,args=(task.id,sequence,database,program))
+            thread.start()
+
+            return redirect('annot:blast_status',task_id = task.id) #nouvelle vue pour suivre l'état
+            
 
     else:
         id_seq = request.GET.get('id_seq','')
+        program = request.GET.get('program',default_program)
+
+        gene = get_object_or_404(Gene,pk=id_seq)
+        prot = get_object_or_404(Protein,pk=id_seq)
+
+        nucleotide_sequence = gene.nucleotide_sequence
+        protein_sequence = prot.protein_sequence
+
         if id_seq : # si id_seq est fourni
-            gene = get_object_or_404(Gene,pk=id_seq)
-            sequence = gene.nucleotide_sequence
-            form = BlastForm(initial={'sequence':sequence})
+            if program == 'blastn':
+                sequence = nucleotide_sequence
+                                
+            if program == 'blastp':
+                sequence = protein_sequence
+                
+            form = BlastForm(initial={'sequence':sequence, 'program':program})
         else :
-            form = BlastForm()
+            form = BlastForm(initial={'program':default_program})
 
-    return render(request, "annot/submit_sequence.html", {"form": form})
+    return render(request, "annot/submit_sequence.html", {"form": form,"nucleotide_sequence":nucleotide_sequence,"protein_sequence":protein_sequence})
 
+def blast_status(request, task_id):
+    """
+    Vue pour afficher la page de suivi d'une requête BLAST.
+    """
+    return render(request, "annot/blast_status.html", {"task_id": task_id})
 
-def check_blast_status(rid):
-    params = {"CMD": "Get", "RID": rid, "FORMAT_OBJECT": "SearchInfo"}
-    response = requests.get(BLAST_URL, params=params)
-    return "Status=READY" in response.text and "ThereAreHits=yes" in response.text
+def get_task_status(request, task_id):
+    """
+    Vue API pour récupérer l'état d'une tâche BLAST.
+    """
+    task = get_object_or_404(BlastTask, id=task_id)
+    return JsonResponse({"task_id": task.id, "status": task.status, "result": task.result if task.status == "SUCCESS" else None})
 
-def get_blast_results(rid):
-    params = {"CMD": "Get", "RID": rid, "FORMAT_TYPE": "Text"}
-    response = requests.get(BLAST_URL, params=params)
-
-    print("Réponse brute de l'API:",response.text)
-
-    return response.text
 
 def genome_search_view(request):
     """
