@@ -1,4 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
+
+    // Récupérer les éléments du DOM
     const selectChrom = document.getElementById('select_myK');
     const zoomSlider = document.getElementById("zoom-range");
     const windowSlider = document.getElementById("window-range");
@@ -6,9 +8,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const windowInput = document.getElementById("window-input");
 
     const tooltip = d3.select("#tooltip");
+    // Afficher le tooltip
     tooltip.style("display", "block").style("opacity", 0.9);
 
-   
+    // Définir les variables (valeur qui vont changer donc on les met en let)
     let zoomLevel = 1;
     let windowStart = 1;
     let maxChromosomeSize = null;
@@ -19,15 +22,19 @@ document.addEventListener("DOMContentLoaded", function () {
     let selectedGeneData = [];
     let currentChromosome = "";
 
+    // on recupere les attributs de la balise svg
     const svg = d3.select("svg");
     const width = +svg.attr("width");
     const height = +svg.attr("height");
 
+    // Paramètres pour l'affichage des bases
     const lineLength = 105; // Nombre de bases par ligne
     const baseHeight = 20; // Hauteur de chaque ligne de bases
     const spaceBetweenLines = 5; // Espacement entre les lignes
 
     function getStrandLabel(strand) {
+        // Fonction pour le sens du gène car on a perdu les données de la base de données 
+        // on en fait que manipuler des chiffres 
         switch (strand) {
             case 1:
                 return "Forward";
@@ -42,11 +49,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     windowInput.addEventListener("change", function () {
+        // METTRE A JOUR LA POSITION DE LA FENETRE (direct input)
+
         let newStart = parseInt(windowInput.value, 10);
         
         // Vérifier que la valeur est valide
         if (isNaN(newStart) || newStart < 0 || newStart > maxChromosomeSize - visibleRange) {
-            alert("Position invalide !");
+            alert("Position invalide ! ");
             return;
         }
     
@@ -58,11 +67,11 @@ document.addEventListener("DOMContentLoaded", function () {
         updateXAxis();
     });
     
-    
-
 
 
     selectChrom.addEventListener('change', function() {
+        // METTRE A JOUR LE CHROMOSOME
+
         currentChromosome = this.value;
         if (!currentChromosome) return;
         fetch(`/api/chromosome/${currentChromosome}/segment/?start=0&end=${Math.floor(windowStart+visibleRange)}`)
@@ -82,8 +91,34 @@ document.addEventListener("DOMContentLoaded", function () {
             })
             .catch(error => console.error("Error loading sequence:", error));
     });
+ 
+    zoomSlider.addEventListener("input", function () {
+        // METTRE A JOUR LE ZOOM
+
+        windowInput.value = windowStart; // Synchronise l'input avec le slider
+        zoomLevel = +zoomSlider.value;
+        visibleRange = maxChromosomeSize / zoomLevel;
+        windowSlider.max = maxChromosomeSize - visibleRange;
+        document.getElementById("zoom-value").textContent = `Zoom: ${zoomLevel}x`;
+        xScale.domain([windowStart, windowStart + visibleRange]);
+        fetchSequence();
+        updateXAxis();
+    });
+
+    windowSlider.addEventListener("input", function () {
+        // METTRE A JOUR LA POSITION DE LA FENETRE (slider)
+
+        windowStart = +windowSlider.value;
+        xScale.domain([windowStart, windowStart + visibleRange]);
+        windowInput.value = windowStart;
+        fetchSequence();
+        updateXAxis();
+
+    });
+
 
     function fetchGenesForChromosome(chromosomeId) {
+        // on récupère les infos des genes 
         fetch(`/api/chromosome/${chromosomeId}/`)
             .then(response => response.json())
             .then(data => {
@@ -94,6 +129,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function fetchSequence() {
+        // on recupère la sequence que l'on va afficher
         if (!currentChromosome) return;
 
         fetch(`/api/chromosome/${currentChromosome}/segment/?start=${Math.floor(windowStart)}&end=${Math.floor(windowStart+visibleRange)}`)
@@ -106,6 +142,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function drawGenes() {
+        // dessine les gène et les nucléotides
         svg.selectAll(".base").remove();
         svg.selectAll(".gene").remove();
         svg.selectAll(".gene")
@@ -211,28 +248,7 @@ document.addEventListener("DOMContentLoaded", function () {
         
     }
 
-    zoomSlider.addEventListener("input", function () {
-        windowInput.value = windowStart; // Synchronise l'input avec le slider
-        zoomLevel = +zoomSlider.value;
-        visibleRange = maxChromosomeSize / zoomLevel;
-        windowSlider.max = maxChromosomeSize - visibleRange;
-        document.getElementById("zoom-value").textContent = `Zoom: ${zoomLevel}x`;
-        xScale.domain([windowStart, windowStart + visibleRange]);
-        fetchSequence();
-        updateXAxis();
-    });
-
-    windowSlider.addEventListener("input", function () {
-        windowStart = +windowSlider.value;
-        xScale.domain([windowStart, windowStart + visibleRange]);
-        windowInput.value = windowStart;
-        fetchSequence();
-        updateXAxis();
-
-    });
-
-
-    // Dessiner l'axe X
+    // Dessiner l'echelle
     function updateXAxis() {
         svg.select(".x-axis").remove(); // Supprimer l'axe précédent
         const xAxis = d3.axisBottom(xScale).ticks(10);
@@ -242,7 +258,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .call(xAxis);
     }
 
-
+    // Initialisation de la page
     document.getElementById("zoom-value").textContent = `Zoom: ${zoomLevel}x`;
     document.getElementById("window-range").max = maxChromosomeSize - visibleRange;
     document.getElementById("window-range").value = windowStart;
