@@ -73,6 +73,14 @@ class CustomUser(AbstractUser):
             self.groups.add(group)
         else:
             raise ValueError("User must have a role set before saving.")
+    
+    def assigne_sequence(self):
+        pass
+
+
+    def request_more_sequences(self):
+        pass
+
 
     def __str__(self):
         return self.email
@@ -82,7 +90,6 @@ class CustomUser(AbstractUser):
 # Class that represents the genome
 ##################################
 class Genome(models.Model):
-
     class State(models.IntegerChoices):
         BLANK = (0, "No genes/proteins")
         IN_WORK = (1, "In work")
@@ -94,9 +101,10 @@ class Genome(models.Model):
     substrain = models.CharField(max_length=255, blank=True)
 
     status = models.IntegerField(choices=State.choices, default=State.BLANK)
-        
+
     def __str__(self):
         return self.species + " " + self.strain
+
 
 ###########################
 # Class for the chromosome
@@ -110,9 +118,10 @@ class Chromosome(models.Model):
     class Strand(models.IntegerChoices):
         FORWARD = (1, "Forward")
         REVERSE = (-1, "Reverse")
+        UNKNOWN = (0, "Unknown")
 
-    id = models.CharField(max_length=255,primary_key=True)
-    sequence = models.CharField(max_length = int(1e8))
+    id = models.CharField(max_length=255, primary_key=True)
+    sequence = models.CharField(max_length=int(1e8))
     start = models.IntegerField(default=1)
     end = models.IntegerField()
     strand = models.IntegerField(choices=Strand.choices, default=Strand.FORWARD)
@@ -142,14 +151,12 @@ class GeneProtein(models.Model):
     class Strand(models.IntegerChoices):
         FORWARD = (1, "Forward")
         REVERSE = (-1, "Reverse")
-    
-    id = models.CharField(max_length = 255, primary_key=True)
-    
-    start = models.IntegerField()
-    end = models.IntegerField()
-   
-    chrom = models.ForeignKey(Chromosome, on_delete=models.CASCADE)
+        UNKNOWN = (0, "Unknown")
 
+    id = models.CharField(max_length=255, primary_key=True)
+
+    chrom = models.ForeignKey(Chromosome, on_delete=models.CASCADE)
+    strand = models.IntegerField(choices=Strand.choices)
     TYPE = "Gene/Protein"
 
     # verification step
@@ -166,11 +173,17 @@ class GeneProtein(models.Model):
         verbose_name = "Gene/Protein"
         verbose_name_plural = "Genes/Proteins"
 
+
 class Gene(GeneProtein):
     TYPE = "Gene"
 
+    start = models.IntegerField()
+    end = models.IntegerField()
+
     # Sequence for the gene (nucleotide sequence)
-    nucleotide_sequence = models.TextField(help_text="The nucleotide sequence of the gene.",default="ATGC")
+    nucleotide_sequence = models.TextField(
+        help_text="The nucleotide sequence of the gene.", default="ATGC"
+    )
 
     def __str__(self):
         return f"Gene {self.id}"
@@ -179,11 +192,17 @@ class Gene(GeneProtein):
 class Protein(GeneProtein):
     TYPE = "Protein"
 
+    start = models.IntegerField()
+    end = models.IntegerField()
+
     # Sequence for the protein (amino acid sequence)
-    protein_sequence = models.TextField(help_text="The amino acid sequence of the protein.",default="KLMK")
+    protein_sequence = models.TextField(
+        help_text="The amino acid sequence of the protein.", default="KLMK"
+    )
 
     def __str__(self):
         return f"Protein {self.id}"
+
 
 ####################################################################
 # Class that represents an annotation with the related information
@@ -195,17 +214,16 @@ class Annotation(models.Model):
         PENDING = (2, "Pending")
         VALIDATED = (3, "Validated")
         REJECTED = (4, "Rejected")
-    
 
     # Fields specific to Annotation
     annotation_time = models.DateTimeField(null=True, blank=True)
-    validation_time = models.DateTimeField(auto_now=True,null=True)
+    validation_time = models.DateTimeField(auto_now=True, null=True)
 
     gene = models.CharField(max_length=255)
-    geneSymbol = models.CharField(max_length=255, blank = True)
-    geneBiotype = models.CharField(max_length=255, blank = True)
-    transcriptBiotype = models.CharField(max_length=255, blank = True)
-    description = models.TextField(blank = True)
+    geneSymbol = models.CharField(max_length=255, blank=True)
+    geneBiotype = models.CharField(max_length=255, blank=True)
+    transcriptBiotype = models.CharField(max_length=255, blank=True)
+    description = models.TextField(blank=True)
 
     gene_protein = models.ForeignKey(
         "GeneProtein",
@@ -242,7 +260,7 @@ class Annotation(models.Model):
         if self.gene_protein:
             return f"Annotation for {self.gene_protein.id} - Status: {self.status}"
         return f"Annotation - Status: {self.status}"
-    
+
     @staticmethod
     def get_visible_annotations(user):
         """
@@ -253,7 +271,9 @@ class Annotation(models.Model):
             return Annotation.objects.all()
         elif user.groups.filter(name="Annotator").exists():
             # Annotators can see validated annotations or their own annotations
-            return Annotation.objects.filter(Q(status=Annotation.State.VALIDATED) | Q(annotator=user))
+            return Annotation.objects.filter(
+                Q(status=Annotation.State.VALIDATED) | Q(annotator=user)
+            )
         else:
             # Other users can only see validated annotations
             return Annotation.objects.filter(status=Annotation.State.VALIDATED)

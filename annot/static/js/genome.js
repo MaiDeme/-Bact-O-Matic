@@ -27,6 +27,19 @@ document.addEventListener("DOMContentLoaded", function () {
     const baseHeight = 20; // Hauteur de chaque ligne de bases
     const spaceBetweenLines = 5; // Espacement entre les lignes
 
+    function getStrandLabel(strand) {
+        switch (strand) {
+            case 1:
+                return "Forward";
+            case -1:
+                return "Reverse";
+            case 0:
+                return "Unknown";
+            default:
+                return "Unknown"; // Cas par défaut, au cas où il y aurait des valeurs imprévues
+        }
+    }
+
 
     windowInput.addEventListener("change", function () {
         let newStart = parseInt(windowInput.value, 10);
@@ -106,7 +119,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .attr("height", 50)
             .on("mouseover", (event, d) => {
                 tooltip.style("display", "block")
-                    .html(`<strong>${d.id}</strong><br>Start: ${d.start}<br>End: ${d.end}`)
+                    .html(`<strong>${d.id}</strong><br>Start: ${d.start}<br>End: ${d.end}<br>Strand: ${getStrandLabel(d.strand)}`)
                     .style("left", (event.pageX + 10) + "px")
                     .style("top", (event.pageY + 10) + "px");
 
@@ -235,7 +248,4 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("window-range").value = windowStart;
     document.getElementById("window-input").value = windowStart;
     document.getElementById("zoom-range").value = zoomLevel;
-
-        
-
 });
