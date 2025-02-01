@@ -65,7 +65,6 @@ class Command(BaseCommand):
                         status = Genome.State.IN_WORK
                     )
                     if gfile != "new_coli.fa":
-                        print('im HEREEEEE')
                         genome.status = Genome.State.VALIDATED
                         genome.save()
                     self.log_message("GENOME", "Genome created successfully", step_start)
@@ -99,6 +98,7 @@ class Command(BaseCommand):
                             start=cds["start"],
                             end=cds["end"],
                             chrom = chromosome,
+                            strand = cds["strand"]
                         )
                         Protein.objects.create(
                             id=pep["id"],
@@ -106,6 +106,7 @@ class Command(BaseCommand):
                             start=pep["start"],
                             end=pep["end"],
                             chrom = chromosome,
+                            strand = pep["strand"]
                         )
                    
                         if len(pep.keys()) > 6 :
