@@ -73,7 +73,7 @@ class GenomeSearchForm(forms.Form):
     sequence = forms.CharField(
         label='Sequence:',
         required=False,  
-        widget=forms.Textarea(attrs={'placeholder': 'DNA (ATGCN) or protein sequences (ACDEFGHIKLMNPQRSTVWY) allowed. Use % for motif searches.'}),
+        widget=forms.Textarea(attrs={'placeholder': 'DNA (ATGCN) or protein sequences (ACDEFGHIKLMNPQRSTVWY). For motif searches, use "%" (e.g., ATGC, %ATGC%, or ATGC%)'}),
         
     )
     species = forms.CharField(
@@ -119,13 +119,13 @@ class GenomeSearchForm(forms.Form):
             #Decode URL-encoded characters (e.g., %0D%0A for line breaks)
             
             sequence = ''.join(sequence.split())
-            sequence=sequence.strip('%')
+            #sequence=sequence.strip('%')
             print(sequence)
             from urllib.parse import unquote
             sequence = unquote(sequence)
             print(sequence)
             # Validation for genome search
-            if output_type == 'genome' and re.fullmatch(r'^[ACDEFGHIKLMNPQRSTVWY]*$', sequence) is None:
+            if output_type == 'genome' and re.fullmatch(r'^%?[ACDEFGHIKLMNPQRSTVWY]*%?$', sequence) is None:
                 raise ValidationError(
                     "Error: Please make sure you enter a valid sequence.",
                     code='invalid',
@@ -143,20 +143,22 @@ class GenomeSearchForm(forms.Form):
                     code='invalid',
                 )
 
-            # Validation for motif searches
-            if '%' in sequence:
-                if not re.fullmatch(r'%[ARNDCQEGHILKMFPSTWYV]$*', sequence):
-                    raise ValidationError(
-                        "Invalid motif format. Use %DNA% or %Protein% format.",
-                        code='invalid',
-                    )
-            else:
-                # Ensure sequence matches DNA or protein format
-                if not re.fullmatch(r'^[ATGCN]*$', sequence) and not re.fullmatch(r'^[ACDEFGHIKLMNPQRSTVWY]*$', sequence):
-                    raise ValidationError(
-                        "Sequence must be a valid DNA (ATGCN) or protein sequence (ACDEFGHIKLMNPQRSTVWY).",
-                        code='invalid',
-                    )
+
+
+            ## Validation for motif searches
+            #if '%' in sequence:
+            #    if not re.fullmatch(r'%?[ARNDCQEGHILKMFPSTWYV]*%?$', sequence):
+            #        raise ValidationError(
+            #            "Invalid motif format. Use %DNA% or %Protein% format.",
+            #            code='invalid',
+            #        )
+            #else:
+            # Ensure sequence matches DNA or protein format
+            if not re.fullmatch(r'^%?[ATGCN]*%?$', sequence) and not re.fullmatch(r'^%?[ACDEFGHIKLMNPQRSTVWY]*%?$', sequence):
+                raise ValidationError(
+                    "Sequence must be a valid DNA (ATGCN) or protein sequence (ACDEFGHIKLMNPQRSTVWY).",
+                    code='invalid',
+                )
         return sequence
 
     def clean(self):

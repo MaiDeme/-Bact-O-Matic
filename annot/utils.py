@@ -1,6 +1,16 @@
 import re
 
 
+def search_method(input):
+    if input.startswith("%") and input.endswith("%"):
+        return "motif"
+    elif input.startswith("%"):
+        return "end"
+    elif input.endswith("%"):
+        return "start"
+    elif "%" not in input:
+        return "exact"
+
 def parse(ToParse, isFile):
     """
     Parse the CDS or pep data
