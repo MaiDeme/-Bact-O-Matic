@@ -74,13 +74,8 @@ class CustomUser(AbstractUser):
         else:
             raise ValueError("User must have a role set before saving.")
     
-    def assigne_sequence(self):
-        pass
-
-
-    def request_more_sequences(self):
-        pass
-
+    max_sequences = 50
+    #sequences_remaining = models.IntegerField(default=max_sequences)
 
     def __str__(self):
         return self.email

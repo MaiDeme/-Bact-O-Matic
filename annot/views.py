@@ -17,6 +17,7 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.core.paginator import Paginator
 import re
 from django.db.models import Q
+from annot.utils import search_method
 from .forms import (
     SignupForm,
     CustomUserUpdateForm,
@@ -129,6 +130,12 @@ class GeneProteinDetailView(LoginRequiredMixin, DetailView):
         context["can_edit"] = (
             user_annotation and user_annotation.status == Annotation.State.IN_WORK
         )
+
+        # Fetch protein and genes associated with the gene_protein
+        protein = Protein.objects.filter(geneprotein_ptr=gene_protein).first()
+        gene = Gene.objects.filter(geneprotein_ptr=gene_protein).first()
+        context["protein"] = protein
+        context["gene"] = gene
 
         return context
 
@@ -476,7 +483,7 @@ def genome_search_view(request):
     error_message = None
 
     if form.is_valid():
-        sequence = form.cleaned_data.get("sequence", "").replace("%", "")
+        sequence = form.cleaned_data.get("sequence", "")#.replace("%", "")
         output_type = form.cleaned_data["output_type"]
         species = form.cleaned_data.get("species", "")
         chromosome_id = form.cleaned_data.get("chromosome", "")
@@ -526,8 +533,9 @@ def genome_search_view(request):
 
         elif output_type == "gene_protein":
             sequence = "".join(sequence.split())  # Remove newlines/spaces
-            sequence = sequence.replace("%", "")  # remove % if it is provided
+            search_type = search_method(sequence)
 
+            sequence = sequence.replace("%", "")  # remove % if it is provided
             # Identify if it's DNA or protein
             is_dna = bool(re.match(r"^[ATGCN]+$", sequence))
             is_protein = bool(re.match(r"^[ACDEFGHIKLMNPQRSTVWY]+$", sequence))
@@ -541,9 +549,27 @@ def genome_search_view(request):
             # Handle sequence search : in case chromosome and gene_id are also provided or not
             if sequence:
                 if is_dna:
-                    gene_query &= Q(nucleotide_sequence__icontains=sequence)
+                    match search_type:
+                        case "motif":
+                            gene_query &= Q(nucleotide_sequence__icontains=sequence)
+                        case "start":
+                            gene_query &= Q(nucleotide_sequence__istartswith=sequence)
+                        case "end":
+                            gene_query &= Q(nucleotide_sequence__iendswith=sequence)
+                        case "exact":
+                            gene_query &= Q(nucleotide_sequence__iexact=sequence)
+                    #gene_query &= Q(nucleotide_sequence__icontains=sequence)
                 elif is_protein:
-                    protein_query &= Q(protein_sequence__icontains=sequence)
+                    match search_type:
+                        case "motif":
+                            protein_query &= Q(protein_sequence__icontains=sequence)
+                        case "start":
+                            protein_query &= Q(protein_sequence__istartswith=sequence)
+                        case "end":
+                            protein_query &= Q(protein_sequence__iendswith=sequence)
+                        case "exact":
+                            protein_query &= Q(protein_sequence__iexact=sequence)
+                    #protein_query &= Q(protein_sequence__icontains=sequence)
                 else:
                     error_message = "Invalid sequence format: must be DNA (ATGCN) or protein (ACDEFGHIKLMNPQRSTVWY)."
                     return render(
