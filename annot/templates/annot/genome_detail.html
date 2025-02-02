@@ -4,17 +4,29 @@
 
 {% block content %}
 
-<h1>Details for Genome {{ object.id }}</h1>
+<h1>Details for Genome {{ genome.id }}</h1>
 
-<p><strong>Species:</strong> {{ object.species }}</p>
-<p><strong>Strain:</strong> {{ object.strain }}</p>
-<p><strong>Substrain:</strong> {{ object.substrain }}</p>
+<p><strong>Species:</strong> {{ genome.species }}</p>
+<p><strong>Strain:</strong> {{ genome.strain }}</p>
+<p><strong>Substrain:</strong> {{ genome.substrain }}</p>
 
-<h2>Annotations Overview</h2>
+
 <ul>
-    <li><a href="{% url 'annot:validated_genes' object.id %}">Validated Genes ({{ validated_count }})</a></li>
-    <li><a href="{% url 'annot:in_work_genes' object.id %}">Genes In Work or Pending ({{ in_work_count }})</a></li>
-    <li><a href="{% url 'annot:no_annotation_genes' object.id %}">Genes Without Annotations ({{ no_annotation_count }})</a></li>
+    <li>
+        <a href="{% url 'annot:gene_list' genome.id 'validated' %}"> 
+            <strong>Genes with validated annotation :</strong> {{ gene_counts.validated }} </a>
+    </li>
+    <li>
+        
+        <a href="{% url 'annot:gene_list' genome.id 'in_progress' %}">
+            <strong>Genes with annotation in work :</strong> {{ gene_counts.in_progress }}
+        </a>
+    </li>
+    <li>
+        <a href="{% url 'annot:gene_list' genome.id 'no_annotation' %}">
+            <strong>Genes without annotation :</strong> {{ gene_counts.no_annotation }}
+        </a>
+    </li>
 </ul>
 
 <!-- Instructions for user -->

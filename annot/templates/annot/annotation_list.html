@@ -6,7 +6,7 @@
 <ul>
     {% for annotation in page_obj %}
         <li>
-            <a href="{% url 'annot:gene_protein_detail' annotation.gene_protein.id %}">
+            <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
                 {{ annotation.gene_protein }}
             </a>
             - {{ annotation.get_status_display }}
