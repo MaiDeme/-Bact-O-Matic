@@ -44,10 +44,10 @@
                 <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">Home</a> 
             </li>
             <li class="nav-item">
-                <a class="nav-link {% if request.path|startswith:'/annotation/' or request.path|startswith:'/gene_protein/' %}active{% endif %}" href="/annotation/list/">Annotation</a> 
+                <a class="nav-link {% if request.path == '/my-annotations/' %}active{% endif %}" href="/my-annotations/">My annotations</a> 
             </li>
             <li class="nav-item">
-                <a class="nav-link {% if request.path|startswith:'/genome/' %}active{% endif %}" href="/genome/list/">Genome</a>           
+                <a class="nav-link {% if request.path|startswith:'/genome/' %}active{% endif %}" href="/genome/list/">Genomes</a>           
             </li>
             <li class="nav-item">
                 <a class="nav-link {% if request.path == '/search/' %}active{% endif %}" href="/search/">Search</a> 
