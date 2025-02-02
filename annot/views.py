@@ -305,6 +305,7 @@ def no_annotation_genes_view(request, genome_id):
 
 def blast_search(request):
     default_program = 'blastn'
+   
     
     if request.method == 'POST' : 
         form = BlastForm(request.POST)
@@ -325,13 +326,19 @@ def blast_search(request):
         id_seq = request.GET.get('id_seq','')
         program = request.GET.get('program',default_program)
 
-        gene = get_object_or_404(Gene,pk=id_seq)
-        prot = get_object_or_404(Protein,pk=id_seq)
+        nucleotide_sequence = ""
+        protein_sequence = ""
+        sequence = ""
 
-        nucleotide_sequence = gene.nucleotide_sequence
-        protein_sequence = prot.protein_sequence
 
-        if id_seq : # si id_seq est fourni
+        if id_seq : 
+
+            gene = get_object_or_404(Gene,pk=id_seq)
+            prot = get_object_or_404(Protein,pk=id_seq)
+
+            nucleotide_sequence = gene.nucleotide_sequence
+            protein_sequence = prot.protein_sequence
+
             if program == 'blastn':
                 sequence = nucleotide_sequence
                                 
