@@ -3,6 +3,7 @@ from django.contrib.auth.forms import UserCreationForm
 from .models import CustomUser, Annotation
 import re
 from django.core.exceptions import ValidationError
+from urllib.parse import unquote
 
 class SignupForm(UserCreationForm):
     role = forms.ChoiceField(
@@ -65,6 +66,7 @@ class BlastForm(forms.Form):
         help_text="Select the BLAST database to search against."
     )
 
+
 class GenomeSearchForm(forms.Form):
     output_type = forms.ChoiceField(
         label='Search in',
@@ -75,7 +77,6 @@ class GenomeSearchForm(forms.Form):
         label='Sequence:',
         required=False,  
         widget=forms.Textarea(attrs={'placeholder': 'DNA (ATGCN) or protein sequences (ACDEFGHIKLMNPQRSTVWY). For motif searches, use "%" (e.g., ATGC, %ATGC%, or ATGC%)'}),
-        
     )
     species = forms.CharField(
         label='Species',
@@ -99,68 +100,71 @@ class GenomeSearchForm(forms.Form):
         label='Gene',
         required=False,
         max_length=255,
-        widget=forms.TextInput(attrs={'placeholder': 'Enter gene symbol '}),
+        widget=forms.TextInput(attrs={'placeholder': 'Enter gene ID or symbol'}),
     )
     description = forms.CharField(
         label='Description',
         required=False,
         widget=forms.Textarea(attrs={'placeholder': 'Enter gene/protein function'}),
-    
     )
 
     def clean_sequence(self):
         """
         Validates the sequence field to ensure it adheres to the expected format for DNA or protein sequences.
         """
-        sequence = self.cleaned_data.get('sequence','')
+        sequence = self.cleaned_data.get('sequence', '')
         output_type = self.cleaned_data.get('output_type')
 
         if sequence:
-            print("i recognize it as a sequence")
-            #Decode URL-encoded characters (e.g., %0D%0A for line breaks)
-            
-            sequence = ''.join(sequence.split())
-            #sequence=sequence.strip('%')
+            print("Recognizing input as a sequence")
+            sequence = ''.join(sequence.split())  
+            sequence = unquote(sequence)  
             print(sequence)
-            from urllib.parse import unquote
-            sequence = unquote(sequence)
-            print(sequence)
-            # Validation for genome search
-            if output_type == 'genome' and re.fullmatch(r'^%?[ACDEFGHIKLMNPQRSTVWY]*%?$', sequence) is None:
-                raise ValidationError(
-                    "Error: Please make sure you enter a valid sequence.",
-                    code='invalid',
-                )
+
+            # Validate genome search sequence format
+            if output_type == 'genome' and not re.fullmatch(r'^%?[ACDEFGHIKLMNPQRSTVWY]*%?$', sequence):
+                raise ValidationError("Error: Please make sure you enter a valid sequence.", code='invalid')
 
             # Check sequence length
             if len(sequence) < 3:
-                raise ValidationError(
-                    "Sequence is too short. Minimum length is 3 characters.",
-                    code='invalid',
-                )
+                raise ValidationError("Sequence is too short. Minimum length is 3 characters.", code='invalid')
             if len(sequence) > 924:
-                raise ValidationError(
-                    "Sequence is too long. Maximum length is 924 characters.",
-                    code='invalid',
-                )
+                raise ValidationError("Sequence is too long. Maximum length is 924 characters.", code='invalid')
 
-
-
-            ## Validation for motif searches
-            #if '%' in sequence:
-            #    if not re.fullmatch(r'%?[ARNDCQEGHILKMFPSTWYV]*%?$', sequence):
-            #        raise ValidationError(
-            #            "Invalid motif format. Use %DNA% or %Protein% format.",
-            #            code='invalid',
-            #        )
-            #else:
             # Ensure sequence matches DNA or protein format
             if not re.fullmatch(r'^%?[ATGCN]*%?$', sequence) and not re.fullmatch(r'^%?[ACDEFGHIKLMNPQRSTVWY]*%?$', sequence):
-                raise ValidationError(
-                    "Sequence must be a valid DNA (ATGCN) or protein sequence (ACDEFGHIKLMNPQRSTVWY).",
-                    code='invalid',
-                )
+                raise ValidationError("Sequence must be a valid DNA (ATGCN) or protein sequence (ACDEFGHIKLMNPQRSTVWY).", code='invalid')
+
         return sequence
+
+    def validate_alphanumeric(self, field_value, field_name):
+        """
+        General validation function to check if a field contains only letters and numbers.
+        """
+        if field_value and not re.fullmatch(r'^[a-zA-Z0-9 ]+$', field_value): 
+            raise ValidationError(f"{field_name} must contain only letters or/and numbers. No special characters allowed.")
+
+        return field_value
+
+    def clean_species(self):
+        """ Validate species (letters & numbers only) """
+        return self.validate_alphanumeric(self.cleaned_data.get('species', ''), "Species")
+
+    def clean_chromosome(self):
+        """ Validate chromosome (letters & numbers only) """
+        return self.validate_alphanumeric(self.cleaned_data.get('chromosome', ''), "Chromosome")
+
+    def clean_transcript(self):
+        """ Validate transcript (letters & numbers only) """
+        return self.validate_alphanumeric(self.cleaned_data.get('transcript', ''), "Transcript")
+
+    def clean_gene(self):
+        """ Validate gene (letters & numbers only) """
+        return self.validate_alphanumeric(self.cleaned_data.get('gene', ''), "Gene")
+
+    def clean_description(self):
+        """ Validate description (letters & numbers only) """
+        return self.validate_alphanumeric(self.cleaned_data.get('description', ''), "Description")
 
     def clean(self):
         """
@@ -182,3 +186,4 @@ class GenomeSearchForm(forms.Form):
             )
 
         return cleaned_data
+
