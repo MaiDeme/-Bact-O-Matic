@@ -110,7 +110,7 @@ class Command(BaseCommand):
                             strand = pep["strand"]
                         )
                    
-                        if len(pep.keys()) > 6 :
+                        if len(pep.keys()) > 7 :
                             Annotation.objects.create(
                                 gene_protein= GeneProtein.objects.get(id=pep["id"]),
                                 gene = pep.get("gene",""),
