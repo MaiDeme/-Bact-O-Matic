@@ -4,37 +4,68 @@
 
 <h1>Details for {{ object.id }}</h1>
 
-<p><strong>Type:</strong> {{ object.TYPE }}</p>
+<p><strong>Genome:</strong> <a 
+    href="{% url 'annot:genome_detail' object.chrom.genome.id %}">
+    {{ object.chrom.genome.id }}</a> </p>
 <p><strong>Chromosome:</strong> {{ object.chrom }}</p>
-<p><strong>Start position:</strong> {{ object.start }}</p>
-<p><strong>End position:</strong> {{ object.end }}</p>
-<p><strong>Strand:</strong> {{ object.get_strand_display }}</p>
+<p><strong>Position:</strong> {{ object.start }} - {{ object.end }}</p>
+<p><strong>Strand:</strong> {{ object.chrom.get_strand_display}}</p>
 
-{% if is_annotated %}
+<p> <strong>Gene sequence </strong>: <br> {{ gene.nucleotide_sequence }} </p>
+<p> <strong>Protein sequence </strong> : <br> {{ protein.protein_sequence }} </p>
+
+{% if validated_annot%}
     <h2>Annotation</h2>
-    {% if annotation %}
+    <p><strong>Gene:</strong> {{ annotation.gene }}</p>
+    <p><strong>Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
+    <p><strong>Gene Biotype:</strong> {{ annotation.geneBiotype }}</p>
+    <p><strong>Transcript Biotype:</strong> {{ annotation.transcriptBiotype }}</p>
+    <p><strong>Description:</strong> {{ annotation.description }}</p>
+
+    <a href="{% url 'annot:annotation_detail' object.id annotation.id %}">
+        View Annotation
+    </a>
+    
+{% elif is_reader or no_annotation%}
+    <p>This gene/protein is not annotated.</p>
+
+{% elif users_annotation%}
+    {%if inprogress_annot%}
+        <p>You are working on this annotation</p>
+        <p><i>this annoation is not validated !</i></p>
+        
+        <i>
         <p><strong>Gene:</strong> {{ annotation.gene }}</p>
         <p><strong>Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
         <p><strong>Gene Biotype:</strong> {{ annotation.geneBiotype }}</p>
         <p><strong>Transcript Biotype:</strong> {{ annotation.transcriptBiotype }}</p>
         <p><strong>Description:</strong> {{ annotation.description }}</p>
-        <p><strong>Comment:</strong> {{ annotation.comment }}</p>
-        <p><strong>Annotator:</strong> {{ annotation.annotator }}</p>
-        <p><strong>Validator:</strong> {{ annotation.validator }}</p>
-        <p><strong>Status:</strong> {{ annotation.get_status_display }}</p>
+        </i>       
 
-        {% if can_edit %}
-            <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">Edit Annotation</a>
-        {% endif %}
-    {% else %}
-        <p>The annotation exists, but you do not have permission to view it.</p>
+    {% elif assigned_annot %}
+        <p>This annotation has been assigned to you. You can start working on it now </p>
     {% endif %}
-{% else %}
-    <p>This gene/protein is not annotated.</p>
-    {% if can_annotate %}
-        <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">Annotate this Gene</a>
+
+{% elif assigned_annot %}
+    <p>This annotation has been assigned to a another user</p>
+    {%if is_validator and pending_annot%}
+        <p>This annotation has been submited, you can validate or reject it !</p>
+        lien vers l'annotation en question
     {% endif %}
+
+{% elif inprogress_annot %}
+        <p>This gene/protein has no validated annotation.</p> 
+
 {% endif %}
+
+<br>
+{%if is_annotator_validator%}
+    <a href="{% url 'annot:gene_annotation_list' object.id%}">
+        View all annotations for this gene
+    </a>
+{% endif %}
+
+
 
 {% endblock %}
 """
