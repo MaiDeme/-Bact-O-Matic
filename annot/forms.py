@@ -21,6 +21,7 @@ class SignupForm(UserCreationForm):
         user.role = self.cleaned_data['role']
         if commit:
             user.save()  # Call the save method of CustomUser
+    
         return user
 
 class CustomUserUpdateForm(forms.ModelForm):

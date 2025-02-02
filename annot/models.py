@@ -75,6 +75,12 @@ class CustomUser(AbstractUser):
             group, _ = Group.objects.get_or_create(name=self.role.capitalize())
             # Add the user to the group
             self.groups.add(group)
+            # 🔹 Force permissions to update
+            self.user_permissions.clear()
+            for perm in group.permissions.all():
+                self.user_permissions.add(perm)
+
+            self.refresh_from_db()  # Reload user to apply changes
         else:
             raise ValueError("User must have a role set before saving.")
     

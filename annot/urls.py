@@ -6,6 +6,7 @@ from . import views
 app_name = "annot"
 urlpatterns = [   
     path("", views.home_view, name="home"),
+    path("accounts/login/", views.login_view, name="login"),
     path("accounts/signup/", views.signup_view, name="signup"),
     path("user/profile/", views.user_profile_view, name="user_profile"),
     path("user/profile/update/", views.UserProfileUpdateView.as_view(), name="user_profile_update"),

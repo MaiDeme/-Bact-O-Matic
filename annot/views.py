@@ -3,7 +3,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.views.generic import CreateView, DetailView
 from django.views.generic.edit import UpdateView
 from django.urls import reverse_lazy
-from django.contrib.auth import login, update_session_auth_hash
+from django.contrib import messages
+from django.contrib.auth import login, update_session_auth_hash, get_user, authenticate
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import PasswordChangeForm
@@ -44,7 +45,7 @@ def home_view(request):
 
 
 #####################################
-# Views for registration and profile
+# Views for login,  registration and profile
 #####################################
 # view for the sign up page
 def signup_view(request):
@@ -52,15 +53,45 @@ def signup_view(request):
     if request.method == "POST":
         form = SignupForm(request.POST)
         if form.is_valid():
-            # Save the new user to the database
-            user = form.save()
-            # Log the user in after successful registration
-            login(request, user)
-            return redirect("annot:home")
+            user = form.save(commit=False)  # Delay saving to set the password correctly
+            user.set_password(form.cleaned_data["password1"])  # Set the password securely
+            user.save()  # Save the user with the assigned role and group
+
+            # Ensure the user is authenticated
+            user = authenticate(email=form.cleaned_data["email"], password=form.cleaned_data["password1"])
+
+            if user is not None:
+                login(request, user)  # Log in the user immediately after signup
+
+                # Force update user permissions
+                user = get_user(request)  # Get the currently logged-in user
+                user.user_permissions.clear()  # Clear permission cache
+                user = CustomUser.objects.get(pk=user.pk)  # Reload user from the database
+                request.user.refresh_from_db()  # Refresh the session user
+
+                return redirect("annot:home")  # Redirect to home page after signup
     else:
         # Handle the case where the user simply accesses the signup page (GET request)
         form = SignupForm()
     return render(request, "registration/signup.html", {"form": form})
+
+def login_view(request):
+    if request.method == "POST":
+        email = request.POST.get("email")
+        password = request.POST.get("password")
+
+        user = authenticate(request, email=email, password=password)
+        if user is not None:
+            login(request, user)
+
+            #Force permissions to refresh after login
+            user.refresh_from_db()
+
+            return redirect("annot:home")
+        else:
+            messages.error(request, "Invalid email or password")
+
+    return render(request, "annot:registration/login.html")
 
 
 # View to display user profile
@@ -207,6 +238,8 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
         user = self.request.user
         gene_protein = annotation.gene_protein #make sure that the gene_id in the url is the same ?
         context["gene_protein"] = gene_protein
+        context["gene"] = Gene.objects.get(id=gene_protein.id)
+        context["protein"] = Protein.objects.get(id=gene_protein.id)
 
         
         # if the annotation comes from the initial loading
@@ -253,7 +286,7 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
 
 # View to create or edit an annotation
 @login_required
-@permission_required("app.add_annotation", raise_exception=True)
+@permission_required("annot.add_annotation", raise_exception=True)
 def create_or_edit_annotation(request, gene_protein_id):
     gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
 
@@ -288,7 +321,7 @@ def create_or_edit_annotation(request, gene_protein_id):
 # View to display annotations linked to a gene
 # only visible to user with add_annotation permission = Annotator or Validator
 @login_required
-@permission_required('app.add_annotation', raise_exception=True)
+@permission_required('annot.add_annotation', raise_exception=True)
 def gene_annotation_list_view(request, gene_protein_id):
     annotations = Annotation.objects.filter_by_gene(gene_protein_id)
 

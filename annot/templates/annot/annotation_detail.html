@@ -5,6 +5,8 @@
 
 <h2>{{annotation.get_status_display}}</h2>
 
+<div class="container mt-4"></div>
+<div class="card p-4">
 {% if validated or is_annotator_validator %}
     {% if not initial %}
         <p><strong>Annotator :</strong> {{ object.annotator }}</p>
@@ -27,17 +29,43 @@
     <p>Annotation from the initial data</p>
     <p><strong>Imported at</strong> {{ object.created_at }} </p>
 {% endif %}
+</div>
+</div>
 
-<h2>Gene informations</h2>
-<p>reprendre ce que a fait Maïwen </p>
-+ lien vers gène
+<div class="container mt-4">
+    <div class="card p-4">
+        <h3 class="text-secondary">🔬 Details for gene {{ gene_protein.id }}</h3>
+
+        <div class="card-body">
+            <h4 class="text-success">{{ object.TYPE }}</h4>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><strong>📌 Chromosome:</strong> {{ gene_protein.chrom }}</li>
+
+                <!-- Gène -->
+                <li class="list-group-item"><strong>🧬 Gene Start:</strong> {{ gene.start }}</li>
+                <li class="list-group-item"><strong>🧬 Gene End:</strong> {{ gene.end }}</li>
+
+                <!-- Protéine -->
+                <li class="list-group-item"><strong>🧪 Protein Start:</strong> {{ protein.start }}</li>
+                <li class="list-group-item"><strong>🧪 Protein End:</strong> {{ protein.end }}</li>
+
+                <li class="list-group-item"><strong>🧭 Strand:</strong> {{ gene_protein.get_strand_display }}</li>
+            </ul>
+        </div>
+    </div>    
 
 {% if validated or can_see_annot %}
-    <p><strong>Gene:</strong> {{ object.gene }}</p>
-    <p><strong>Gene Symbol:</strong> {{ object.geneSymbol }}</p>
-    <p><strong>Gene Biotype:</strong> {{ object.geneBiotype }}</p>
-    <p><strong>Transcript Biotype:</strong> {{ object.transcriptBiotype }}</p>
-    <p><strong>Description:</strong> {{ object.description }}</p>
+<div class="mt-5">
+    <h2 class="text-primary">📝 Annotation</h2>
+
+    <div class="card shadow-lg p-4">
+                        <p><strong>🧬 Gene:</strong> {{ annotation.gene }}</p>
+                        <p><strong>🔖 Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
+                        <p><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
+                        <p><strong>📝 Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
+                        <p><strong>📝 Description:</strong> {{ annotation.description }}</p>
+
+</div>
 
 {% else %}
     <p>You can not see this annotation</p>
@@ -51,8 +79,6 @@
     <a href="{% url 'annot:gene_annotation_list' gene_protein.id%}">
         View all annotations for this gene
     </a>
-{%else %}
-mais quoi ?
 {% endif %}
 
 {% endblock %}
