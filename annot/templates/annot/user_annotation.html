@@ -6,7 +6,7 @@
 <ul>
     <li>
         <strong>In progress :</strong> {{ totals.in_progress }}
-        <a href="{% url 'annot:user_annotations_list' 'in_progress' %}"> See all </a>
+        <a href="{% url 'annot:user_annotation_list' 'in_progress' %}"> See all </a>
         <ul>
             {% for annotation in previews.in_progress %}
                 <li>{{ annotation }}</li>
@@ -15,7 +15,7 @@
     </li>
     <li>
         <strong> Pending :</strong> {{ totals.pending }}
-        <a href="{% url 'annot:user_annotations_list' 'pending' %}"> See all</a>
+        <a href="{% url 'annot:user_annotation_list' 'pending' %}"> See all</a>
         <ul>
             {% for annotation in previews.pending %}
                 <li>{{ annotation }}</li>
@@ -28,7 +28,7 @@
 <ul>
     <li>
         <strong>Validated :</strong> {{ totals.validated }}
-        <a href="{% url 'annot:user_annotations_list' 'validated' %}"> See all </a>
+        <a href="{% url 'annot:user_annotation_list' 'validated' %}"> See all </a>
         <ul>
             {% for annotation in previews.validated %}
                 <li>{{ annotation }}</li>
@@ -37,7 +37,7 @@
     </li>
     <li>
         <strong>Rejected :</strong> {{ totals.rejected }}
-        <a href="{% url 'annot:user_annotations_list' 'rejected' %}">See all</a>
+        <a href="{% url 'annot:user_annotation_list' 'rejected' %}">See all</a>
         <ul>
             {% for annotation in previews.rejected %}
                 <li>{{ annotation }}</li>
@@ -51,7 +51,7 @@
 <ul>
     <li>
         <strong>Validated :</strong> {{ totals.validated_by_me }}
-        <a href="{% url 'annot:user_annotations_list' 'validated_by_me' %}">See all</a>
+        <a href="{% url 'annot:user_annotation_list' 'validated_by_me' %}">See all</a>
         <ul>
             {% for annotation in previews.validated_by_me %}
                 <li>{{ annotation }}</li>
@@ -60,7 +60,7 @@
     </li>
     <li>
         <strong>Rejected :</strong> {{ totals.rejected_by_me }}
-        <a href="{% url 'annot:user_annotations_list' 'rejected_by_me' %}">See all</a>
+        <a href="{% url 'annot:user_annotation_list' 'rejected_by_me' %}">See all</a>
         <ul>
             {% for annotation in previews.rejected_by_me %}
                 <li>{{ annotation }}</li>

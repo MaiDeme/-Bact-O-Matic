@@ -193,7 +193,6 @@ class GeneProtein(models.Model):
 
     TYPE = "Gene/Protein"
 
-    objects = GeneProteinManager()
     
     #current annotation = latest annotation
     current_annotation = models.ForeignKey(
@@ -204,14 +203,18 @@ class GeneProtein(models.Model):
         related_name="linked_genes", 
     )
 
-    # Current status based on the most recent annotation
+    # Current status based on the current annotation
     current_status = models.IntegerField(
         choices=AnnotationState.choices,
         null=True,
         blank=True,
-        help_text="Le statut le plus récent basé sur les annotations.",
+        help_text="Status based on the most recent annotation",
     )
 
+
+    #manager to use filters
+    objects = GeneProteinManager()
+    
     def update_current_annotation(self):
         """
         update current annotation and current status associated
@@ -279,8 +282,21 @@ class AnnotationQuerySet(models.QuerySet):
         return self.filter(status__in=status) if isinstance(status, (list, tuple, set)) else self.filter(status=status)
 
     def filter_by_gene(self, gene):
-        return self.filter(gene_protein__id=gene.id) if gene is not None else self
+        #gene can be either an instance of GeneProtein or a Gene
+        if gene is None:
+            return self
 
+        # Si gene est un seul objet GeneProtein, extraire son id
+        if isinstance(gene, GeneProtein):
+            gene = gene.id  # Transforme l'objet en son ID
+
+        # Si gene est une liste/tuple/set, extraire les IDs des objets GeneProtein
+        if isinstance(gene, (list, tuple, set)):
+            gene_ids = [g.id if isinstance(g, GeneProtein) else g for g in gene]
+            return self.filter(gene_protein__id__in=gene_ids)
+
+        # Si gene est un seul ID (str), appliquer le filtre directement
+        return self.filter(gene_protein__id=gene)
     def filter_by_genome(self, genome):
         return self.filter(gene_protein__chrom__genome=genome) if genome is not None else self
     
@@ -338,7 +354,7 @@ class Annotation(models.Model):
         help_text="User who created this annotation",
     )
     created_at = models.DateTimeField(default=now, editable=False, help_text="Timestamp when the annotation was created.")
-    annotation_time = models.DateTimeField(null=True, blank=True)
+    submission_time = models.DateTimeField(null=True, blank=True)
     
     
     # Metadata for the validation
