@@ -41,6 +41,28 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
+            name='Annotation',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('created_at', models.DateTimeField(default=django.utils.timezone.now, editable=False, help_text='Timestamp when the annotation was created.')),
+                ('annotation_time', models.DateTimeField(blank=True, null=True)),
+                ('validation_time', models.DateTimeField(auto_now=True, null=True)),
+                ('gene', models.CharField(max_length=255)),
+                ('geneSymbol', models.CharField(blank=True, max_length=255)),
+                ('geneBiotype', models.CharField(blank=True, max_length=255)),
+                ('transcriptBiotype', models.CharField(blank=True, max_length=255)),
+                ('description', models.TextField(blank=True)),
+                ('status', models.IntegerField(choices=[(0, 'Not annotated'), (3, 'Validated'), (1, 'In Work'), (2, 'Pending'), (4, 'Rejected'), (5, 'Abandoned')], default=0)),
+                ('comment', models.TextField(blank=True, help_text='Optional comment or feedback on the annotation')),
+                ('annotator', models.ForeignKey(blank=True, help_text='User who created this annotation', null=True, on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
+            ],
+            options={
+                'verbose_name': 'Annotation',
+                'verbose_name_plural': 'Annotations',
+                'permissions': [('validate_annotation', 'Can validate annotations')],
+            },
+        ),
+        migrations.CreateModel(
             name='Chromosome',
             fields=[
                 ('id', models.CharField(max_length=255, primary_key=True, serialize=False)),
@@ -57,6 +79,7 @@ class Migration(migrations.Migration):
                 ('id', models.CharField(max_length=255, primary_key=True, serialize=False)),
                 ('strand', models.IntegerField(choices=[(1, 'Forward'), (-1, 'Reverse'), (0, 'Unknown')])),
                 ('chrom', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='annot.chromosome')),
+                ('current_annotation', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='linked_genes', to='annot.annotation')),
             ],
             options={
                 'verbose_name': 'Gene/Protein',
@@ -98,27 +121,14 @@ class Migration(migrations.Migration):
             name='genome',
             field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='annot.genome'),
         ),
-        migrations.CreateModel(
-            name='Annotation',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('annotation_time', models.DateTimeField(blank=True, null=True)),
-                ('validation_time', models.DateTimeField(auto_now=True, null=True)),
-                ('gene', models.CharField(max_length=255)),
-                ('geneSymbol', models.CharField(blank=True, max_length=255)),
-                ('geneBiotype', models.CharField(blank=True, max_length=255)),
-                ('transcriptBiotype', models.CharField(blank=True, max_length=255)),
-                ('description', models.TextField(blank=True)),
-                ('status', models.IntegerField(choices=[(0, 'Not annotated'), (1, 'In work'), (2, 'Pending'), (3, 'Validated'), (4, 'Rejected')], default=0)),
-                ('comment', models.TextField(blank=True, help_text='Optional comment or feedback on the annotation')),
-                ('annotator', models.ForeignKey(blank=True, help_text='User who created this annotation', null=True, on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
-                ('gene_protein', models.ForeignKey(blank=True, help_text='Gene or protein to annotate', null=True, on_delete=django.db.models.deletion.CASCADE, to='annot.geneprotein')),
-                ('validator', models.ForeignKey(blank=True, help_text='User who validated this annotation', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='validated_annotations', to=settings.AUTH_USER_MODEL)),
-            ],
-            options={
-                'verbose_name': 'Annotation',
-                'verbose_name_plural': 'Annotations',
-                'permissions': [('validate_annotation', 'Can validate annotations')],
-            },
+        migrations.AddField(
+            model_name='annotation',
+            name='gene_protein',
+            field=models.ForeignKey(blank=True, help_text='Gene or protein to annotate', null=True, on_delete=django.db.models.deletion.CASCADE, to='annot.geneprotein'),
+        ),
+        migrations.AddField(
+            model_name='annotation',
+            name='validator',
+            field=models.ForeignKey(blank=True, help_text='User who validated this annotation', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='validated_annotations', to=settings.AUTH_USER_MODEL),
         ),
     ]

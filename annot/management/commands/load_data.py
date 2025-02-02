@@ -2,6 +2,7 @@ from django.core.management.base import BaseCommand
 from django.conf import settings
 from django.db import transaction
 from annot.models import Genome, Gene, Protein, Annotation, GeneProtein, Chromosome
+from annot.constants import AnnotationState
 from annot.utils import parse, parse_allgenome
 from annot.signals import disable_signals, enable_signals
 import os
@@ -117,7 +118,8 @@ class Command(BaseCommand):
                                 geneSymbol = pep.get("gene_symbol",""),
                                 transcriptBiotype = pep.get("transcript_biotype",""),
                                 description = pep.get("description",""),
-                                status = Annotation.State.VALIDATED,
+                                status = AnnotationState.VALIDATED,
+                                comment = "Annotation from initial data"
                             )
                              
                 self.log_message("ENTRIES", "Proteins and Genes created successfully", step_start)
