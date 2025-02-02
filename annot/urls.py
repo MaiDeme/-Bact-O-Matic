@@ -21,7 +21,7 @@ urlpatterns = [
 
     
     path("genome/list/",views.genome_list_view,name="genome_list"),
-    path("genome/<str:genome_id>/", views.genome_detail_view, name="genome_detail"),
+    path("genome/<str:pk>/", views.GenomeDetailView.as_view(), name="genome_detail"),
     path("genome/<str:genome_id>/genes/<str:filter_type>/", views.gene_list_view, name="gene_list"),
 
     path("blast/", views.blast_search,name="blast"),
