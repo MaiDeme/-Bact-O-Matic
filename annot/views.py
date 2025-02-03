@@ -494,6 +494,7 @@ def get_blast_results(rid):
     return response.text
 
 
+
 def genome_search_view(request):
     form = GenomeSearchForm(request.GET or None)
     results = None
@@ -603,95 +604,105 @@ def genome_search_view(request):
                             "error_message": error_message,
                         },
                     )
-                if gene_id or transcript or chromosome_id:
-                    # Construire la requête de recherche en appliquant toutes les conditions en AND
-                    gene_transcript_query = Q()
+            # Construire la requête de recherche en appliquant toutes les conditions en AND
+            gene_transcript_query = Q()
 
-                    # Ajout de la condition sur le gène (geneSymbol ou gene)
-                    if gene_id:
-                        print(f"Recherche basée sur le gène : {gene_id}")
-                        gene_transcript_query &= (Q(geneSymbol__icontains=gene_id) | Q(gene__icontains=gene_id))
+            # Ajout de la condition sur le gène (geneSymbol ou gene)
+            if gene_id:
+                print(f"Recherche basée sur le gène : {gene_id}")
+                gene_transcript_query &= (Q(geneSymbol__icontains=gene_id) | Q(gene__icontains=gene_id))
 
-                    # Ajout de la condition sur le transcript
-                    if transcript:
-                        print(f"Recherche basée sur le transcrit : {transcript}")
-                        gene_transcript_query &= Q(gene_protein__id__icontains=transcript)
+            # Ajout de la condition sur le transcript
+            if transcript:
+                print(f"Recherche basée sur le transcrit : {transcript}")
+                gene_transcript_query &= Q(gene_protein__id__icontains=transcript)
 
-                    # Ajout de la condition sur le chromosome
-                    if chromosome_id:
-                        print(f"Recherche basée sur le chromosome : {chromosome_id}")
-                        gene_transcript_query &= Q(gene_protein__chrom__id=chromosome_id)
+            # Ajout de la condition sur le chromosome
+            if chromosome_id:
+                print(f"Recherche basée sur le chromosome : {chromosome_id}")
+                gene_transcript_query &= Q(gene_protein__chrom__id=chromosome_id)
 
-                    # Exécuter la requête et récupérer les identifiants
-                    relevant_gene_ids = Annotation.objects.filter(
-                        gene_transcript_query
-                    ).values_list("gene_protein__id", flat=True).distinct()
+            # Exécuter la requête et récupérer les identifiants
+            relevant_gene_ids = Annotation.objects.filter(
+                gene_transcript_query
+            ).values_list("gene_protein__id", flat=True).distinct()
 
-                    print(f"Matching gene_protein IDs: {list(relevant_gene_ids)}")
+            print(f"Matching gene_protein IDs: {list(relevant_gene_ids)}")
 
-                    if relevant_gene_ids.exists():
-                        gene_query &= Q(id__in=relevant_gene_ids)
-                        protein_query &= Q(id__in=relevant_gene_ids)
-                        annotation_query &= Q(gene_protein__id__in=relevant_gene_ids)
-                    else:
-                        print("⚠️ Aucune correspondance trouvée en prenant en compte tous les critères.")
+            if relevant_gene_ids.exists():
+                gene_query &= Q(id__in=relevant_gene_ids)
+                protein_query &= Q(id__in=relevant_gene_ids)
+                annotation_query &= Q(gene_protein__id__in=relevant_gene_ids)
+            else:
+                print("⚠️ Aucune correspondance trouvée en prenant en compte tous les critères.")
 
 ################# ICI LE PROBLEME  ##########################################################################################
-            # Si aucune séquence n'est fournie, on cherche par autres critères )
-            if not sequence and (gene_id or transcript or chromosome_id or description):
-                gene_transcript_query = Q()
+            # # Si aucune séquence n'est fournie, on cherche par autres critères )
+            # if not sequence and (gene_id or transcript or chromosome_id or description):
+            #     gene_transcript_query = Q()
 
-                # Condition sur le gène ::: geneSymbol ou gene_id
-                if gene_id:
-                    print(f" Recherche basée sur le gène : {gene_id}")
-                    gene_transcript_query &= (Q(geneSymbol__icontains=gene_id) | Q(gene__icontains=gene_id))
+            #     # Condition sur le gène ::: geneSymbol ou gene_id
+            #     if gene_id:
+            #         print(f" Recherche basée sur le gène : {gene_id}")
+            #         gene_transcript_query &= (Q(geneSymbol__icontains=gene_id) | Q(gene__icontains=gene_id))
 
-                # Condition sur le transcript
-                if transcript:
-                    print(f"Recherche basée sur le transcrit : {transcript}")
-                    gene_transcript_query &= Q(gene_protein__id__icontains=transcript)
+            #     # Condition sur le transcript
+            #     if transcript:
+            #         print(f"Recherche basée sur le transcrit : {transcript}")
+            #         gene_transcript_query &= Q(gene_protein__id__icontains=transcript)
 
-                # Condition sur le chromosome
-                if chromosome_id:
-                    print(f"Recherche basée sur le chromosome : {chromosome_id}")
-                    gene_transcript_query &= Q(gene_protein__chrom__id=chromosome_id)
+            #     # Condition sur le chromosome
+            #     if chromosome_id:
+            #         print(f"Recherche basée sur le chromosome : {chromosome_id}")
+            #         gene_transcript_query &= Q(gene_protein__chrom__id=chromosome_id)
 
-                # Exécution de la requête avec les filtres
-                relevant_gene_ids = list(Annotation.objects.filter(gene_transcript_query).values_list("gene_protein__id", flat=True).distinct())
+            #     # Exécution de la requête avec les filtres
+            #     relevant_gene_ids = list(Annotation.objects.filter(gene_transcript_query).values_list("gene_protein__id", flat=True).distinct())
 
-                print(f"Matching gene_protein IDs: {relevant_gene_ids}")
+            #     print(f"Matching gene_protein IDs: {relevant_gene_ids}")
 
-                if relevant_gene_ids:
-                    gene_query &= Q(id__in=relevant_gene_ids)
-                    protein_query &= Q(id__in=relevant_gene_ids)
-                    annotation_query &= Q(gene_protein__id__in=relevant_gene_ids)
-                else:
-                    print("Aucun résultat trouvé en combinant tous les filtres.")
+            #     if relevant_gene_ids:
+            #         gene_query &= Q(id__in=relevant_gene_ids)
+            #         protein_query &= Q(id__in=relevant_gene_ids)
+            #         annotation_query &= Q(gene_protein__id__in=relevant_gene_ids)
+            #     else:
+            #         print("Aucun résultat trouvé en combinant tous les filtres.")
 
             # Filtrage final des annotations
             annotations = Annotation.objects.filter(annotation_query).select_related("gene_protein").distinct()
             relevant_ids = list(annotations.values_list("gene_protein__id", flat=True))
 
             # Filtrage final des gènes et protéines
-            gene_results = list(Gene.objects.filter(gene_query | Q(id__in=relevant_ids)).distinct())
-            protein_results = list(Protein.objects.filter(protein_query | Q(id__in=relevant_ids)).distinct())
-
+            # print(gene_query & Q(id__in=relevant_ids))
+            print(gene_query)
+            # print(Gene.objects.filter(Q(id__in=relevant_ids)))
+            # print(Gene.objects.filter(gene_query))
+            gene_results = list(Gene.objects.filter(gene_query & Q(id__in=relevant_ids)).distinct())
+            protein_results = list(Protein.objects.filter(protein_query& Q(id__in=relevant_ids)).distinct())
             #  Collecte des IDs uniques
-            unique_ids = set(g.id for g in gene_results) | set(p.id for p in protein_results)
+            unique_ids = set(g.id for g in gene_results) & set(p.id for p in protein_results)
+            print(unique_ids)
+            print(gene_results)
+            print(protein_results)
+            print(protein_query)
+
 
             #  Résultats finaux
             results = [{"id": unique_id, "type": "Gene/Protein"} for unique_id in unique_ids]
-
+            # print(results)
             # Vérification finale : si aucun résultat, afficher un message
-        if not results:
+        if results:
+            return render(request, "annot/search_results.html", {"results": results})
+        else:
+            if request.GET:
                 error_message = "No results found. Try refining your search criteria."
-                return render(
+            else:
+                error_message=None
+    return render(
                     request,
                     "annot/genome_search.html",
                     {"form": form, "error_message": error_message},
                 )
 
-            #  Affichage des résultats
-        return render(request, "annot/search_results.html", {"results": results})
 
 
