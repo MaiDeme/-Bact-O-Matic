@@ -121,6 +121,11 @@ class Command(BaseCommand):
                                 status = AnnotationState.VALIDATED,
                                 comment = "Annotation from initial data"
                             )
+                        else:
+                            Annotation.objects.create(
+                                gene_protein= GeneProtein.objects.get(id=pep["id"]),
+                                status = AnnotationState.NOT_ANNOTATED,   
+                            )
                              
                 self.log_message("ENTRIES", "Proteins and Genes created successfully", step_start)
                 

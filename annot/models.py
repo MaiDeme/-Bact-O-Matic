@@ -8,6 +8,7 @@ from django.utils.timezone import now
 from jsonschema import ValidationError
 from .constants import AnnotationState
 
+import random
 
 ##################################
 # Classes for the User
@@ -75,12 +76,34 @@ class CustomUser(AbstractUser):
             group, _ = Group.objects.get_or_create(name=self.role.capitalize())
             # Add the user to the group
             self.groups.add(group)
+            if self.role == "annotator" or self.role == "validator":
+                self.assign_annotation()
         else:
             raise ValueError("User must have a role set before saving.")
     
     max_sequences = 50
-    #sequences_remaining = models.IntegerField(default=max_sequences)
 
+    def assign_annotation(self):
+        print("Sequences assignés")
+        annotations_assigned = Annotation.objects.filter(annotator=self).count()
+        remaining_annotations = self.max_sequences - annotations_assigned
+
+        if remaining_annotations > 0:
+            annotations = list(Annotation.objects.filter(Q(annotator=None) | Q(validator=None))[:500])
+            random.shuffle(annotations)  
+            annotation_to_assign = annotations[:remaining_annotations]
+
+            for annotation in annotation_to_assign:
+                annotation.annotator = self
+                annotation.status = AnnotationState.IN_WORK
+            Annotation.objects.bulk_update(annotation_to_assign, ["annotator", "status"])
+
+    def request_sequence(self):
+        if self.role in ["annotator", "validator"]:
+            assigned_count = Annotation.objects.filter(annotator=self).count()
+            if assigned_count < self.max_sequences:
+                self.assign_annotation()
+                
     def __str__(self):
         return self.email
 
@@ -109,10 +132,6 @@ class Genome(models.Model):
 # Class for the chromosome
 ###########################
 class Chromosome(models.Model):
-    class State(models.IntegerChoices):
-        BLANK = (0, "Not annotated")
-        IN_WORK = (1, "In work")
-        VALIDATED = (2, "Validated")
 
     class Strand(models.IntegerChoices):
         FORWARD = (1, "Forward")

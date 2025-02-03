@@ -3,6 +3,7 @@
 <h1>My annotations</h1>
 
 <h2>My current annotations</h2>
+<button id="request-sequence-btn">Request More Sequences</button>
 <ul>
     <li>
         <strong>In progress :</strong> {{ totals.in_progress }}
@@ -69,4 +70,26 @@
     </li>
 </ul>
 {% endif %}
+
+<script>
+    document.getElementById("request-sequence-btn").addEventListener("click", function() {
+        fetch("{% url 'annot:request_sequence' %}", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}",
+                "Content-Type": "application/json"
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message);  // Show message from backend
+            if (data.success) {
+                location.reload();  // Reload the page if new sequences were assigned
+            }
+        })
+        .catch(error => console.error("Error:", error));
+    });
+</script>
+
+
 {% endblock %}
