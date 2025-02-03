@@ -52,7 +52,7 @@
                         <p><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
                         <p><strong>📝 Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
                         <p><strong>📝 Description:</strong> {{ annotation.description }}</p>
-                        <p>{{ annotation.status}}</p>
+                        <p><strong> Annotation Status:</strong> {{ annotation.get_status_display}}</p>
     <a href="{% url 'annot:annotation_detail' object.id annotation.id %}">
         View Annotation
     </a>
