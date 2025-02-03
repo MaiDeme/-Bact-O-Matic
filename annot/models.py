@@ -92,25 +92,20 @@ class CustomUser(AbstractUser):
     max_sequences = 50
 
     def assign_annotation(self):
-        print("Sequences assignés")
-        annotations_assigned = Annotation.objects.filter(annotator=self).count()
-        remaining_annotations = self.max_sequences - annotations_assigned
-
-        if remaining_annotations > 0:
-            annotations = list(Annotation.objects.filter(Q(annotator=None) | Q(validator=None))[:500])
-            random.shuffle(annotations)  
-            annotation_to_assign = annotations[:remaining_annotations]
-
-            for annotation in annotation_to_assign:
-                annotation.annotator = self
-                annotation.status = AnnotationState.IN_WORK
-            Annotation.objects.bulk_update(annotation_to_assign, ["annotator", "status"])
-
-    def request_sequence(self):
         if self.role in ["annotator", "validator"]:
-            assigned_count = Annotation.objects.filter(annotator=self).count()
-            if assigned_count < self.max_sequences:
-                self.assign_annotation()
+            print("Sequences assignés")
+            annotations_assigned = Annotation.objects.filter(annotator=self,status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING]).count()
+            remaining_annotations = self.max_sequences - annotations_assigned
+
+            if remaining_annotations > 0:
+                annotations = list(Annotation.objects.filter(status = AnnotationState.NOT_ANNOTATED)[:500])
+                random.shuffle(annotations)  
+                annotation_to_assign = annotations[:remaining_annotations]
+
+                for annotation in annotation_to_assign:
+                    annotation.annotator = self
+                    annotation.status = AnnotationState.IN_WORK
+                Annotation.objects.bulk_update(annotation_to_assign, ["annotator", "status"])
                 
     def __str__(self):
         return self.email
