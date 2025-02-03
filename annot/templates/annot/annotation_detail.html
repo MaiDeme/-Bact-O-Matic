@@ -1,36 +1,38 @@
 {% extends 'base.html' %}
 {% block content %}
 
-<h1>Annotation for gene {{ gene_protein.id }}</h1>
+<div class="container mt-5">
+    <div class="card shadow-lg p-4">
+        <h1 class="text-center text-primary">🔬 Annotation for gene {{ gene_protein.id }}</h1>
 
 <h2>{{annotation.get_status_display}}</h2>
 
 <div class="container mt-4"></div>
-<div class="card p-4">
-{% if validated or is_annotator_validator %}
-    {% if not initial %}
-        <p><strong>Annotator :</strong> {{ object.annotator }}</p>
-        <p><strong>Created at:</strong> {{ object.created_at }}</p>
+    <div class="card p-4">
+        {% if validated or is_annotator_validator %}
+            {% if not initial %}
+                <p><strong>Annotator :</strong> {{ object.annotator }}</p>
+                <p><strong>Created at:</strong> {{ object.created_at }}</p>
 
-        {% if submited %}
-            <p><strong>Submited on :</strong> {{ object.submission_time }}</p>
-        {%endif%}
+                {% if submited %}
+                    <p><strong>Submited on :</strong> {{ object.submission_time }}</p>
+                {%endif%}
 
 
-        {%if validated or rejected%}
-            <p><strong>Validator :</strong> {{ object.validator }}</p>
-            <p><strong>Validated/rejected on :</strong> {{ object.validation_time }}</p>
+                {%if validated or rejected%}
+                    <p><strong>Validator :</strong> {{ object.validator }}</p>
+                    <p><strong>Validated/rejected on :</strong> {{ object.validation_time }}</p>
+                {% endif %}
+
+            {% endif %}
         {% endif %}
 
-    {% endif %}
-{% endif %}
+        {% if initial %}
+            <p>Annotation from the initial data</p>
+            <p><strong>Imported at</strong> {{ object.created_at }} </p>
+        {% endif %}
+    </div>
 
-{% if initial %}
-    <p>Annotation from the initial data</p>
-    <p><strong>Imported at</strong> {{ object.created_at }} </p>
-{% endif %}
-</div>
-</div>
 
 <div class="container mt-4">
     <div class="card p-4">
@@ -75,10 +77,13 @@
     système de validation (A FAIRE)
 {% endif %}
 
+<br>
 {%if is_annotator_validator %}
     <a href="{% url 'annot:gene_annotation_list' gene_protein.id%}">
         View all annotations for this gene
     </a>
 {% endif %}
+
+</div> 
 
 {% endblock %}
