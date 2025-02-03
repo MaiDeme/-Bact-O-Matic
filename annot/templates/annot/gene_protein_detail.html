@@ -50,7 +50,7 @@
                         <p><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
                         <p><strong>📝 Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
                         <p><strong>📝 Description:</strong> {{ annotation.description }}</p>
-
+                        <p>{{ annotation.status}}</p>
     <a href="{% url 'annot:annotation_detail' object.id annotation.id %}">
         View Annotation
     </a>
@@ -86,6 +86,7 @@
         <p>This gene/protein has no validated annotation.</p> 
 
 {% endif %}
+    </div>
 
 <br>
 {%if is_annotator_validator%}
