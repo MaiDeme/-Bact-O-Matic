@@ -510,6 +510,7 @@ def get_blast_results(rid):
     return response.text
 
 
+
 def genome_search_view(request):
     form = GenomeSearchForm(request.GET or None)
     results = None
@@ -654,7 +655,15 @@ def genome_search_view(request):
             if gene_id:
                 print(f"Recherche basée sur le gène : {gene_id}")
                 gene_transcript_query &= (Q(geneSymbol__icontains=gene_id) | Q(gene__icontains=gene_id))
+            # Ajout de la condition sur le gène (geneSymbol ou gene)
+            if gene_id:
+                print(f"Recherche basée sur le gène : {gene_id}")
+                gene_transcript_query &= (Q(geneSymbol__icontains=gene_id) | Q(gene__icontains=gene_id))
 
+            # Ajout de la condition sur le transcript
+            if transcript:
+                print(f"Recherche basée sur le transcrit : {transcript}")
+                gene_transcript_query &= Q(gene_protein__id__icontains=transcript)
             # Ajout de la condition sur le transcript
             if transcript:
                 print(f"Recherche basée sur le transcrit : {transcript}")
@@ -680,6 +689,12 @@ def genome_search_view(request):
                 annotation_query &= Q(gene_protein__id__in=relevant_gene_ids)
             else:
                 print("⚠️ Aucune correspondance trouvée en prenant en compte tous les critères.")
+            if relevant_gene_ids.exists():
+                gene_query &= Q(id__in=relevant_gene_ids)
+                protein_query &= Q(id__in=relevant_gene_ids)
+                annotation_query &= Q(gene_protein__id__in=relevant_gene_ids)
+            else:
+                print("⚠️ Aucune correspondance trouvée en prenant en compte tous les critères.")
 
             # Filtrage final des annotations
             annotations = Annotation.objects.filter(annotation_query).select_related("gene_protein").distinct()
@@ -698,7 +713,14 @@ def genome_search_view(request):
             return render(request, "annot/search_results.html", {"results": results})
         else:
             if request.GET:
+        if results:
+            return render(request, "annot/search_results.html", {"results": results})
+        else:
+            if request.GET:
                 error_message = "No results found. Try refining your search criteria."
+            else:
+                error_message=None
+    return render(
             else:
                 error_message=None
     return render(

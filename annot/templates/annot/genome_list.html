@@ -1,16 +1,30 @@
 {% extends 'base.html' %}
 {% block content %}
 
-<h1>Genomes</h1>
+<div class="container mt-5">
+    <h2 class="text-center mb-4">🧬 Available Genomes</h2>
 
-<ul>
-    {% for genome in page_obj %}
-        <li>
-            <a href="{% url 'annot:genome_detail' genome.id %}">
-                {{ genome }}
-            </a>
-            - {{ genome.get_status_display }}
-        </li>
-    {% endfor %}
+    <div class="row">
+        {% for genome in page_obj %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <a href="{% url 'annot:genome_detail' genome.id %}" class="text-primary text-decoration-none">
+                                {{ genome }}
+                            </a>
+                        </h5>
+                        <p class="card-text">
+                            <span class="badge {% if genome.status == 'available' %}bg-success{% elif genome.status == 'processing' %}bg-warning{% else %}bg-danger{% endif %}">
+                                {{ genome.get_status_display }}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
 
+</div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 {% endblock %}

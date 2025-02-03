@@ -1,28 +1,45 @@
 {% extends "base.html" %}
+
 {% block content %}
-<h1>User Profile</h1>
+<div class="container d-flex justify-content-center align-items-center vh-100">
+    <div class="card shadow-lg p-4" style="max-width: 500px; width: 100%;">
+        <h3 class="text-center mb-4">👤 User Profile</h3>
 
-<p><strong>Email:</strong> {{ user.email }}</p>
-<p><strong>First Name:</strong> {{ user.first_name }}</p>
-<p><strong>Last Name:</strong> {{ user.last_name }}</p>
-<p><strong>Phone Number:</strong> {{ user.phone_number }}</p>
-<p><strong>Role:</strong> {{ user.role }}</p>
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item"><strong>Email:</strong> {{ user.email }}</li>
+            <li class="list-group-item"><strong>First Name:</strong> {{ user.first_name }}</li>
+            <li class="list-group-item"><strong>Last Name:</strong> {{ user.last_name }}</li>
+            <li class="list-group-item"><strong>Phone Number:</strong> {{ user.phone_number }}</li>
+            <li class="list-group-item"><strong>Role:</strong> {{ user.role }}</li>
+        </ul>
 
-{% if is_annotator_or_validator %}
-    <a href="{% url 'annot:user_annotations' %}">View My Annotations</a><br>
-{% endif %}
+        {% if is_annotator_or_validator %}
+            <div class="text-center mt-3">
+                <a href="{% url 'annot:user_annotations' %}" class="btn btn-info w-100">
+                    <i class="fas fa-list"></i> View My Annotations
+                </a>
+            </div>
+        {% endif %}
 
-<br>
-<button onclick="window.location.href='/user/profile/update/'">Edit Profile</button>
-<br>
-<br>
-<button onclick="window.location.href='/user/profile/change-password/'">Change Password</button>
-<br>
-<br>
+        <div class="text-center mt-3">
+            <a href="{% url 'annot:user_profile_update' %}" class="btn btn-primary w-100">
+                <i class="fas fa-user-edit"></i> Edit Profile
+            </a>
+        </div>
 
-<form action="{% url 'logout' %}" method="post">
-    {% csrf_token %}
-    <button type="submit">Log Out</button>
-</form>
+        <div class="text-center mt-2">
+            <a href="{% url 'annot:change_password' %}" class="btn btn-warning w-100">
+                <i class="fas fa-lock"></i> Change Password
+            </a>
+        </div>
 
+        <form action="{% url 'logout' %}" method="post" class="mt-3">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger w-100">
+                <i class="fas fa-sign-out-alt"></i> Log Out
+            </button>
+        </form>
+    </div>
+</div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 {% endblock %}
