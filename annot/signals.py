@@ -4,6 +4,7 @@ from django.apps import apps
 
 from django.db import models
 from annot.models import Gene, Protein, Annotation
+from .constants import AnnotationState
 
 def disable_signals():
     post_save.disconnect(receiver=update_genome_on_annotation_save, sender=Annotation)
@@ -33,7 +34,7 @@ def update_genome_on_annotation_save(sender, instance, **kwargs):
                 if not annotations.exists():
                     genome.status = Genome.State.BLANK
                     break
-                elif not all(annotation.status == Annotation.State.VALIDATED for annotation in annotations):
+                elif not all(annotation.status == AnnotationState.VALIDATED for annotation in annotations):
                     genome.status = Genome.State.IN_WORK
                     break
                 else:

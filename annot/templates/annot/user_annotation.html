@@ -2,114 +2,96 @@
 {% load static %}
 
 {% block content %}
-<div class="container mt-5">
-    <h1 class="text-center mb-4"><i class="fas fa-file-alt"></i> My Annotations</h1>
+<h1>My annotations</h1>
 
-    <!-- Current Annotations -->
-    <div class="row">
-        <div class="col-md-6">
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-body">
-                    <h3 class="card-title text-primary"><i class="fas fa-spinner"></i> In Progress</h3>
-                    <p class="mb-2"><strong>Total:</strong> {{ totals.in_progress }}</p>
-                    <a href="{% url 'annot:user_annotation_list' 'in_progress' %}" class="btn btn-outline-primary btn-sm">See all</a>
-                    <ul class="list-group list-group-flush mt-2">
-                        {% for annotation in previews.in_progress %}
-                            <li class="list-group-item">{{ annotation }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
+<h2>My current annotations</h2>
+<button id="request-sequence-btn">Request More Sequences</button>
+<ul>
+    <li>
+        <strong>In progress :</strong> {{ totals.in_progress }}
+        <a href="{% url 'annot:user_annotation_list' 'in_progress' %}"> See all </a>
+        <ul>
+            {% for annotation in previews.in_progress %}
+                <li>{{ annotation }}</li>
+            {% endfor %}
+        </ul>
+    </li>
+    <li>
+        <strong> Pending :</strong> {{ totals.pending }}
+        <a href="{% url 'annot:user_annotation_list' 'pending' %}"> See all</a>
+        <ul>
+            {% for annotation in previews.pending %}
+                <li>{{ annotation }}</li>
+            {% endfor %}
+        </ul>
+    </li>
+</ul>
 
-        <div class="col-md-6">
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-body">
-                    <h3 class="card-title text-warning"><i class="fas fa-hourglass-half"></i> Pending</h3>
-                    <p class="mb-2"><strong>Total:</strong> {{ totals.pending }}</p>
-                    <a href="{% url 'annot:user_annotation_list' 'pending' %}" class="btn btn-outline-warning btn-sm">See all</a>
-                    <ul class="list-group list-group-flush mt-2">
-                        {% for annotation in previews.pending %}
-                            <li class="list-group-item">{{ annotation }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
+<h2>My completed Annotations</h2>
+<ul>
+    <li>
+        <strong>Validated :</strong> {{ totals.validated }}
+        <a href="{% url 'annot:user_annotation_list' 'validated' %}"> See all </a>
+        <ul>
+            {% for annotation in previews.validated %}
+                <li>{{ annotation }}</li>
+            {% endfor %}
+        </ul>
+    </li>
+    <li>
+        <strong>Rejected :</strong> {{ totals.rejected }}
+        <a href="{% url 'annot:user_annotation_list' 'rejected' %}">See all</a>
+        <ul>
+            {% for annotation in previews.rejected %}
+                <li>{{ annotation }}</li>
+            {% endfor %}
+        </ul>
+    </li>
+</ul>
 
-    <!-- Completed Annotations -->
-    <h2 class="mt-5 text-success"><i class="fas fa-check-circle"></i> Completed Annotations</h2>
-    <div class="row">
-        <div class="col-md-6">
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-body">
-                    <h3 class="card-title text-success"><i class="fas fa-check"></i> Validated</h3>
-                    <p class="mb-2"><strong>Total:</strong> {{ totals.validated }}</p>
-                    <a href="{% url 'annot:user_annotation_list' 'validated' %}" class="btn btn-outline-success btn-sm">See all</a>
-                    <ul class="list-group list-group-flush mt-2">
-                        {% for annotation in previews.validated %}
-                            <li class="list-group-item">{{ annotation }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
+{% if request.user.role == "validator" %}
+<h2>Annotations I have reviewed</h2>
+<ul>
+    <li>
+        <strong>Validated :</strong> {{ totals.validated_by_me }}
+        <a href="{% url 'annot:user_annotation_list' 'validated_by_me' %}">See all</a>
+        <ul>
+            {% for annotation in previews.validated_by_me %}
+                <li>{{ annotation }}</li>
+            {% endfor %}
+        </ul>
+    </li>
+    <li>
+        <strong>Rejected :</strong> {{ totals.rejected_by_me }}
+        <a href="{% url 'annot:user_annotation_list' 'rejected_by_me' %}">See all</a>
+        <ul>
+            {% for annotation in previews.rejected_by_me %}
+                <li>{{ annotation }}</li>
+            {% endfor %}
+        </ul>
+    </li>
+</ul>
+{% endif %}
 
-        <div class="col-md-6">
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-body">
-                    <h3 class="card-title text-danger"><i class="fas fa-times-circle"></i> Rejected</h3>
-                    <p class="mb-2"><strong>Total:</strong> {{ totals.rejected }}</p>
-                    <a href="{% url 'annot:user_annotation_list' 'rejected' %}" class="btn btn-outline-danger btn-sm">See all</a>
-                    <ul class="list-group list-group-flush mt-2">
-                        {% for annotation in previews.rejected %}
-                            <li class="list-group-item">{{ annotation }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
+<script>
+    document.getElementById("request-sequence-btn").addEventListener("click", function() {
+        fetch("{% url 'annot:request_sequence' %}", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}",
+                "Content-Type": "application/json"
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message);  // Show message from backend
+            if (data.success) {
+                location.reload();  // Reload the page if new sequences were assigned
+            }
+        })
+        .catch(error => console.error("Error:", error));
+    });
+</script>
 
-    <!-- Validator Section -->
-    {% if request.user.role == "validator" %}
-    <h2 class="mt-5 text-info"><i class="fas fa-user-check"></i> Annotations I Have Reviewed</h2>
-    <div class="row">
-        <div class="col-md-6">
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-body">
-                    <h3 class="card-title text-success"><i class="fas fa-thumbs-up"></i> Validated by Me</h3>
-                    <p class="mb-2"><strong>Total:</strong> {{ totals.validated_by_me }}</p>
-                    <a href="{% url 'annot:user_annotation_list' 'validated_by_me' %}" class="btn btn-outline-info btn-sm">See all</a>
-                    <ul class="list-group list-group-flush mt-2">
-                        {% for annotation in previews.validated_by_me %}
-                            <li class="list-group-item">{{ annotation }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-body">
-                    <h3 class="card-title text-danger"><i class="fas fa-thumbs-down"></i> Rejected by Me</h3>
-                    <p class="mb-2"><strong>Total:</strong> {{ totals.rejected_by_me }}</p>
-                    <a href="{% url 'annot:user_annotation_list' 'rejected_by_me' %}" class="btn btn-outline-danger btn-sm">See all</a>
-                    <ul class="list-group list-group-flush mt-2">
-                        {% for annotation in previews.rejected_by_me %}
-                            <li class="list-group-item">{{ annotation }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-</div>
-
-<!-- Font Awesome for icons -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
 {% endblock %}

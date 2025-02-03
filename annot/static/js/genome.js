@@ -206,7 +206,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             })
             .on("click", (event,d) => {
-                const url = `/gene_protein/${d.id}`;
+                const url = `/gene/${d.id}`;
                 window.open(url);
             });
         
