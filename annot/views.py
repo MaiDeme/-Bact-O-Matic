@@ -667,7 +667,7 @@ def genome_search_view(request):
             
             if description:
                 print(f"Recherche basée sur la description : {description}")
-                gene_transcript_query &= Q(annotation__description__icontains=description)
+                gene_transcript_query &= Q(description__icontains=description)
 
             # Exécuter la requête et récupérer les identifiants
             relevant_gene_ids = Annotation.objects.filter(

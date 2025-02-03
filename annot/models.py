@@ -122,13 +122,14 @@ class Genome(models.Model):
 
     id = models.CharField(max_length=255, primary_key=True)
     species = models.CharField(max_length=255)
-    strain = models.CharField(max_length=255)
+    serotype = models.CharField(max_length=255, blank=True)
+    strain = models.CharField(max_length=255,blank=True)
     substrain = models.CharField(max_length=255, blank=True)
 
     status = models.IntegerField(choices=State.choices, default=State.BLANK)
 
     def __str__(self):
-        return self.species + " " + self.strain
+        return self.species + " "+self.serotype+" " + self.strain + " " + self.substrain
 
 
 ###########################
