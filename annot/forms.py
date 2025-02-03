@@ -54,6 +54,14 @@ class BlastForm(forms.Form):
         help_text="Paste yout DNA sequence here (max 5000 characters)."
     )
 
+class BlastUniprotForm(forms.Form):
+    gene_name = forms.CharField(
+        widget=forms.Textarea(attrs={'placeholder':'Enter your gene name here.'}),
+        max_length=5000,
+    )
+
+    
+
 class GenomeSearchForm(forms.Form):
     output_type = forms.ChoiceField(
         label='Search in',
@@ -63,8 +71,8 @@ class GenomeSearchForm(forms.Form):
     sequence = forms.CharField(
         label='Sequence:',
         required=False,  
-        widget=forms.Textarea(attrs={'placeholder': 'Enter DNA or protein sequence (optional)'}),
-        help_text='DNA (ATGCN) or protein sequences (ACDEFGHIKLMNPQRSTVWY) allowed. Use % for motif searches.',
+        widget=forms.Textarea(attrs={'placeholder': 'DNA (ATGCN) or protein sequences (ACDEFGHIKLMNPQRSTVWY). For motif searches, use "%" (e.g., ATGC, %ATGC%, or ATGC%)'}),
+        
     )
     species = forms.CharField(
         label='Species',
@@ -88,27 +96,36 @@ class GenomeSearchForm(forms.Form):
         label='Gene',
         required=False,
         max_length=255,
-        widget=forms.TextInput(attrs={'placeholder': 'Enter gene ID '}),
+        widget=forms.TextInput(attrs={'placeholder': 'Enter gene symbol '}),
     )
-    function = forms.CharField(
-        label='Function',
+    description = forms.CharField(
+        label='Description',
         required=False,
-        widget=forms.Textarea(attrs={'placeholder': 'Enter gene/protein function (optional)'}),
-        help_text='Provide a description or function to filter results',
+        widget=forms.Textarea(attrs={'placeholder': 'Enter gene/protein function'}),
+    
     )
 
     def clean_sequence(self):
         """
         Validates the sequence field to ensure it adheres to the expected format for DNA or protein sequences.
         """
-        sequence = self.cleaned_data.get('sequence')
+        sequence = self.cleaned_data.get('sequence','')
         output_type = self.cleaned_data.get('output_type')
 
         if sequence:
+            print("i recognize it as a sequence")
+            #Decode URL-encoded characters (e.g., %0D%0A for line breaks)
+            
+            sequence = ''.join(sequence.split())
+            #sequence=sequence.strip('%')
+            print(sequence)
+            from urllib.parse import unquote
+            sequence = unquote(sequence)
+            print(sequence)
             # Validation for genome search
-            if output_type == 'genome' and re.fullmatch(r'^[ATGCN]*$', sequence) is None:
+            if output_type == 'genome' and re.fullmatch(r'^%?[ACDEFGHIKLMNPQRSTVWY]*%?$', sequence) is None:
                 raise ValidationError(
-                    "Protein sequences cannot be searched in a genome.",
+                    "Error: Please make sure you enter a valid sequence.",
                     code='invalid',
                 )
 
@@ -124,21 +141,22 @@ class GenomeSearchForm(forms.Form):
                     code='invalid',
                 )
 
-            # Validation for motif searches
-            if '%' in sequence:
-                if not re.fullmatch(r'%[ATGCN]+%|%[ARNDCQEGHILKMFPSTWYV]+%', sequence):
-                    raise ValidationError(
-                        "Invalid motif format. Use %DNA% or %Protein% format.",
-                        code='invalid',
-                    )
-            else:
-                # Ensure sequence matches DNA or protein format
-                if not re.fullmatch(r'^[ATGCN]*$', sequence) and not re.fullmatch(r'^[ACDEFGHIKLMNPQRSTVWY]*$', sequence):
-                    raise ValidationError(
-                        "Sequence must be a valid DNA (ATGCN) or protein sequence (ACDEFGHIKLMNPQRSTVWY).",
-                        code='invalid',
-                    )
 
+
+            ## Validation for motif searches
+            #if '%' in sequence:
+            #    if not re.fullmatch(r'%?[ARNDCQEGHILKMFPSTWYV]*%?$', sequence):
+            #        raise ValidationError(
+            #            "Invalid motif format. Use %DNA% or %Protein% format.",
+            #            code='invalid',
+            #        )
+            #else:
+            # Ensure sequence matches DNA or protein format
+            if not re.fullmatch(r'^%?[ATGCN]*%?$', sequence) and not re.fullmatch(r'^%?[ACDEFGHIKLMNPQRSTVWY]*%?$', sequence):
+                raise ValidationError(
+                    "Sequence must be a valid DNA (ATGCN) or protein sequence (ACDEFGHIKLMNPQRSTVWY).",
+                    code='invalid',
+                )
         return sequence
 
     def clean(self):
@@ -151,12 +169,12 @@ class GenomeSearchForm(forms.Form):
         chromosome = cleaned_data.get('chromosome')
         gene = cleaned_data.get('gene')
         transcript = cleaned_data.get('transcript')
-        function = cleaned_data.get('function')
+        description = cleaned_data.get('description')
 
         # Require at least one search criterion
-        if not any([sequence, species, chromosome, gene, transcript, function]):
+        if not any([sequence, species, chromosome, gene, transcript, description]):
             raise ValidationError(
-                "You must provide at least one search criterion (sequence, species, chromosome, gene, transcript, or function).",
+                "You must provide at least one search criterion (sequence, species, chromosome, gene, transcript, or description).",
                 code='invalid',
             )
 

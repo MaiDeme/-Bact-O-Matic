@@ -2,6 +2,7 @@ from django.core.management.base import BaseCommand
 from django.conf import settings
 from django.db import transaction
 from annot.models import Genome, Gene, Protein, Annotation, GeneProtein, Chromosome
+from annot.constants import AnnotationState
 from annot.utils import parse, parse_allgenome
 from annot.signals import disable_signals, enable_signals
 import os
@@ -65,7 +66,6 @@ class Command(BaseCommand):
                         status = Genome.State.IN_WORK
                     )
                     if gfile != "new_coli.fa":
-                        print('im HEREEEEE')
                         genome.status = Genome.State.VALIDATED
                         genome.save()
                     self.log_message("GENOME", "Genome created successfully", step_start)
@@ -99,6 +99,7 @@ class Command(BaseCommand):
                             start=cds["start"],
                             end=cds["end"],
                             chrom = chromosome,
+                            strand = cds["strand"]
                         )
                         Protein.objects.create(
                             id=pep["id"],
@@ -106,9 +107,10 @@ class Command(BaseCommand):
                             start=pep["start"],
                             end=pep["end"],
                             chrom = chromosome,
+                            strand = pep["strand"]
                         )
                    
-                        if len(pep.keys()) > 6 :
+                        if len(pep.keys()) > 7 :
                             Annotation.objects.create(
                                 gene_protein= GeneProtein.objects.get(id=pep["id"]),
                                 gene = pep.get("gene",""),
@@ -116,7 +118,8 @@ class Command(BaseCommand):
                                 geneSymbol = pep.get("gene_symbol",""),
                                 transcriptBiotype = pep.get("transcript_biotype",""),
                                 description = pep.get("description",""),
-                                status = Annotation.State.VALIDATED,
+                                status = AnnotationState.VALIDATED,
+                                comment = "Annotation from initial data"
                             )
                              
                 self.log_message("ENTRIES", "Proteins and Genes created successfully", step_start)
