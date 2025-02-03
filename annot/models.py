@@ -428,10 +428,13 @@ class Annotation(models.Model):
         Returns a dictionary of a user's annotations, sorted by categories.
         """
         annotations = {
+            "not_annotated": Annotation.objects.annotated_by_user(user, [0]),  # NOT_ANNOTATED
             "in_progress": Annotation.objects.annotated_by_user(user, [1]),  # IN_WORK
             "pending": Annotation.objects.annotated_by_user(user, [2]),  # PENDING
             "validated": Annotation.objects.annotated_by_user(user, [3]),  # VALIDATED
             "rejected": Annotation.objects.annotated_by_user(user, [4]),  # REJECTED
+            "abandoned": Annotation.objects.annotated_by_user(user, [5]),  # ABANDONED
+            
         }
 
         if user.role == "validator":

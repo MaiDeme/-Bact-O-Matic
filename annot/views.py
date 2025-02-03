@@ -385,7 +385,7 @@ def request_annotation(request):
 
     if user.role in ["annotator", "validator"]:
         annotations_assigned = Annotation.objects.filter(annotator=user,
-                                                        status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING]).count()
+                                                        status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING,AnnotationState.NOT_ANNOTATED]).count()
         if annotations_assigned >= user.max_sequences:
             return JsonResponse({"success": False, "message": "You already have the maximum allowed sequences."})
         else:
