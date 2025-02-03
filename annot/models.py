@@ -69,17 +69,18 @@ class CustomUser(AbstractUser):
     def save(self, *args, **kwargs):
         # Ensure the role is set
         if self.role:
-            # Call the original save method
-            super().save(*args, **kwargs)
+            super().save(*args, **kwargs)  # Save first to ensure ID exists
 
-            # Get or create the corresponding group
+            # Remove user from all existing groups before assigning a new one
+            self.groups.clear()
+
+            # Assign the correct group based on the role
             group, _ = Group.objects.get_or_create(name=self.role.capitalize())
-            # Add the user to the group
             self.groups.add(group)
-            # 🔹 Force permissions to update
+
+            # Reset and assign correct permissions
             self.user_permissions.clear()
-            for perm in group.permissions.all():
-                self.user_permissions.add(perm)
+            self.user_permissions.set(group.permissions.all())
 
             self.refresh_from_db()  # Reload user to apply changes
 
@@ -88,6 +89,9 @@ class CustomUser(AbstractUser):
                 self.assign_annotation()
         else:
             raise ValueError("User must have a role set before saving.")
+
+        super().save(*args, **kwargs)  # Save again to persist changes
+
     
     max_sequences = 50
 

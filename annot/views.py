@@ -8,6 +8,7 @@ from django.contrib.auth import login, update_session_auth_hash, get_user, authe
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.models import Group
 from django.http import HttpResponseForbidden
 from django.http import JsonResponse
 from django.utils.timezone import now
@@ -109,20 +110,44 @@ def user_profile_view(request):
     return render(request, "user/profile.html", context)
 
 
-# View to update user profile
-class UserProfileUpdateView(LoginRequiredMixin, UpdateView):
-    model = CustomUser
-    form_class = CustomUserUpdateForm
-    template_name = "user/profile_update.html"
 
-    def get_object(self):
-        # Ensure the logged-in user can only edit their own profile
-        return self.request.user
+def update_user_profile(request):
+    """
+    View to update the user's profile, including their role and associated group.
+    """
+    if request.method == "POST":
+        form = CustomUserUpdateForm(request.POST, instance=request.user)
+        if form.is_valid():
+            user = form.save(commit=False)
+            old_role = user.role
+            new_role = form.cleaned_data['role']
 
-    def get_success_url(self):
-        # Redirect to the profile page after a successful update
-        return "/user/profile/"
+            if old_role != new_role:
+                # Remove the user from all groups
+                user.groups.clear()
 
+                # Add the user to the new group
+                new_group, _ = Group.objects.get_or_create(name=new_role.capitalize())
+                user.groups.add(new_group)
+
+                # Force permissions refresh
+                user.user_permissions.clear()
+                for perm in new_group.permissions.all():
+                    user.user_permissions.add(perm)
+
+            user.save()  # Save changes
+
+            # Reload user permissions and groups after role change
+            request.user.refresh_from_db()  
+
+            messages.success(request, "Your profile has been updated successfully!")
+            return redirect("annot:user_profile")
+        else:
+            messages.error(request, "There was an error updating your profile.")
+    else:
+        form = CustomUserUpdateForm(instance=request.user)
+
+    return render(request, "user/profile_update.html", {"form": form})
 
 # View to change password
 @login_required

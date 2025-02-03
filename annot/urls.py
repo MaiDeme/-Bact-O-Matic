@@ -9,7 +9,7 @@ urlpatterns = [
     path("accounts/login/", views.login_view, name="login"),
     path("accounts/signup/", views.signup_view, name="signup"),
     path("user/profile/", views.user_profile_view, name="user_profile"),
-    path("user/profile/update/", views.UserProfileUpdateView.as_view(), name="user_profile_update"),
+    path("user/profile/update/", views.update_user_profile, name="user_profile_update"),
     path("user/profile/change-password/", views.change_password_view, name="change_password"),
 
     path("my-annotations/", views.user_annotations_view, name="user_annotations"),
