@@ -8,11 +8,24 @@
 <button id="request-sequence-btn">Request More Sequences</button>
 <ul>
     <li>
+        <strong>Assigned to me, not started yet :</strong> {{ totals.assigned }}
+        <a href="{% url 'annot:user_annotation_list' 'assigned' %}"> See all </a>
+        <ul>
+            {% for annotation in previews.assigned %}
+                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
+                    {{ annotation.gene_protein }}
+                    </li>
+            {% endfor %}
+        </ul>
+    </li>
+    <li>
         <strong>In progress :</strong> {{ totals.in_progress }}
         <a href="{% url 'annot:user_annotation_list' 'in_progress' %}"> See all </a>
         <ul>
             {% for annotation in previews.in_progress %}
-                <li>{{ annotation }}</li>
+                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
+                    {{ annotation.gene_protein }}  - {{ annotation.created_at|date:"d M Y" }}
+                </li>
             {% endfor %}
         </ul>
     </li>
@@ -21,7 +34,9 @@
         <a href="{% url 'annot:user_annotation_list' 'pending' %}"> See all</a>
         <ul>
             {% for annotation in previews.pending %}
-                <li>{{ annotation }}</li>
+                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
+                    {{ annotation.gene_protein }}  - {{ annotation.created_at|date:"d M Y" }}
+                    </li>
             {% endfor %}
         </ul>
     </li>
@@ -34,7 +49,9 @@
         <a href="{% url 'annot:user_annotation_list' 'validated' %}"> See all </a>
         <ul>
             {% for annotation in previews.validated %}
-                <li>{{ annotation }}</li>
+                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
+                    {{ annotation.gene_protein }}  - {{ annotation.created_at|date:"d M Y" }}
+                    </li>
             {% endfor %}
         </ul>
     </li>
@@ -43,7 +60,9 @@
         <a href="{% url 'annot:user_annotation_list' 'rejected' %}">See all</a>
         <ul>
             {% for annotation in previews.rejected %}
-                <li>{{ annotation }}</li>
+                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
+                    {{ annotation.gene_protein }}  - {{ annotation.created_at|date:"d M Y" }}
+                    </li>
             {% endfor %}
         </ul>
     </li>
@@ -57,7 +76,9 @@
         <a href="{% url 'annot:user_annotation_list' 'validated_by_me' %}">See all</a>
         <ul>
             {% for annotation in previews.validated_by_me %}
-                <li>{{ annotation }}</li>
+                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
+                    {{ annotation.gene_protein }}  - {{ annotation.created_at|date:"d M Y" }}
+                    </li>
             {% endfor %}
         </ul>
     </li>
@@ -66,7 +87,9 @@
         <a href="{% url 'annot:user_annotation_list' 'rejected_by_me' %}">See all</a>
         <ul>
             {% for annotation in previews.rejected_by_me %}
-                <li>{{ annotation }}</li>
+                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
+                    {{ annotation.gene_protein }}  - {{ annotation.created_at|date:"d M Y" }}
+                    </li>
             {% endfor %}
         </ul>
     </li>

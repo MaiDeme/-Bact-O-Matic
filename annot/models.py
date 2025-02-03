@@ -109,6 +109,7 @@ class CustomUser(AbstractUser):
                 for annotation in annotation_to_assign:
                     annotation.annotator = self
                     annotation.status = AnnotationState.NOT_ANNOTATED
+                    annotation.save()
                 Annotation.objects.bulk_update(annotation_to_assign, ["annotator", "status"])
                 
     def __str__(self):
@@ -267,7 +268,7 @@ class GeneProtein(models.Model):
         return {
             "validated": Gene.objects.filter_by_genome_and_annotation(genome, [3]).count(),
             "in_progress": Gene.objects.filter_by_genome_and_annotation(genome, [1, 2]).count(),
-            "no_annotation": Gene.objects.filter_by_genome_and_annotation(genome, [0, 4, 5]).count() + Gene.objects.filter_by_genome_without_annotation(genome).count(),
+            "no_annotation": Gene.objects.filter_by_genome_and_annotation(genome, [0, 4, 5, 6]).count() + Gene.objects.filter_by_genome_without_annotation(genome).count(),
         }
 
     # String representation of the object
@@ -325,16 +326,16 @@ class AnnotationQuerySet(models.QuerySet):
         if gene is None:
             return self
 
-        # Si gene est un seul objet GeneProtein, extraire son id
+        # If gene is a single GeneProtein object, extract its id
         if isinstance(gene, GeneProtein):
-            gene = gene.id  # Transforme l'objet en son ID
+            gene = gene.id
 
-        # Si gene est une liste/tuple/set, extraire les IDs des objets GeneProtein
+        # If gene is a list/tuple/set, extract IDs from GeneProtein objects
         if isinstance(gene, (list, tuple, set)):
             gene_ids = [g.id if isinstance(g, GeneProtein) else g for g in gene]
             return self.filter(gene_protein__id__in=gene_ids)
 
-        # Si gene est un seul ID (str), appliquer le filtre directement
+        # If gene is a single ID (str), apply the filter directly
         return self.filter(gene_protein__id=gene)
     def filter_by_genome(self, genome):
         return self.filter(gene_protein__chrom__genome=genome) if genome is not None else self
@@ -419,7 +420,7 @@ class Annotation(models.Model):
     def __str__(self):
         if self.gene_protein:
             return f"Annotation for {self.gene_protein.id} - Status: {self.status}"
-        return f"Annotation - Status: {self.status}"
+        return f"Annotation - Status: {self.get_status_display}"
     
 
     @staticmethod
@@ -428,7 +429,7 @@ class Annotation(models.Model):
         Returns a dictionary of a user's annotations, sorted by categories.
         """
         annotations = {
-            "not_annotated": Annotation.objects.annotated_by_user(user, [0]),  # NOT_ANNOTATED
+            "assigned": Annotation.objects.annotated_by_user(user, [0]),  # NOT_ANNOTATED = assigned to user, but not started
             "in_progress": Annotation.objects.annotated_by_user(user, [1]),  # IN_WORK
             "pending": Annotation.objects.annotated_by_user(user, [2]),  # PENDING
             "validated": Annotation.objects.annotated_by_user(user, [3]),  # VALIDATED

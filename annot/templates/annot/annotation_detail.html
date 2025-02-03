@@ -36,7 +36,9 @@
 
 <div class="container mt-4">
     <div class="card p-4">
-        <h3 class="text-secondary">🔬 Details for gene {{ gene_protein.id }}</h3>
+        
+        <h3 class="text-secondary"> 
+        🔬 Details for gene <a href="{% url 'annot:gene_protein_detail' gene_protein.id %}"> {{ gene_protein.id }}</a></h3>
 
         <div class="card-body">
             <h4 class="text-success">{{ object.TYPE }}</h4>
@@ -56,7 +58,11 @@
         </div>
     </div>    
 
-{% if validated or can_see_annot %}
+
+{%if users_annot_but_empty%}
+    <p><br>This annotation has been assigned to you. You can start working on it now ! </p>
+    bouton edit
+{% elif validated or can_see_annot %}
 <div class="mt-5">
     <h2 class="text-primary">📝 Annotation</h2>
 
@@ -79,7 +85,7 @@
 
 <br>
 {%if is_annotator_validator %}
-    <a href="{% url 'annot:gene_annotation_list' gene_protein.id%}">
+    <br> <a href="{% url 'annot:gene_annotation_list' gene_protein.id%}">
         View all annotations for this gene
     </a>
 {% endif %}

@@ -186,7 +186,7 @@ def gene_list_view(request, genome_id, filter_type):
         genes = GeneProtein.objects.filter_by_genome_and_annotation(genome, status=[1, 2])
     elif filter_type == "no_annotation":
         genes_with_no_annotation = GeneProtein.objects.filter_by_genome_without_annotation(genome)
-        genes_rejected_or_not_annotated = GeneProtein.objects.filter_by_genome_and_annotation(genome, status=[0, 4, 5])
+        genes_rejected_or_not_annotated = GeneProtein.objects.filter_by_genome_and_annotation(genome, status=[0, 4, 5, 6])
         genes = genes_with_no_annotation | genes_rejected_or_not_annotated
     else:
         genes = GeneProtein.objects.filter(chrom__genome=genome)
@@ -215,8 +215,10 @@ class GeneProteinDetailView(LoginRequiredMixin, DetailView):
 
         context["annotation"] = geneprotein.current_annotation
 
-        # if there isn't any annotation, or it is REJECTED or ABANDONED, and no one is working on it
-        context["no_annotation"] = (geneprotein.current_status == None) | (geneprotein.current_status == AnnotationState.ABANDONED) | (geneprotein.current_status == AnnotationState.REJECTED)
+        # if there isn't any annotation (status EMPTY), or it is REJECTED or ABANDONED, and no one is working on it
+        context["no_annotation"] = (geneprotein.current_status == AnnotationState.EMPTY) | (geneprotein.current_status == AnnotationState.ABANDONED) | (geneprotein.current_status == AnnotationState.REJECTED)
+        # if the current annotation is empty
+        context["empty_annot"] = (geneprotein.current_status == AnnotationState.EMPTY) 
         #if a geneprotein has the status NOT_ANNOTATED, but has been assigned to someone
         context["assigned_annot"] = geneprotein.current_status == AnnotationState.NOT_ANNOTATED
         #if the annotation in in_work/pending : the user who wrote it can see it
@@ -235,8 +237,7 @@ class GeneProteinDetailView(LoginRequiredMixin, DetailView):
         #if user is a reader, he can only see validated annotation
         context["is_annot"] = user.groups.filter(name="Annotator").exists()
 
-        #if the annotation in in_work/pending and the user wrote it, he can see it
-        
+        #if the annotation is in_work/pending and the user wrote it, he can see it
         context["users_annot"] = geneprotein.current_annotation.annotator == user if geneprotein.current_status is not None else None
         
 
@@ -268,8 +269,11 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
 
         
         # if the annotation comes from the initial loading
-        context["initial"] = annotation.annotator == None
+        context["initial"] = (annotation.annotator == None) & (annotation.status == AnnotationState.VALIDATED)
 
+        #if the annotation is empty
+        empty = annotation.status == AnnotationState.EMPTY
+        context["empty"] = empty
         # if the annotation is VALIDATED
         validated = annotation.status == AnnotationState.VALIDATED
         context["validated"] = validated
@@ -277,7 +281,8 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
         rejected = annotation.status == AnnotationState.REJECTED
         context["rejected"] = rejected
         # if the annotation is NOT_ANNOTATED (assigned but not started)
-        context["assigned"] = annotation.status == AnnotationState.NOT_ANNOTATED
+        assigned = annotation.status == AnnotationState.NOT_ANNOTATED
+        context["assigned"] = assigned
         # if the annotation is IN_WORK
         context["in_work"] = annotation.status == AnnotationState.IN_WORK
         # if the annotation is PENDING (submited, waiting for validation)
@@ -304,6 +309,7 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
         can_validate = pending & is_validator
         context["can_validate"] = can_validate 
         # if is an annotator or validator, he can have information on the rejected/abondoned annotation
+        context["users_annot_but_empty"] = users_annot & assigned
         context["can_see_annot"] = users_annot | can_validate | (is_annotator_validator & done)
 
         return context
@@ -343,12 +349,12 @@ def create_or_edit_annotation(request, gene_protein_id):
         {"form": form, "gene_protein": gene_protein, "annotation": annotation},
     )
 
-# View to display annotations linked to a gene
+# View to display annotations linked to a gene (except empty)
 # only visible to user with add_annotation permission = Annotator or Validator
 @login_required
 @permission_required('annot.add_annotation', raise_exception=True)
 def gene_annotation_list_view(request, gene_protein_id):
-    annotations = Annotation.objects.filter_by_gene(gene_protein_id)
+    annotations = Annotation.objects.filter_by_gene(gene_protein_id, [0,1,2,3,4,5])
 
     # Paginate the filtered annotations
     paginator = Paginator(annotations, 30)
@@ -378,29 +384,15 @@ def user_annotations_view(request):
         "totals": totals,
     })
 
-# API view to request a new sequence for annotation
-@login_required
-def request_annotation(request):
-    user = request.user
-
-    if user.role in ["annotator", "validator"]:
-        annotations_assigned = Annotation.objects.filter(annotator=user,
-                                                        status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING,AnnotationState.NOT_ANNOTATED]).count()
-        if annotations_assigned >= user.max_sequences:
-            return JsonResponse({"success": False, "message": "You already have the maximum allowed sequences."})
-        else:
-            user.assign_annotation()
-            return JsonResponse({"success": True, "message": "New sequences assigned!"})
-
-    return JsonResponse({"success": False, "message": "You are not authorized to request sequences."})
-
  
 # View to display annotations written/validated by a user filtered by annotation status
 def user_annotation_list_view(request, filter_type):
     user = request.user
 
     # Filtrer les annotations selon le type demandé
-    if filter_type == "in_progress":
+    if filter_type == "assigned":
+        annotations = Annotation.objects.annotated_by_user(user, [0])
+    elif filter_type == "in_progress":
         annotations = Annotation.objects.annotated_by_user(user, [1])
     elif filter_type == "pending":
         annotations = Annotation.objects.annotated_by_user(user, [2])
@@ -423,7 +415,21 @@ def user_annotation_list_view(request, filter_type):
 
     return render(request, "annot/annotation_list.html", {"page_obj": page_obj})
 
+# API view to request a new sequence for annotation
+@login_required
+def request_annotation(request):
+    user = request.user
 
+    if user.role in ["annotator", "validator"]:
+        annotations_assigned = Annotation.objects.filter(annotator=user,
+                                                        status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING,AnnotationState.NOT_ANNOTATED]).count()
+        if annotations_assigned >= user.max_sequences:
+            return JsonResponse({"success": False, "message": "You already have the maximum allowed sequences."})
+        else:
+            user.assign_annotation()
+            return JsonResponse({"success": True, "message": "New sequences assigned!"})
+
+    return JsonResponse({"success": False, "message": "You are not authorized to request sequences."})
 
 class GenomeDetailView(LoginRequiredMixin, DetailView):
     model = Genome
