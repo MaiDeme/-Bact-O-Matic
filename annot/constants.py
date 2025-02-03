@@ -5,12 +5,14 @@ class AnnotationState:
     VALIDATED = 3
     REJECTED = 4
     ABANDONED = 5
+    EMPTY = 6
 
     choices = [
-        (NOT_ANNOTATED, "Not annotated"),
-        (VALIDATED, "Validated"),
-        (IN_WORK, "In Work"),
-        (PENDING, "Pending"),
-        (REJECTED, "Rejected"),
-        (ABANDONED, "Abandoned"),
+        (NOT_ANNOTATED, "Not annotated"), # Assign to someone but untouch yet
+        (VALIDATED, "Validated"), # Done
+        (IN_WORK, "In Work"), # Someone is working on it and has at least a comment
+        (PENDING, "Pending"), # Waiting to be validated
+        (REJECTED, "Rejected"), 
+        (ABANDONED, "Abandoned"), # Annotator has abandoned the annotation
+        (EMPTY, "Empty"), #Just a placeholder
     ]

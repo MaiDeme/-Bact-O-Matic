@@ -146,7 +146,7 @@ class Command(BaseCommand):
                         else:
                             Annotation.objects.create(
                                 gene_protein= GeneProtein.objects.get(id=pep["id"]),
-                                status = AnnotationState.NOT_ANNOTATED,   
+                                status = AnnotationState.EMPTY,   
                             )
                              
                 self.log_message("ENTRIES", "Proteins and Genes created successfully", step_start)

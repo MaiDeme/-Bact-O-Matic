@@ -94,17 +94,17 @@ class CustomUser(AbstractUser):
     def assign_annotation(self):
         if self.role in ["annotator", "validator"]:
             print("Sequences assignés")
-            annotations_assigned = Annotation.objects.filter(annotator=self,status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING]).count()
+            annotations_assigned = Annotation.objects.filter(annotator=self,status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING,AnnotationState.NOT_ANNOTATED]).count()
             remaining_annotations = self.max_sequences - annotations_assigned
 
             if remaining_annotations > 0:
-                annotations = list(Annotation.objects.filter(status = AnnotationState.NOT_ANNOTATED)[:500])
+                annotations = list(Annotation.objects.filter(status = AnnotationState.EMPTY)[:500])
                 random.shuffle(annotations)  
                 annotation_to_assign = annotations[:remaining_annotations]
 
                 for annotation in annotation_to_assign:
                     annotation.annotator = self
-                    annotation.status = AnnotationState.IN_WORK
+                    annotation.status = AnnotationState.NOT_ANNOTATED
                 Annotation.objects.bulk_update(annotation_to_assign, ["annotator", "status"])
                 
     def __str__(self):
@@ -378,7 +378,7 @@ class Annotation(models.Model):
     transcriptBiotype = models.CharField(max_length=255, blank = True)
     description = models.TextField(blank = True)
 
-    status = models.IntegerField(choices=AnnotationState.choices, default=AnnotationState.NOT_ANNOTATED)
+    status = models.IntegerField(choices=AnnotationState.choices, default=AnnotationState.EMPTY)
 
     # Metadata for the annotation
     annotator = models.ForeignKey(
