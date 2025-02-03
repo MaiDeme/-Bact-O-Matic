@@ -8,6 +8,7 @@ from django.utils.timezone import now
 from jsonschema import ValidationError
 from .constants import AnnotationState
 
+import random
 
 ##################################
 # Classes for the User
@@ -81,8 +82,11 @@ class CustomUser(AbstractUser):
             self.user_permissions.clear()
             self.user_permissions.set(group.permissions.all())
 
-            # Refresh from DB to apply changes
-            self.refresh_from_db()
+            self.refresh_from_db()  # Reload user to apply changes
+
+            # Assign annotations if user is annotator or validator
+            if self.role == "annotator" or self.role == "validator":
+                self.assign_annotation()
         else:
             raise ValueError("User must have a role set before saving.")
 
@@ -90,8 +94,23 @@ class CustomUser(AbstractUser):
 
     
     max_sequences = 50
-    #sequences_remaining = models.IntegerField(default=max_sequences)
 
+    def assign_annotation(self):
+        if self.role in ["annotator", "validator"]:
+            print("Sequences assignés")
+            annotations_assigned = Annotation.objects.filter(annotator=self,status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING]).count()
+            remaining_annotations = self.max_sequences - annotations_assigned
+
+            if remaining_annotations > 0:
+                annotations = list(Annotation.objects.filter(status = AnnotationState.NOT_ANNOTATED)[:500])
+                random.shuffle(annotations)  
+                annotation_to_assign = annotations[:remaining_annotations]
+
+                for annotation in annotation_to_assign:
+                    annotation.annotator = self
+                    annotation.status = AnnotationState.IN_WORK
+                Annotation.objects.bulk_update(annotation_to_assign, ["annotator", "status"])
+                
     def __str__(self):
         return self.email
 
@@ -107,23 +126,20 @@ class Genome(models.Model):
 
     id = models.CharField(max_length=255, primary_key=True)
     species = models.CharField(max_length=255)
-    strain = models.CharField(max_length=255)
+    serotype = models.CharField(max_length=255, blank=True)
+    strain = models.CharField(max_length=255,blank=True)
     substrain = models.CharField(max_length=255, blank=True)
 
     status = models.IntegerField(choices=State.choices, default=State.BLANK)
 
     def __str__(self):
-        return self.species + " " + self.strain
+        return self.species + " "+self.serotype+" " + self.strain + " " + self.substrain
 
 
 ###########################
 # Class for the chromosome
 ###########################
 class Chromosome(models.Model):
-    class State(models.IntegerChoices):
-        BLANK = (0, "Not annotated")
-        IN_WORK = (1, "In work")
-        VALIDATED = (2, "Validated")
 
     class Strand(models.IntegerChoices):
         FORWARD = (1, "Forward")

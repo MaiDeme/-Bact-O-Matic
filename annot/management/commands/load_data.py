@@ -58,16 +58,38 @@ class Command(BaseCommand):
 
                 disable_signals()
                 with transaction.atomic():
-                    genome = Genome.objects.create(
+                    # Annotation à la manno parce que les noms des fichiers sont pas dingues
+                    match (gfile):
+                        case "new_coli.fa":
+                            genome = Genome.objects.create(
                         id = genome_data["chromosome"],
-                        species = genome_data["species"],
-                        strain = genome_data["strain"],
-                        substrain = genome_data["substrain"],
-                        status = Genome.State.IN_WORK
-                    )
-                    if gfile != "new_coli.fa":
-                        genome.status = Genome.State.VALIDATED
-                        genome.save()
+                        species = "Escherichia coli",
+                        status = Genome.State.IN_WORK)
+
+                        case "Escherichia_coli_cft073.fa":
+                            genome = Genome.objects.create(
+                        id = genome_data["chromosome"],
+                        species = "Escherichia coli",
+                        strain = "cft073",
+                        status = Genome.State.VALIDATED)
+
+                        case "Escherichia_coli_o157_h7_str_edl933.fa":
+                            genome = Genome.objects.create(
+                        id = genome_data["chromosome"],
+                        species = "Escherichia coli",
+                        serotype = "o157:h7",
+                        strain = "edl1933",
+                        status = Genome.State.VALIDATED)
+
+                        case "Escherichia_coli_str_k_12_substr_mg1655.fa":
+                            genome = Genome.objects.create(
+                        id = genome_data["chromosome"],
+                        species = "Escherichia coli",
+                        strain = "k12",
+                        substrain = "mg1655",
+                        status = Genome.State.VALIDATED)
+                            
+                    genome.save()
                     self.log_message("GENOME", "Genome created successfully", step_start)
                     
                     # create Chromosome
@@ -120,6 +142,11 @@ class Command(BaseCommand):
                                 description = pep.get("description",""),
                                 status = AnnotationState.VALIDATED,
                                 comment = "Annotation from initial data"
+                            )
+                        else:
+                            Annotation.objects.create(
+                                gene_protein= GeneProtein.objects.get(id=pep["id"]),
+                                status = AnnotationState.NOT_ANNOTATED,   
                             )
                              
                 self.log_message("ENTRIES", "Proteins and Genes created successfully", step_start)
