@@ -713,14 +713,7 @@ def genome_search_view(request):
             return render(request, "annot/search_results.html", {"results": results})
         else:
             if request.GET:
-        if results:
-            return render(request, "annot/search_results.html", {"results": results})
-        else:
-            if request.GET:
                 error_message = "No results found. Try refining your search criteria."
-            else:
-                error_message=None
-    return render(
             else:
                 error_message=None
     return render(
