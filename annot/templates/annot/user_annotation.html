@@ -2,100 +2,143 @@
 {% load static %}
 
 {% block content %}
-<h1>My annotations</h1>
+<div class="container mt-5">
+    <h1 class="text-center text-primary">📑 My Annotations</h1>
 
-<h2>My current annotations</h2>
-<button id="request-sequence-btn">Request More Sequences</button>
-<ul>
-    <li>
-        <strong>Assigned to me, not started yet :</strong> {{ totals.assigned }}
-        <a href="{% url 'annot:user_annotation_list' 'assigned' %}"> See all </a>
-        <ul>
-            {% for annotation in previews.assigned %}
-                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
-                    {{ annotation.gene_protein }}
-                    </li>
-            {% endfor %}
-        </ul>
-    </li>
-    <li>
-        <strong>In progress :</strong> {{ totals.in_progress }}
-        <a href="{% url 'annot:user_annotation_list' 'in_progress' %}"> See all </a>
-        <ul>
-            {% for annotation in previews.in_progress %}
-                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
-                    {{ annotation.gene_protein }}  - {{ annotation.created_at|date:"d M Y" }}
-                </li>
-            {% endfor %}
-        </ul>
-    </li>
-    <li>
-        <strong> Pending :</strong> {{ totals.pending }}
-        <a href="{% url 'annot:user_annotation_list' 'pending' %}"> See all</a>
-        <ul>
-            {% for annotation in previews.pending %}
-                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
-                    {{ annotation.gene_protein }}  - {{ annotation.created_at|date:"d M Y" }}
-                    </li>
-            {% endfor %}
-        </ul>
-    </li>
-</ul>
+    <!-- Bouton pour demander plus de séquences -->
+    <div class="text-center my-4">
+        <button id="request-sequence-btn" class="btn btn-outline-primary btn-lg">
+            🔄 Request More Sequences
+        </button>
+    </div>
 
-<h2>My completed Annotations</h2>
-<ul>
-    <li>
-        <strong>Validated :</strong> {{ totals.validated }}
-        <a href="{% url 'annot:user_annotation_list' 'validated' %}"> See all </a>
-        <ul>
-            {% for annotation in previews.validated %}
-                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
-                    {{ annotation.gene_protein }}  - {{ annotation.created_at|date:"d M Y" }}
+    <!-- Annotations en cours -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card shadow-sm p-4 mb-4">
+                <h2 class="text-warning"><i class="fas fa-hourglass-half"></i> My Current Annotations</h2>
+                <ul class="list-group">
+                    <li class="list-group-item">
+                        <strong>📌 Assigned to me, not started yet :</strong> 
+                        <span class="badge bg-secondary">{{ totals.assigned }}</span>
+                        <a href="{% url 'annot:user_annotation_list' 'assigned' %}" class="text-decoration-none"> See all </a>
+                        <ul class="mt-2">
+                            {% for annotation in previews.assigned %}
+                                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
+                                    {{ annotation.gene_protein }}
+                                </a></li>
+                            {% endfor %}
+                        </ul>
                     </li>
-            {% endfor %}
-        </ul>
-    </li>
-    <li>
-        <strong>Rejected :</strong> {{ totals.rejected }}
-        <a href="{% url 'annot:user_annotation_list' 'rejected' %}">See all</a>
-        <ul>
-            {% for annotation in previews.rejected %}
-                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
-                    {{ annotation.gene_protein }}  - {{ annotation.created_at|date:"d M Y" }}
+                    <li class="list-group-item">
+                        <strong>⏳ In Progress :</strong> 
+                        <span class="badge bg-primary">{{ totals.in_progress }}</span>
+                        <a href="{% url 'annot:user_annotation_list' 'in_progress' %}" class="text-decoration-none"> See all </a>
+                        <ul class="mt-2">
+                            {% for annotation in previews.in_progress %}
+                                <li>
+                                    <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
+                                        {{ annotation.gene_protein }} - {{ annotation.created_at|date:"d M Y" }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
                     </li>
-            {% endfor %}
-        </ul>
-    </li>
-</ul>
+                    <li class="list-group-item">
+                        <strong>🕒 Pending :</strong> 
+                        <span class="badge bg-info">{{ totals.pending }}</span>
+                        <a href="{% url 'annot:user_annotation_list' 'pending' %}" class="text-decoration-none"> See all </a>
+                        <ul class="mt-2">
+                            {% for annotation in previews.pending %}
+                                <li>
+                                    <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
+                                        {{ annotation.gene_protein }} - {{ annotation.created_at|date:"d M Y" }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
 
-{% if request.user.role == "validator" %}
-<h2>Annotations I have reviewed</h2>
-<ul>
-    <li>
-        <strong>Validated :</strong> {{ totals.validated_by_me }}
-        <a href="{% url 'annot:user_annotation_list' 'validated_by_me' %}">See all</a>
-        <ul>
-            {% for annotation in previews.validated_by_me %}
-                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
-                    {{ annotation.gene_protein }}  - {{ annotation.created_at|date:"d M Y" }}
+        <!-- Annotations terminées -->
+        <div class="col-md-6">
+            <div class="card shadow-sm p-4 mb-4">
+                <h2 class="text-success"><i class="fas fa-check-circle"></i> My Completed Annotations</h2>
+                <ul class="list-group">
+                    <li class="list-group-item">
+                        <strong>✅ Validated :</strong> 
+                        <span class="badge bg-success">{{ totals.validated }}</span>
+                        <a href="{% url 'annot:user_annotation_list' 'validated' %}" class="text-decoration-none"> See all </a>
+                        <ul class="mt-2">
+                            {% for annotation in previews.validated %}
+                                <li>
+                                    <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
+                                        {{ annotation.gene_protein }} - {{ annotation.created_at|date:"d M Y" }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
                     </li>
-            {% endfor %}
-        </ul>
-    </li>
-    <li>
-        <strong>Rejected :</strong> {{ totals.rejected_by_me }}
-        <a href="{% url 'annot:user_annotation_list' 'rejected_by_me' %}">See all</a>
-        <ul>
-            {% for annotation in previews.rejected_by_me %}
-                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
-                    {{ annotation.gene_protein }}  - {{ annotation.created_at|date:"d M Y" }}
+                    <li class="list-group-item">
+                        <strong>❌ Rejected :</strong> 
+                        <span class="badge bg-danger">{{ totals.rejected }}</span>
+                        <a href="{% url 'annot:user_annotation_list' 'rejected' %}" class="text-decoration-none"> See all </a>
+                        <ul class="mt-2">
+                            {% for annotation in previews.rejected %}
+                                <li>
+                                    <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
+                                        {{ annotation.gene_protein }} - {{ annotation.created_at|date:"d M Y" }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
                     </li>
-            {% endfor %}
-        </ul>
-    </li>
-</ul>
-{% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
 
+    {% if request.user.role == "validator" %}
+    <!-- Annotations revues par le validateur -->
+    <div class="card shadow-sm p-4 mb-4">
+        <h2 class="text-info"><i class="fas fa-user-check"></i> Annotations I Have Reviewed</h2>
+        <ul class="list-group">
+            <li class="list-group-item">
+                <strong>🟢 Validated :</strong> 
+                <span class="badge bg-success">{{ totals.validated_by_me }}</span>
+                <a href="{% url 'annot:user_annotation_list' 'validated_by_me' %}" class="text-decoration-none"> See all </a>
+                <ul class="mt-2">
+                    {% for annotation in previews.validated_by_me %}
+                        <li>
+                            <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
+                                {{ annotation.gene_protein }} - {{ annotation.created_at|date:"d M Y" }}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </li>
+            <li class="list-group-item">
+                <strong>🔴 Rejected :</strong> 
+                <span class="badge bg-danger">{{ totals.rejected_by_me }}</span>
+                <a href="{% url 'annot:user_annotation_list' 'rejected_by_me' %}" class="text-decoration-none"> See all </a>
+                <ul class="mt-2">
+                    {% for annotation in previews.rejected_by_me %}
+                        <li>
+                            <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
+                                {{ annotation.gene_protein }} - {{ annotation.created_at|date:"d M Y" }}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </li>
+        </ul>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Script pour demander plus de séquences -->
 <script>
     document.getElementById("request-sequence-btn").addEventListener("click", function() {
         fetch("{% url 'annot:request_sequence' %}", {
@@ -107,14 +150,15 @@
         })
         .then(response => response.json())
         .then(data => {
-            alert(data.message);  // Show message from backend
+            alert(data.message);
             if (data.success) {
-                location.reload();  // Reload the page if new sequences were assigned
+                location.reload();
             }
         })
         .catch(error => console.error("Error:", error));
     });
 </script>
 
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
 {% endblock %}

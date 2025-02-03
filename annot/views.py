@@ -541,7 +541,7 @@ def get_blast_results(rid):
     return response.text
 
 
-
+# view to search into the database for information provided by the user
 def genome_search_view(request):
     form = GenomeSearchForm(request.GET or None)
     results = None
@@ -638,7 +638,7 @@ def genome_search_view(request):
             gene_results = []
             protein_results = []
 
-            # Partie 1 : si la sequence est donnee, on la verifie et on verifie les autres criteres !!
+            # if sequence is provided
             if sequence:
                 search_type = search_method(sequence)
 
@@ -678,29 +678,27 @@ def genome_search_view(request):
                             "error_message": error_message,
                         },
                     )
-            # Construire la requête de recherche en appliquant toutes les conditions en AND
+            #Build the search query by applying all conditions using AND.
             annotation_query = Q()
+            if species:
+                annotation_query &= Q(linked_genes__chrom__genome__species__icontains=species)
 
-            # Ajout de la condition sur le gène (geneSymbol ou gene)
+            #  adding condition if gene is provided 
             if gene_id:
-                print(f"Recherche basée sur le gène : {gene_id}")
                 annotation_query &= (Q(geneSymbol__icontains=gene_id) | Q(gene__icontains=gene_id))
 
-            # Ajout de la condition sur le transcript
+            # adding condition if transcript is provided
             if transcript:
-                print(f"Recherche basée sur le transcrit : {transcript}")
                 annotation_query &= Q(gene_protein__id__icontains=transcript)
 
-            # Ajout de la condition sur le chromosome
+            # adding condition if chromosome is providede
             if chromosome_id:
-                print(f"Recherche basée sur le chromosome : {chromosome_id}")
                 annotation_query &= Q(gene_protein__chrom__id=chromosome_id)
             
             if description:
-                print(f"Recherche basée sur la description : {description}")
                 annotation_query &= Q(description__icontains=description)
 
-            # Exécuter la requête et récupérer les identifiants portant sur les annotations
+            # query execution and filtering
             relevant_gene_ids = Annotation.objects.filter(
                 annotation_query
             ).values_list("gene_protein__id", flat=True).distinct()
@@ -709,18 +707,17 @@ def genome_search_view(request):
             if relevant_gene_ids.exists():
                 gene_query &= Q(id__in=relevant_gene_ids)
                 protein_query &= Q(id__in=relevant_gene_ids)
-            else:
-                print("⚠️ Aucune correspondance trouvée en prenant en compte tous les critères.")
+            
 
-            # Filtrage final des gènes et protéines
+            # Final filtering of genes and proteins
             gene_results = list(Gene.objects.filter(gene_query & Q(id__in=relevant_gene_ids)).distinct())
             protein_results = list(Protein.objects.filter(protein_query& Q(id__in=relevant_gene_ids)).distinct())
-            #  Collecte des IDs uniques
+            #  Collecting unique IDs
             unique_ids = set(g.id for g in gene_results) & set(p.id for p in protein_results)
 
-            #  Résultats finaux
+            #  Final results
             results = [{"id": unique_id, "type": "Gene/Protein"} for unique_id in unique_ids]
-            # Vérification finale : si aucun résultat, afficher un message
+            # Final verification: if we don't have results, we get an error message
         if results:
             return render(request, "annot/search_results.html", {"results": results})
         else:
