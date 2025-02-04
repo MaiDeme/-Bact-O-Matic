@@ -1,7 +1,9 @@
+<!-- Display the list of genes in a genome -->
+
 {% extends 'base.html' %}
 {% block content %}
 
-<h1>Sequences for Genome {{ genome_id }}</h1>
+<h1>Genes for Genome {{ genome_id }}</h1>
 
 <ul>
     {% for annotation in page_obj %}
