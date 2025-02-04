@@ -1,6 +1,21 @@
 # BACT-O-MATIC
 
-## How to load intial data into the DB.
+Contributors :
+- Maiwen Demeulle
+- Georges Hanna
+- Noémie Bozier
+- Anakim Gualdoni
+
+## 1. Objective.
+**Bact-O-Matic** is a bioinformatics platform designed to facilitate the analysis and annotation of bacterial genomes. 
+
+The objective of this project is to provide a user-friendly and efficient tool for researchers and microbiologists to explore genomic data, perform sequence-based searches, and contribute to collaborative genome annotation.  
+
+The platform enables users to retrieve and analyze genetic information, including genes, proteins, and genomic sequences, through an intuitive search system. It supports advanced filtering criteria, allowing precise searches based on sequences, gene identifiers, transcripts, and species. Additionally, **Bact-O-Matic** incorporates a validation system for annotations, ensuring data accuracy and reliability.  
+
+By offering a streamlined workflow for genome exploration and annotation, **Bact-O-Matic** aims to enhance the accessibility and usability of bacterial genomic data for the scientific community.
+
+## 2. How to load intial data into the databse.
 Make sure your schema is up to date by running the following command:
 ```bash 
 python manage.py makemigrations
@@ -18,7 +33,6 @@ To generate the UML diagram whithout auto-generated tables like LogEntry, run th
 ```bash
 python manage.py graph_models -a -o my_project.png --exclude-models LogEntry,Session,ContentType,AbstractBaseSession,AbstractBaseUser,PermissionsMixin
 ```
-
 
 If you wish to perfom tests simply run: 
 ```bash
