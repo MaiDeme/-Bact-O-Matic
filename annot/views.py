@@ -377,10 +377,10 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-# View to display annotations linked to a gene (except empty)
-# only visible to user with add_annotation permission = Annotator or Validator
+# View to display annotations linked to a gene (except EMPTY ones)
+# only visible to user with can_see_hisory_annotation permission = Annotator or Validator
 @login_required
-@permission_required('annot.add_annotation', raise_exception=True)
+@permission_required('annot.see_hisory_annotation', raise_exception=True)
 def gene_annotation_list_view(request, gene_protein_id):
     annotations = Annotation.objects.filter_by_gene(gene_protein_id, [0,1,2,3,4,5])
 
