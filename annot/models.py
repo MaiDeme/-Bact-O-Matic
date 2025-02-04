@@ -382,7 +382,9 @@ class Annotation(models.Model):
     geneBiotype = models.CharField(max_length=255, blank = True)
     transcriptBiotype = models.CharField(max_length=255, blank = True)
     description = models.TextField(blank = True)
-
+    annotation_comment = models.TextField(
+        blank=True, help_text="Optional comment from the annotator"
+    )
     status = models.IntegerField(choices=AnnotationState.choices, default=AnnotationState.EMPTY)
 
     # Metadata for the annotation
@@ -393,7 +395,7 @@ class Annotation(models.Model):
         blank=True,
         help_text="User who created this annotation",
     )
-    created_at = models.DateTimeField(default=now, editable=False, help_text="Timestamp when the annotation was created.")
+    created_at = models.DateTimeField(default=now, help_text="Timestamp when the annotation was created.")
     submission_time = models.DateTimeField(null=True, blank=True)
     
     
@@ -407,7 +409,7 @@ class Annotation(models.Model):
         help_text="User who validated this annotation",
     )
 
-    comment = models.TextField(
+    validation_comment = models.TextField(
         blank=True, help_text="Optional comment or feedback on the annotation"
     )
 
@@ -451,6 +453,7 @@ class Annotation(models.Model):
         verbose_name_plural = "Annotations"
         permissions = [
             ("validate_annotation", "Can validate annotations"),
+            ("see_hisory_annotation", "Can view one genes annotations history"),
         ]
 
 

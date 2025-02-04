@@ -141,7 +141,7 @@ class Command(BaseCommand):
                                 transcriptBiotype = pep.get("transcript_biotype",""),
                                 description = pep.get("description",""),
                                 status = AnnotationState.VALIDATED,
-                                comment = "Annotation from initial data"
+                                annotation_comment = "Annotation from initial data"
                             )
                         else:
                             Annotation.objects.create(

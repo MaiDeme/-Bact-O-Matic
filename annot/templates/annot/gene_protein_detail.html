@@ -1,3 +1,5 @@
+<!-- Display informations about a gene and the associated annotation -->
+
 {% extends 'base.html' %}
 
 {% block title %}Gene/Protein Details - {{ object.id }}{% endblock %}
@@ -25,8 +27,6 @@
         </div>
 
         
-
-
         <!-- Affichage des séquences -->
         <div class="card mt-4 border-primary">
             <div class="card-header bg-primary text-white text-center">
@@ -41,7 +41,7 @@
             </div>
         </div>
 
-
+ <!-- Content of the last associated annotation, if user is allowed to see it -->
 {% if validated_annot%}
     <div class="mt-4">
     <h2 class="text-secondary">📝 Annotation</h2>
@@ -52,7 +52,6 @@
                         <p><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
                         <p><strong>📝 Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
                         <p><strong>📝 Description:</strong> {{ annotation.description }}</p>
-                        <p><strong> Annotation Status:</strong> {{ annotation.get_status_display}}</p>
     <a href="{% url 'annot:annotation_detail' object.id annotation.id %}">
         View Annotation
     </a>
@@ -61,7 +60,7 @@
     <p>This gene/protein is not annotated.</p>
     {% if is_annotator_validator %}
         You can annotate this gene :
-        <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">Create annotation</a>
+        <a href="{% url 'annot:create_annotation' object.id %}" class="btn btn-primary">Create annotation</a>
 
     {% endif %}
 
@@ -69,7 +68,7 @@
     
     {%if inprogress_annot%}
         <p>You are working on this annotation</p>
-        <p><i>this annoation is not validated !</i></p>
+        <p><i>This annotation is not validated !</i></p>
         
         <i>
         <p><strong>Gene:</strong> {{ annotation.gene }}</p>
@@ -78,24 +77,25 @@
         <p><strong>Transcript Biotype:</strong> {{ annotation.transcriptBiotype }}</p>
         <p><strong>Description:</strong> {{ annotation.description }}</p>
         </i>
-        
-        {%if validated_annot%}
-            bouton edit
 
-        {% elif pending_annot %}
-            <p>Cette annotation a été soumise</p>
+        {% if pending_annot %}
+            <p>You have submitted this annotation on annotation.submission_time</p>
+        {% else %}
+        <a href="{% url 'annot:edit_annotation' object.id %}" class="btn btn-primary">Edit annotation</a>
         {% endif %}
 
     {% elif assigned_annot %}
-        <p><br>This annotation has been assigned to you. You can start working on it now ! </p>
-        <br>bouton edit
+        <p><br>This gene has been assigned to you. You can start working on it now ! </p>
+        <br><a href="{% url 'annot:edit_annotation' object.id annotation.id %}" class="btn btn-primary">Edit annotation</a>
     {% endif %}
 
 {% elif assigned_annot %}
     <p>This annotation has been assigned to a another user</p>
     {%if is_validator and pending_annot%}
         <p>This annotation has been submited, you can validate or reject it !</p>
-        lien vers l'annotation en question
+        <a href="{% url 'annot:annotation_detail' object.id annotation.id %}">
+            View Annotation
+        </a>
     {% endif %}
 
 {% elif inprogress_annot %}
@@ -104,6 +104,7 @@
 {% endif %}
     </div>
 
+<!-- Link to annotation history for this gene -->
 <br>
 {%if is_annotator_validator and not empty_annot%}
     <a href="{% url 'annot:gene_annotation_list' object.id%}">

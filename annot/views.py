@@ -168,7 +168,7 @@ def change_password_view(request):
     return render(request, "user/change_password.html", {"form": form})
 
 #####################################
-# Views for genomes and gene/proteins 
+# Views for genomes 
 #####################################
 
 #view to display the list of genomes
@@ -177,6 +177,65 @@ def genome_list_view(request):
     genomes = Genome.objects.all()
     return render(request, "annot/genome_list.html", {"page_obj": genomes})
 
+# View to display informations about a genome
+class GenomeDetailView(LoginRequiredMixin, DetailView):
+    model = Genome
+    template_name = "annot/genome_detail.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        genome = self.object
+
+        # Get stats for the genes
+        context["gene_counts"] = GeneProtein.get_gene_counts_by_status(genome)
+        # Fetch Chromosomes
+        chromosomes = Chromosome.objects.filter(genome=genome)
+       
+        # Pass genes as JSON to the template
+        chromosomes = chromosomes.values_list("id", "end", "strand")
+        context["chrom"] = list(map(list, chromosomes))
+        return context
+
+@login_required
+def get_chromosome_segment(request, chromosome_id):
+    """
+    Vue API pour récupérer une portion de la séquence d'un chromosome.
+    """
+    start = int(request.GET.get("start"))
+    end = int(request.GET.get("end"))
+    chromosome = get_object_or_404(Chromosome, id=chromosome_id)
+
+    start = max(0, int(start)) - 1
+    end = min(len(chromosome.sequence), int(end)) + 1
+    if end - start > 1000:
+        return JsonResponse(
+            {
+                "id": chromosome.id,
+                "sequence": "",
+                "totalLength": len(chromosome.sequence),
+            }
+        )
+    segment = chromosome.sequence[start:end]
+    return JsonResponse(
+        {
+            "id": chromosome.id,
+            "sequence": segment,
+            "totalLength": len(chromosome.sequence),
+        }
+    )
+
+
+@login_required
+def get_genes(request, chromosome_id):
+    genes = Gene.objects.filter(chrom_id=chromosome_id).values(
+        "id", "start", "end", "strand"
+    )
+    return JsonResponse(list(genes), safe=False)
+
+
+#####################################
+# Views for genes/protein
+#####################################
 #view to display list of genes in a genome, filtered by annotation
 @login_required
 def gene_list_view(request, genome_id, filter_type):
@@ -258,7 +317,7 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
     def get_object(self):
         # Vérifier que l'annotation appartient bien au gène donné dans l'URL
         gene_protein = get_object_or_404(GeneProtein, id=self.kwargs["gene_protein_id"])
-        return get_object_or_404(Annotation, id=self.kwargs["pk"], gene_protein=gene_protein)
+        return get_object_or_404(Annotation, id=self.kwargs["annotation_id"], gene_protein=gene_protein)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -286,14 +345,16 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
         assigned = annotation.status == AnnotationState.NOT_ANNOTATED
         context["assigned"] = assigned
         # if the annotation is IN_WORK
-        context["in_work"] = annotation.status == AnnotationState.IN_WORK
+        in_work = annotation.status == AnnotationState.IN_WORK
+        context["in_work"] = in_work
         # if the annotation is PENDING (submited, waiting for validation)
         pending = annotation.status == AnnotationState.PENDING
+        context["pending"] = pending
         # if the annotation is ABANDONED 
         abandoned = annotation.status == AnnotationState.ABANDONED
         context["abondoned"]  = abandoned
         # if the annotation has been submited (and is PENDING, VALIDATED or REJECTED)
-        context["submited"] = annotation.status == AnnotationState.PENDING | annotation.status == AnnotationState.VALIDATED | annotation.status == AnnotationState.REJECTED
+        context["submited"] = pending| validated | rejected
         #if the annotation is done (VALIDATED, REJECTED or ABANDONED)
         done = rejected | validated | abandoned
 
@@ -307,54 +368,115 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
 
         #if the user wrote the annotation, he can see it
         users_annot = annotation.annotator == user 
-        #if the user is a validator and the annotation in pending, he can see it
-        can_validate = pending & is_validator
+        context["users_annot"] = users_annot
+        context["users_annot_but_empty"] = users_annot & assigned
+        #if the user is a validator and the annotation in pending, he can see and validate it
+        can_validate = pending & is_validator & -(users_annot)
         context["can_validate"] = can_validate 
         # if is an annotator or validator, he can have information on the rejected/abondoned annotation
-        context["users_annot_but_empty"] = users_annot & assigned
         context["can_see_annot"] = users_annot | can_validate | (is_annotator_validator & done)
 
         return context
-        
 
-# View to create or edit an annotation
+
 @login_required
 @permission_required("annot.add_annotation", raise_exception=True)
-def create_or_edit_annotation(request, gene_protein_id):
+def create_annotation(request, gene_protein_id):
+    """
+    View to create a new annotation for a gene.
+    Only users with the correct permissions can create annotations.
+    """
     gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
+    
+    # Check if the gene's current status allows annotation
+    if gene_protein.current_status not in [AnnotationState.EMPTY, AnnotationState.REJECTED, AnnotationState.ABANDONED]:
+        messages.error(request, "You cannot annotate this gene due to its current status.")
+        return redirect("annot:gene_protein_detail", gene_protein_id)
+    
+    if request.method == "POST":
+        form = AnnotationForm(request.POST)
+        if form.is_valid():
+            annotation = form.save(commit=False)
+            annotation.gene_protein = gene_protein
+            annotation.annotator = request.user  # Assign the current user
+            annotation.created_at = now()
+            annotation.status = AnnotationState.IN_WORK  # Set status to IN_WORK
+            annotation.save()
+            messages.success(request, "Annotation created successfully!")
+            return redirect("annot:annotation_detail", gene_protein_id, annotation.id)
+    else:
+        form = AnnotationForm()
+    
+    return render(request, "annot/annotation_create.html", {"form": form, "gene": gene_protein})
 
-    # Fetch the user's annotation if it exists + ensure that annotation status is in_work
-    annotation = Annotation.objects.filter(gene_protein=gene_protein, annotator=request.user, status__in=[AnnotationState.IN_WORK, AnnotationState.NOT_ANNOTATED]).first()
-
-    # Redirect if no annotation is found
-    if annotation and annotation.status == AnnotationState.PENDING:
-        return redirect('annot:gene_protein_detail', pk=gene_protein_id)
-
+@login_required
+@permission_required("annot.add_annotation", raise_exception=True)
+def edit_annotation(request, gene_protein_id, annotation_id):
+    """
+    View to edit an existing annotation.
+    Only the original annotator can edit an annotation in IN_WORK or NOT_ANNOTATED status.
+    """
+    annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
+    
+    # Ensure the user is the annotator and the annotation is in an editable state
+    if annotation.annotator != request.user:
+        messages.error(request, "You do not have permission to edit this annotation.")
+        return redirect("annot:annotation_detail",gene_protein_id=gene_protein_id,  annotation_id=annotation.id)
+    
+    if annotation.status not in [AnnotationState.IN_WORK, AnnotationState.NOT_ANNOTATED]:
+        messages.error(request, "This annotation cannot be edited.")
+        return redirect("annot:annotation_detail",gene_protein_id=gene_protein_id, annotation_id=annotation.id)
+    
     if request.method == "POST":
         form = AnnotationForm(request.POST, instance=annotation)
         if form.is_valid():
             annotation = form.save(commit=False)
-            annotation.gene_protein = gene_protein
-            annotation.annotator = request.user
-            if 'submit' in request.POST:  # Check if the submit button was clicked
-                annotation.status = AnnotationState.PENDING
-            else:
-                annotation.status = AnnotationState.IN_WORK
+            if annotation.status == AnnotationState.NOT_ANNOTATED:
+                annotation.status = AnnotationState.IN_WORK  # Change status to IN_WORK
+                annotation.created_at = now()  # Update creation timestamp
             annotation.save()
-            return redirect("annot:gene_protein_detail", pk=gene_protein_id)
+            messages.success(request, "Annotation updated successfully!")
+            return redirect("annot:annotation_detail",gene_protein_id=gene_protein_id, annotation_id=annotation.id)
     else:
         form = AnnotationForm(instance=annotation)
+    
+    return render(request, "annot/annotation_edit.html", {"form": form, "annotation": annotation, "gene_protein_id":gene_protein_id })
 
-    return render(
-        request,
-        "annot/create_annotation.html",
-        {"form": form, "gene_protein": gene_protein, "annotation": annotation},
-    )
-
-# View to display annotations linked to a gene (except empty)
-# only visible to user with add_annotation permission = Annotator or Validator
 @login_required
-@permission_required('annot.add_annotation', raise_exception=True)
+def submit_annotation(request, gene_protein_id, annotation_id):
+    annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
+
+    # Vérifier que l'utilisateur est bien l'annotateur et que l'annotation est en cours
+    if annotation.annotator != request.user:
+        messages.error(request, "You do not have permission to submit this annotation.")
+        return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+
+    if annotation.status != AnnotationState.IN_WORK:
+        messages.error(request, "Only annotations in progress can be submitted.")
+        return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+
+    # Vérifier que tous les champs requis sont remplis
+    required_fields = ["gene", "geneSymbol", "geneBiotype", "transcriptBiotype", "description"]
+    for field in required_fields:
+        if not getattr(annotation, field).strip():  # Vérifie que le champ n'est pas vide
+            messages.error(request, "Please fill in all required fields before submitting.")
+            return redirect("annot:edit_annotation", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+
+    # Mettre à jour le statut et l'heure de soumission
+    annotation.status = AnnotationState.PENDING
+    annotation.submission_time = now()
+    annotation.save(update_fields=["status", "submission_time"])
+
+    # Met à jour le statut du gène
+    annotation.gene_protein.update_current_annotation()
+
+    messages.success(request, "Annotation successfully submitted for validation.")
+    return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+
+# View to display annotations linked to a gene (except EMPTY ones)
+# only visible to user with can_see_hisory_annotation permission = Annotator or Validator
+@login_required
+@permission_required('annot.see_hisory_annotation', raise_exception=True)
 def gene_annotation_list_view(request, gene_protein_id):
     annotations = Annotation.objects.filter_by_gene(gene_protein_id, [0,1,2,3,4,5])
 
@@ -433,64 +555,9 @@ def request_annotation(request):
 
     return JsonResponse({"success": False, "message": "You are not authorized to request sequences."})
 
-class GenomeDetailView(LoginRequiredMixin, DetailView):
-    model = Genome
-    template_name = "annot/genome_detail.html"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        genome = self.object
-
-        # Get stats for the genes
-        context["gene_counts"] = GeneProtein.get_gene_counts_by_status(genome)
-        # Fetch Chromosomes
-        chromosomes = Chromosome.objects.filter(genome=genome)
-       
-        # Pass genes as JSON to the template
-        chromosomes = chromosomes.values_list("id", "end", "strand")
-        context["chrom"] = list(map(list, chromosomes))
-        return context
-
-
-@login_required
-def get_chromosome_segment(request, chromosome_id):
-    """
-    Vue API pour récupérer une portion de la séquence d'un chromosome.
-    """
-    start = int(request.GET.get("start"))
-    end = int(request.GET.get("end"))
-    chromosome = get_object_or_404(Chromosome, id=chromosome_id)
-
-    start = max(0, int(start)) - 1
-    end = min(len(chromosome.sequence), int(end)) + 1
-    if end - start > 1000:
-        return JsonResponse(
-            {
-                "id": chromosome.id,
-                "sequence": "",
-                "totalLength": len(chromosome.sequence),
-            }
-        )
-    segment = chromosome.sequence[start:end]
-    return JsonResponse(
-        {
-            "id": chromosome.id,
-            "sequence": segment,
-            "totalLength": len(chromosome.sequence),
-        }
-    )
-
-
-@login_required
-def get_genes(request, chromosome_id):
-    genes = Gene.objects.filter(chrom_id=chromosome_id).values(
-        "id", "start", "end", "strand"
-    )
-    return JsonResponse(list(genes), safe=False)
-
-
-
-
+#####################################
+# Views for BLAST
+##################################### 
 BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
 
 
@@ -542,7 +609,9 @@ def get_blast_results(rid):
 
     return response.text
 
-
+#####################################
+# Views for Search
+##################################### 
 # view to search into the database for information provided by the user
 def genome_search_view(request):
     form = GenomeSearchForm(request.GET or None)

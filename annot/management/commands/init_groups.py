@@ -17,10 +17,13 @@ class Command(BaseCommand):
 
         can_add_annotation = Permission.objects.get(codename="add_annotation")
         can_validate_annotation = Permission.objects.get(codename="validate_annotation")
+        can_see_hisory_annotation = Permission.objects.get(codename="see_hisory_annotation")
 
         # Assign permissions to groups
         annotator_group.permissions.add(can_add_annotation)
+        annotator_group.permissions.add(can_see_hisory_annotation)
         validator_group.permissions.add(can_add_annotation)
+        validator_group.permissions.add(can_see_hisory_annotation)
         validator_group.permissions.add(can_validate_annotation)
 
         self.stdout.write(self.style.SUCCESS("Groups and permissions initialized !"))

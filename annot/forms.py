@@ -34,7 +34,18 @@ class CustomUserUpdateForm(forms.ModelForm):
 class AnnotationForm(forms.ModelForm):
     class Meta:
         model = Annotation
-        fields = ['gene', 'geneSymbol', 'geneBiotype', 'transcriptBiotype', 'description']
+        fields = [
+            "gene",
+            "geneSymbol",
+            "geneBiotype",
+            "transcriptBiotype",
+            "description",
+            "annotation_comment",
+        ]
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 3}),
+            "annotation_comment": forms.Textarea(attrs={"rows": 2}),
+        }
 
 class BlastForm(forms.Form):
     sequence = forms.CharField(
