@@ -60,7 +60,7 @@
     <p>This gene/protein is not annotated.</p>
     {% if is_annotator_validator %}
         You can annotate this gene :
-        <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">Create annotation</a>
+        <a href="{% url 'annot:create_annotation' object.id %}" class="btn btn-primary">Create annotation</a>
 
     {% endif %}
 
@@ -81,12 +81,12 @@
         {% if pending_annot %}
             <p>You have submitted this annotation on annotation.submission_time</p>
         {% else %}
-        <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">Edit annotation</a>
+        <a href="{% url 'annot:edit_annotation' object.id %}" class="btn btn-primary">Edit annotation</a>
         {% endif %}
 
     {% elif assigned_annot %}
         <p><br>This gene has been assigned to you. You can start working on it now ! </p>
-        <br><a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">Create annotation</a>
+        <br><a href="{% url 'annot:edit_annotation' object.id annotation.id %}" class="btn btn-primary">Edit annotation</a>
     {% endif %}
 
 {% elif assigned_annot %}

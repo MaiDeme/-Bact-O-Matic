@@ -453,6 +453,7 @@ class Annotation(models.Model):
         verbose_name_plural = "Annotations"
         permissions = [
             ("validate_annotation", "Can validate annotations"),
+            ("see_hisory_annotation", "Can view one genes annotations history"),
         ]
 
 

@@ -1,0 +1,21 @@
+"""
+{% extends "base.html" %}
+{% block content %}
+<h2>Edit Annotation</h2>
+{% if messages %}
+    <ul class="messages">
+        {% for message in messages %}
+            <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+{% endif %}
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save</button>
+    <a href="{% url 'annot:annotation_detail' gene_protein_id annotation.id %}">Cancel</a>
+</form>
+   
+{% endblock %}
+"""

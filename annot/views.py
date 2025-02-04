@@ -315,7 +315,7 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
     def get_object(self):
         # Vérifier que l'annotation appartient bien au gène donné dans l'URL
         gene_protein = get_object_or_404(GeneProtein, id=self.kwargs["gene_protein_id"])
-        return get_object_or_404(Annotation, id=self.kwargs["pk"], gene_protein=gene_protein)
+        return get_object_or_404(Annotation, id=self.kwargs["annotation_id"], gene_protein=gene_protein)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -352,7 +352,7 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
         abandoned = annotation.status == AnnotationState.ABANDONED
         context["abondoned"]  = abandoned
         # if the annotation has been submited (and is PENDING, VALIDATED or REJECTED)
-        context["submited"] = annotation.status == AnnotationState.PENDING | annotation.status == AnnotationState.VALIDATED | annotation.status == AnnotationState.REJECTED
+        context["submited"] = pending| validated | rejected
         #if the annotation is done (VALIDATED, REJECTED or ABANDONED)
         done = rejected | validated | abandoned
 
@@ -376,6 +376,100 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
 
         return context
 
+
+@login_required
+@permission_required("annot.add_annotation", raise_exception=True)
+def create_annotation(request, gene_protein_id):
+    """
+    View to create a new annotation for a gene.
+    Only users with the correct permissions can create annotations.
+    """
+    gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
+    
+    # Check if the gene's current status allows annotation
+    if gene_protein.current_status not in [AnnotationState.EMPTY, AnnotationState.REJECTED, AnnotationState.ABANDONED]:
+        messages.error(request, "You cannot annotate this gene due to its current status.")
+        return redirect("annot:gene_protein_detail", gene_protein_id)
+    
+    if request.method == "POST":
+        form = AnnotationForm(request.POST)
+        if form.is_valid():
+            annotation = form.save(commit=False)
+            annotation.gene_protein = gene_protein
+            annotation.annotator = request.user  # Assign the current user
+            annotation.created_at = now()
+            annotation.status = AnnotationState.IN_WORK  # Set status to IN_WORK
+            annotation.save()
+            messages.success(request, "Annotation created successfully!")
+            return redirect("annot:annotation_detail", gene_protein_id, annotation.id)
+    else:
+        form = AnnotationForm()
+    
+    return render(request, "annot/annotation_create.html", {"form": form, "gene": gene_protein})
+
+@login_required
+@permission_required("annot.add_annotation", raise_exception=True)
+def edit_annotation(request, gene_protein_id, annotation_id):
+    """
+    View to edit an existing annotation.
+    Only the original annotator can edit an annotation in IN_WORK or NOT_ANNOTATED status.
+    """
+    annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
+    
+    # Ensure the user is the annotator and the annotation is in an editable state
+    if annotation.annotator != request.user:
+        messages.error(request, "You do not have permission to edit this annotation.")
+        return redirect("annot:annotation_detail",gene_protein_id=gene_protein_id,  annotation_id=annotation.id)
+    
+    if annotation.status not in [AnnotationState.IN_WORK, AnnotationState.NOT_ANNOTATED]:
+        messages.error(request, "This annotation cannot be edited.")
+        return redirect("annot:annotation_detail",gene_protein_id=gene_protein_id, annotation_id=annotation.id)
+    
+    if request.method == "POST":
+        form = AnnotationForm(request.POST, instance=annotation)
+        if form.is_valid():
+            annotation = form.save(commit=False)
+            if annotation.status == AnnotationState.NOT_ANNOTATED:
+                annotation.status = AnnotationState.IN_WORK  # Change status to IN_WORK
+                annotation.created_at = now()  # Update creation timestamp
+            annotation.save()
+            messages.success(request, "Annotation updated successfully!")
+            return redirect("annot:annotation_detail",gene_protein_id=gene_protein_id, annotation_id=annotation.id)
+    else:
+        form = AnnotationForm(instance=annotation)
+    
+    return render(request, "annot/annotation_edit.html", {"form": form, "annotation": annotation, "gene_protein_id":gene_protein_id })
+
+@login_required
+def submit_annotation(request, gene_protein_id, annotation_id):
+    annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
+
+    # Vérifier que l'utilisateur est bien l'annotateur et que l'annotation est en cours
+    if annotation.annotator != request.user:
+        messages.error(request, "You do not have permission to submit this annotation.")
+        return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+
+    if annotation.status != AnnotationState.IN_WORK:
+        messages.error(request, "Only annotations in progress can be submitted.")
+        return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+
+    # Vérifier que tous les champs requis sont remplis
+    required_fields = ["gene", "geneSymbol", "geneBiotype", "transcriptBiotype", "description"]
+    for field in required_fields:
+        if not getattr(annotation, field).strip():  # Vérifie que le champ n'est pas vide
+            messages.error(request, "Please fill in all required fields before submitting.")
+            return redirect("annot:edit_annotation", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+
+    # Mettre à jour le statut et l'heure de soumission
+    annotation.status = AnnotationState.PENDING
+    annotation.submission_time = now()
+    annotation.save(update_fields=["status", "submission_time"])
+
+    # Met à jour le statut du gène
+    annotation.gene_protein.update_current_annotation()
+
+    messages.success(request, "Annotation successfully submitted for validation.")
+    return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
 
 # View to display annotations linked to a gene (except EMPTY ones)
 # only visible to user with can_see_hisory_annotation permission = Annotator or Validator

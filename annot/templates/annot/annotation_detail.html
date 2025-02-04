@@ -8,22 +8,31 @@
         <h1 class="text-center text-primary">🔬 Annotation for gene {{ gene_protein.id }}</h1>
 
 <h2>{{annotation.get_status_display}}</h2>
+
+{% if messages %}
+    <ul class="messages">
+        {% for message in messages %}
+            <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+{% endif %}
+
 <!-- information on the dates of upload/creation/submission/validation of the annotation + annotator and validator  -->
 <div class="container mt-4"></div>
     <div class="card p-4">
         {% if validated or is_annotator_validator %}
             {% if not initial %}
                 <p><strong>Annotator :</strong> {{ object.annotator }}</p>
-                <p><strong>Created at:</strong> {{ object.created_at }}</p>
+                <p><strong>Creation date:</strong> {{ object.created_at }}</p>
 
                 {% if submited %}
-                    <p><strong>Submited on :</strong> {{ object.submission_time }}</p>
+                    <p><strong>Submission date :</strong> {{ object.submission_time }}</p>
                 {%endif%}
 
 
                 {%if validated or rejected%}
                     <p><strong>Validator :</strong> {{ object.validator }}</p>
-                    <p><strong>Validated/rejected on :</strong> {{ object.validation_time }}</p>
+                    <p><strong> {% if validated %} Validation {% if rejected%} Rejection {% endif %} date :</strong> {{ object.validation_time }}</p>
                 {% endif %}
 
             {% endif %}
@@ -38,7 +47,9 @@
 <!-- Content of the annotation -->
 {%if users_annot_but_empty%}
     <p><br>This annotation has been assigned to you. You can start working on it now ! </p>
-    <a href="{% url 'annot:create_edit_annotation' gene_protein.id %}" class="btn btn-primary">Edit annotation</a>
+    <a href="{% url 'annot:edit_annotation' gene_protein.id annotation.id %}">
+        <button>Edit</button>
+    </a>
 {% elif validated or can_see_annot %}
     <div class="mt-5">
         <h2 class="text-primary">📝 Annotation</h2>
@@ -53,9 +64,18 @@
         {%if users_annot%}
             {%if in_work%}
                 <p>You are working on this annotation</p>
-                <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">Edit annotation</a>
+                <a href="{% url 'annot:edit_annotation' gene_protein.id annotation.id %}">
+                    <button>Edit</button>
+                </a>
+
+                <form method="post" action="{% url 'annot:submit_annotation' gene_protein.id annotation.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">Submit</button>
+                
+            </form>
+
             {%elif pending%} 
-                <p>You have submitted this annotation on annotation.submission_time</p>
+                <p>You have submitted this annotation on {{annotation.submission_time}}</p>
             {%endif%} 
         {%endif%}
         
