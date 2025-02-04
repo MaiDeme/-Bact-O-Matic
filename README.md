@@ -18,8 +18,8 @@ Beyond local database searches, **Bact-O-Matic** also supports external queries 
 
 By offering a streamlined workflow for genome exploration and annotation, **Bact-O-Matic** aims to enhance the accessibility and usability of bacterial genomic data for the scientific community.  
 
-## 2. How to load intial data into the database.
-Make sure your schema is up to date by running the following command:
+## 2. Setup and usage commands.
+Make sure your schema is up to date by running the following commands:
 ```bash 
 python manage.py makemigrations
 python manage.py migrate
@@ -32,6 +32,11 @@ python manage.py load_data
 python manage.py init_groups
 ```
 
+To run the server, run the following command 
+```bash
+python manage.py runserver
+```
+
 To generate the UML diagram whithout auto-generated tables like LogEntry, run the following command:
 ```bash
 python manage.py graph_models -a -o my_project.png --exclude-models LogEntry,Session,ContentType,AbstractBaseSession,AbstractBaseUser,PermissionsMixin
@@ -41,3 +46,5 @@ If you wish to perfom tests simply run:
 ```bash
 python manage.py test annot.tests.LoadDataTestCase
 ```
+
+
