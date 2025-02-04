@@ -5,30 +5,35 @@
 
 {% block content %}
 <div class="container mt-5">
-    {% if user.is_authenticated %}
-        <div class="card shadow-lg p-4 text-center">
-            <h1 class="text-primary">🔬 Welcome to Bact-O-Matic!</h1>
-            <p class="lead">You are logged in as <strong>{{ user.email }}</strong></p>
+    <!-- welcome message -->
+    <div class="card shadow-lg p-4 text-center">
+        <h1 class="text-primary">🔬 Welcome to Bact-O-Matic!</h1>
+        <p class="lead">The ultimate platform for bacterial genome analysis.</p>
+    </div>
 
-            <div class="mt-3">
-                <a href="{% url 'annot:user_annotations' %}" class="btn btn-outline-success btn-lg">
-                    📄 My annotations
-                </a>
-            </div>
-
-            <form action="{% url 'logout' %}" method="post" class="mt-3">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-danger btn-lg">🚪 Log Out</button>
-            </form>
+    <!-- specific content for authentification-->
+    <div class="d-flex justify-content-center align-items-center" style="height: 60vh;">
+        <div class="card shadow-lg p-4 text-center mt-4" style="width: 50%; max-width: 400px;">
+            {% if user.is_authenticated %}
+                <p class="lead">You are logged in as <strong>{{ user.email }}</strong></p>
+                <div class="mt-3">
+                    <a href="{% url 'annot:user_annotations' %}" class="btn btn-outline-success btn-lg">
+                        📄 My annotations
+                    </a>
+                </div>
+                <form action="{% url 'logout' %}" method="post" class="mt-3">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-lg">🚪 Log Out</button>
+                </form>
+            {% else %}
+                <h2 class="text-danger">You are not logged in</h2>
+                <p class="lead">Please log in to access all features.</p>
+                <a href="{% url 'login' %}" class="btn btn-primary btn-lg">🔑 Log In</a>
+            {% endif %}
         </div>
-    {% else %}
-        <div class="card shadow-lg p-4 text-center">
-            <h1 class="text-danger">🚫 You are not logged in</h1>
-            <p class="lead">Please log in to access the features.</p>
-
-            <a href="{% url 'login' %}" class="btn btn-primary btn-lg">🔑 Log In</a>
-        </div>
-    {% endif %}
+    </div>
 </div>
-{% endblock %}
 
+<!-- Icônes FontAwesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+{% endblock %}

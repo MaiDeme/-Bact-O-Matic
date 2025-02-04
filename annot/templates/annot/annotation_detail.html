@@ -1,58 +1,104 @@
+<!-- Display informations about an annotation and the associated gene -->
+
 {% extends 'base.html' %}
 {% block content %}
 
-<h1>Annotation for gene {{ gene_protein.id }}</h1>
+<div class="container mt-5">
+    <div class="card shadow-lg p-4">
+        <h1 class="text-center text-primary">🔬 Annotation for gene {{ gene_protein.id }}</h1>
 
 <h2>{{annotation.get_status_display}}</h2>
+<!-- information on the dates of upload/creation/submission/validation of the annotation + annotator and validator  -->
+<div class="container mt-4"></div>
+    <div class="card p-4">
+        {% if validated or is_annotator_validator %}
+            {% if not initial %}
+                <p><strong>Annotator :</strong> {{ object.annotator }}</p>
+                <p><strong>Created at:</strong> {{ object.created_at }}</p>
 
-{% if validated or is_annotator_validator %}
-    {% if not initial %}
-        <p><strong>Annotator :</strong> {{ object.annotator }}</p>
-        <p><strong>Created at:</strong> {{ object.created_at }}</p>
-
-        {% if submited %}
-            <p><strong>Submited on :</strong> {{ object.submission_time }}</p>
-        {%endif%}
+                {% if submited %}
+                    <p><strong>Submited on :</strong> {{ object.submission_time }}</p>
+                {%endif%}
 
 
-        {%if validated or rejected%}
-            <p><strong>Validator :</strong> {{ object.validator }}</p>
-            <p><strong>Validated/rejected on :</strong> {{ object.validation_time }}</p>
+                {%if validated or rejected%}
+                    <p><strong>Validator :</strong> {{ object.validator }}</p>
+                    <p><strong>Validated/rejected on :</strong> {{ object.validation_time }}</p>
+                {% endif %}
+
+            {% endif %}
         {% endif %}
 
-    {% endif %}
-{% endif %}
+        {% if initial %}
+            <p>Annotation from the initial data</p>
+            <p><strong>Imported at</strong> {{ object.created_at }} </p>
+        {% endif %}
+    </div>
 
-{% if initial %}
-    <p>Annotation from the initial data</p>
-    <p><strong>Imported at</strong> {{ object.created_at }} </p>
-{% endif %}
+<!-- Content of the annotation -->
+{%if users_annot_but_empty%}
+    <p><br>This annotation has been assigned to you. You can start working on it now ! </p>
+    <a href="{% url 'annot:create_edit_annotation' gene_protein.id %}" class="btn btn-primary">Edit annotation</a>
+{% elif validated or can_see_annot %}
+    <div class="mt-5">
+        <h2 class="text-primary">📝 Annotation</h2>
 
-<h2>Gene informations</h2>
-<p>reprendre ce que a fait Maïwen </p>
-+ lien vers gène
+        <div class="card shadow-lg p-4">
+                            <p><strong>🧬 Gene:</strong> {{ annotation.gene }}</p>
+                            <p><strong>🔖 Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
+                            <p><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
+                            <p><strong>📝 Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
+                            <p><strong>📝 Description:</strong> {{ annotation.description }}</p>
 
-{% if validated or can_see_annot %}
-    <p><strong>Gene:</strong> {{ object.gene }}</p>
-    <p><strong>Gene Symbol:</strong> {{ object.geneSymbol }}</p>
-    <p><strong>Gene Biotype:</strong> {{ object.geneBiotype }}</p>
-    <p><strong>Transcript Biotype:</strong> {{ object.transcriptBiotype }}</p>
-    <p><strong>Description:</strong> {{ object.description }}</p>
+        {%if users_annot%}
+            {%if in_work%}
+                <p>You are working on this annotation</p>
+                <a href="{% url 'annot:create_edit_annotation' object.id %}" class="btn btn-primary">Edit annotation</a>
+            {%elif pending%} 
+                <p>You have submitted this annotation on annotation.submission_time</p>
+            {%endif%} 
+        {%endif%}
+        
+        {% if can_validate %}
+            système de validation (A FAIRE)
+        {% endif %}
+    </div>
 
 {% else %}
     <p>You can not see this annotation</p>
 {% endif %}
 
-{% if can_validate %}
-    système de validation (A FAIRE)
-{% endif %}
+<!-- Informations on the associated gene -->
+<div class="container mt-4">
+    <div class="card p-4">
+        
+        <h3 class="text-secondary"> 
+        🔬 Details for gene <a href="{% url 'annot:gene_protein_detail' gene_protein.id %}"> {{ gene_protein.id }}</a></h3>
 
+        <div class="card-body">
+            <h4 class="text-success">{{ object.TYPE }}</h4>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><strong>📌 Chromosome:</strong> {{ gene_protein.chrom }}</li>
+
+                <!-- Gène -->
+                <li class="list-group-item"><strong>🧬 Gene Start:</strong> {{ gene.start }}</li>
+                <li class="list-group-item"><strong>🧬 Gene End:</strong> {{ gene.end }}</li>
+
+                <!-- Protéine -->
+                <li class="list-group-item"><strong>🧪 Protein Start:</strong> {{ protein.start }}</li>
+                <li class="list-group-item"><strong>🧪 Protein End:</strong> {{ protein.end }}</li>
+
+                <li class="list-group-item"><strong>🧭 Strand:</strong> {{ gene_protein.get_strand_display }}</li>
+            </ul>
+        </div>
+    </div>    
+
+<!-- Link to annotation history for this gene -->
+<br>
 {%if is_annotator_validator %}
-    <a href="{% url 'annot:gene_annotation_list' gene_protein.id%}">
+    <br> <a href="{% url 'annot:gene_annotation_list' gene_protein.id%}">
         View all annotations for this gene
     </a>
-{%else %}
-mais quoi ?
 {% endif %}
-
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 {% endblock %}

@@ -1,9 +1,16 @@
 {% extends 'base.html' %}
 {% block content %}
-<form method="post" action="{% url 'logout' %}">
-    {% csrf_token %}
-    <p>Are you sure you want to log out? ?</p>
-    <input type="submit" value="Log out">
-    <input type="hidden" name="next" value="{% url 'login' %}">
-</form>
+
+<div class="container mt-5 text-center">
+    <div class="card shadow-sm border-0 p-4 mx-auto" style="max-width: 400px;">
+        <h2 class="text-danger mb-3">🚪 Log Out</h2>
+        <p class="text-muted">Are you sure you want to log out?</p>
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'login' %}">
+            <button type="submit" class="btn btn-danger btn-block d-block w-100">Log Out</button>
+        </form>
+    </div>
+</div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 {% endblock %}

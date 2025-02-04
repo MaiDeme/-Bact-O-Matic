@@ -8,6 +8,7 @@ from django.utils.timezone import now
 from jsonschema import ValidationError
 from .constants import AnnotationState
 
+import random
 
 ##################################
 # Classes for the User
@@ -68,19 +69,49 @@ class CustomUser(AbstractUser):
     def save(self, *args, **kwargs):
         # Ensure the role is set
         if self.role:
-            # Call the original save method
-            super().save(*args, **kwargs)
+            super().save(*args, **kwargs)  # Save first to ensure ID exists
 
-            # Get or create the corresponding group
+            # Remove user from all existing groups before assigning a new one
+            self.groups.clear()
+
+            # Assign the correct group based on the role
             group, _ = Group.objects.get_or_create(name=self.role.capitalize())
-            # Add the user to the group
             self.groups.add(group)
+
+            # Reset and assign correct permissions
+            self.user_permissions.clear()
+            self.user_permissions.set(group.permissions.all())
+
+            self.refresh_from_db()  # Reload user to apply changes
+
+            # Assign annotations if user is annotator or validator
+            if self.role == "annotator" or self.role == "validator":
+                self.assign_annotation()
         else:
             raise ValueError("User must have a role set before saving.")
+
+        super().save(*args, **kwargs)  # Save again to persist changes
+
     
     max_sequences = 50
-    #sequences_remaining = models.IntegerField(default=max_sequences)
 
+    def assign_annotation(self):
+        if self.role in ["annotator", "validator"]:
+            print("Sequences assignés")
+            annotations_assigned = Annotation.objects.filter(annotator=self,status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING,AnnotationState.NOT_ANNOTATED]).count()
+            remaining_annotations = self.max_sequences - annotations_assigned
+
+            if remaining_annotations > 0:
+                annotations = list(Annotation.objects.filter(status = AnnotationState.EMPTY)[:500])
+                random.shuffle(annotations)  
+                annotation_to_assign = annotations[:remaining_annotations]
+
+                for annotation in annotation_to_assign:
+                    annotation.annotator = self
+                    annotation.status = AnnotationState.NOT_ANNOTATED
+                    annotation.save()
+                Annotation.objects.bulk_update(annotation_to_assign, ["annotator", "status"])
+                
     def __str__(self):
         return self.email
 
@@ -96,23 +127,20 @@ class Genome(models.Model):
 
     id = models.CharField(max_length=255, primary_key=True)
     species = models.CharField(max_length=255)
-    strain = models.CharField(max_length=255)
+    serotype = models.CharField(max_length=255, blank=True)
+    strain = models.CharField(max_length=255,blank=True)
     substrain = models.CharField(max_length=255, blank=True)
 
     status = models.IntegerField(choices=State.choices, default=State.BLANK)
 
     def __str__(self):
-        return self.species + " " + self.strain
+        return self.species + " "+self.serotype+" " + self.strain + " " + self.substrain
 
 
 ###########################
 # Class for the chromosome
 ###########################
 class Chromosome(models.Model):
-    class State(models.IntegerChoices):
-        BLANK = (0, "Not annotated")
-        IN_WORK = (1, "In work")
-        VALIDATED = (2, "Validated")
 
     class Strand(models.IntegerChoices):
         FORWARD = (1, "Forward")
@@ -240,7 +268,7 @@ class GeneProtein(models.Model):
         return {
             "validated": Gene.objects.filter_by_genome_and_annotation(genome, [3]).count(),
             "in_progress": Gene.objects.filter_by_genome_and_annotation(genome, [1, 2]).count(),
-            "no_annotation": Gene.objects.filter_by_genome_and_annotation(genome, [0, 4, 5]).count() + Gene.objects.filter_by_genome_without_annotation(genome).count(),
+            "no_annotation": Gene.objects.filter_by_genome_and_annotation(genome, [0, 4, 5, 6]).count() + Gene.objects.filter_by_genome_without_annotation(genome).count(),
         }
 
     # String representation of the object
@@ -298,16 +326,16 @@ class AnnotationQuerySet(models.QuerySet):
         if gene is None:
             return self
 
-        # Si gene est un seul objet GeneProtein, extraire son id
+        # If gene is a single GeneProtein object, extract its id
         if isinstance(gene, GeneProtein):
-            gene = gene.id  # Transforme l'objet en son ID
+            gene = gene.id
 
-        # Si gene est une liste/tuple/set, extraire les IDs des objets GeneProtein
+        # If gene is a list/tuple/set, extract IDs from GeneProtein objects
         if isinstance(gene, (list, tuple, set)):
             gene_ids = [g.id if isinstance(g, GeneProtein) else g for g in gene]
             return self.filter(gene_protein__id__in=gene_ids)
 
-        # Si gene est un seul ID (str), appliquer le filtre directement
+        # If gene is a single ID (str), apply the filter directly
         return self.filter(gene_protein__id=gene)
     def filter_by_genome(self, genome):
         return self.filter(gene_protein__chrom__genome=genome) if genome is not None else self
@@ -354,8 +382,10 @@ class Annotation(models.Model):
     geneBiotype = models.CharField(max_length=255, blank = True)
     transcriptBiotype = models.CharField(max_length=255, blank = True)
     description = models.TextField(blank = True)
-
-    status = models.IntegerField(choices=AnnotationState.choices, default=AnnotationState.NOT_ANNOTATED)
+    annotation_comment = models.TextField(
+        blank=True, help_text="Optional comment from the annotator"
+    )
+    status = models.IntegerField(choices=AnnotationState.choices, default=AnnotationState.EMPTY)
 
     # Metadata for the annotation
     annotator = models.ForeignKey(
@@ -365,7 +395,7 @@ class Annotation(models.Model):
         blank=True,
         help_text="User who created this annotation",
     )
-    created_at = models.DateTimeField(default=now, editable=False, help_text="Timestamp when the annotation was created.")
+    created_at = models.DateTimeField(default=now, help_text="Timestamp when the annotation was created.")
     submission_time = models.DateTimeField(null=True, blank=True)
     
     
@@ -379,7 +409,7 @@ class Annotation(models.Model):
         help_text="User who validated this annotation",
     )
 
-    comment = models.TextField(
+    validation_comment = models.TextField(
         blank=True, help_text="Optional comment or feedback on the annotation"
     )
 
@@ -392,7 +422,7 @@ class Annotation(models.Model):
     def __str__(self):
         if self.gene_protein:
             return f"Annotation for {self.gene_protein.id} - Status: {self.status}"
-        return f"Annotation - Status: {self.status}"
+        return f"Annotation - Status: {self.get_status_display}"
     
 
     @staticmethod
@@ -401,10 +431,13 @@ class Annotation(models.Model):
         Returns a dictionary of a user's annotations, sorted by categories.
         """
         annotations = {
+            "assigned": Annotation.objects.annotated_by_user(user, [0]),  # NOT_ANNOTATED = assigned to user, but not started
             "in_progress": Annotation.objects.annotated_by_user(user, [1]),  # IN_WORK
             "pending": Annotation.objects.annotated_by_user(user, [2]),  # PENDING
             "validated": Annotation.objects.annotated_by_user(user, [3]),  # VALIDATED
             "rejected": Annotation.objects.annotated_by_user(user, [4]),  # REJECTED
+            "abandoned": Annotation.objects.annotated_by_user(user, [5]),  # ABANDONED
+            
         }
 
         if user.role == "validator":

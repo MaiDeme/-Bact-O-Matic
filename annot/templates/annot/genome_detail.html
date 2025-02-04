@@ -1,86 +1,97 @@
 {% extends 'base.html' %}
 {% load static %}
 
-
 {% block content %}
 
-<h1>Details for Genome {{ genome.id }}</h1>
+<div class="container mt-5">
+    <!-- Titre Principal -->
+    <div class="text-center mb-4">
+        <h1 class="fw-bold text-primary">Genome Details</h1>
+    </div>
 
-<p><strong>Species:</strong> {{ genome.species }}</p>
-<p><strong>Strain:</strong> {{ genome.strain }}</p>
-<p><strong>Substrain:</strong> {{ genome.substrain }}</p>
+    <!-- Informations Générales -->
+    <div class="card shadow-sm p-4 mb-4">
+        <h3 class="card-title text-primary"><i class="fas fa-dna"></i> Genome: {{ genome.id }}</h3>
+        <p><strong>Species:</strong> {{ genome.species }}</p>
+        <p><strong>Serotype:</strong> {{ genome.serotype }}</p>
+        <p><strong>Strain:</strong> {{ genome.strain }}</p>
+        <p><strong>Substrain:</strong> {{ genome.substrain }}</p>
+    </div>
 
+    <!-- Liste des Gènes -->
+    <div class="card shadow-sm p-4 mb-4">
+        <h3 class="text-success"><i class="fas fa-list"></i> Gene Annotations</h3>
+        <ul class="list-group">
+            <li class="list-group-item">
+                <a href="{% url 'annot:gene_list' genome.id 'validated' %}" class="text-decoration-none">
+                    <i class="fas fa-check-circle text-success"></i> Genes with validated annotation:
+                    <span class="badge bg-success">{{ gene_counts.validated }}</span>
+                </a>
+            </li>
+            <li class="list-group-item">
+                <a href="{% url 'annot:gene_list' genome.id 'in_progress' %}" class="text-decoration-none">
+                    <i class="fas fa-spinner text-warning"></i> Genes with annotation in work:
+                    <span class="badge bg-warning text-dark">{{ gene_counts.in_progress }}</span>
+                </a>
+            </li>
+            <li class="list-group-item">
+                <a href="{% url 'annot:gene_list' genome.id 'no_annotation' %}" class="text-decoration-none">
+                    <i class="fas fa-exclamation-circle text-danger"></i> Genes without annotation:
+                    <span class="badge bg-danger">{{ gene_counts.no_annotation }}</span>
+                </a>
+            </li>
+        </ul>
+    </div>
 
-<ul>
-    <li>
-        <a href="{% url 'annot:gene_list' genome.id 'validated' %}"> 
-            <strong>Genes with validated annotation :</strong> {{ gene_counts.validated }} </a>
-    </li>
-    <li>
+    <!-- Instructions pour l'utilisateur -->
+    <div class="card shadow-sm p-4 mb-4">
+        <h3 class="text-info"><i class="fas fa-info-circle"></i> How to Use the Genome Visualization</h3>
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item"><strong>Select a chromosome:</strong> Choose a chromosome from the dropdown.</li>
+            <li class="list-group-item"><strong>Position Input:</strong> Enter the starting position to move to a specific part.</li>
+            <li class="list-group-item"><strong>Zoom:</strong> Use the slider to zoom in or out.</li>
+            <li class="list-group-item"><strong>Window Range:</strong> Adjust to move along the chromosome.</li>
+            <li class="list-group-item"><strong>Reverse Strand:</strong> Only the forward strand is displayed (5' to 3'). Reverse strands show complementary sequences.</li>
+        </ul>
+    </div>
+
+    <!-- Visualisation du Génome -->
+    <div class="card shadow-sm p-4 mb-4">
+        <h3 class="text-primary"><i class="fas fa-eye"></i> Genome Visualization</h3>
         
-        <a href="{% url 'annot:gene_list' genome.id 'in_progress' %}">
-            <strong>Genes with annotation in work :</strong> {{ gene_counts.in_progress }}
-        </a>
-    </li>
-    <li>
-        <a href="{% url 'annot:gene_list' genome.id 'no_annotation' %}">
-            <strong>Genes without annotation :</strong> {{ gene_counts.no_annotation }}
-        </a>
-    </li>
-</ul>
+        <label for="select_myK"><strong>Select a chromosome:</strong></label>
+        <select class="form-select mb-3" id="select_myK">
+            <option value="">Select a chromosome</option>
+            {% for k in chrom %}
+                <option value="{{ k.0 }}">{{ k.0 }}</option>
+            {% endfor %}
+        </select>
 
-<!-- Instructions for user -->
-<h3>How to Use the Genome Visualization</h3>
-<ul>
-    <li><strong>Select a chromosome:</strong> Choose a chromosome from the dropdown to view its details.</li>
-    <li><strong>Position Input:</strong> Enter the starting position in the number input field to move to a specific part of the chromosome.</li>
-    <li><strong>Zoom:</strong> Use the zoom slider to zoom in or out to view more or fewer bases at once.</li>
-    <li><strong>Window Range:</strong> Adjust the window range to move along the chromosome.</li>
-    <li><strong>Reverse Strand:</strong> Please note that the visualization only displays the forward strand (5' to 3' direction). <br>
-            When you select a sequence from the reverse strand (3' to 5'), the sequence displayed is the complement of the actual sequence.</li>
-</ul>
+        <label for="window-input"><strong>Position:</strong></label>
+        <input type="number" id="window-input" class="form-control mb-3" min="0" step="1">
 
+        <div class="mb-3">
+            <input id="zoom-range" type="range" class="form-range" min="1" max="9900" value="1">
+            <span id="zoom-value" class="fw-bold">Zoom: 1x</span>
+        </div>
 
-<h1>Genome Visualization</h1>
-<br>
-<select name="select_myK" id="select_myK">
-    <option value="">Select a chromosome</option>
-    {% for k in chrom %}
-        <option value="{{ k.0 }}">{{ k.0 }}</option>
-    {% endfor %}
-</select>
+        <div class="d-flex justify-content-center">
+            <svg width="1100" height="400"></svg>
+        </div>
 
-<br>
-<br>
+        <div class="mt-3">
+            <input id="window-range" type="range" class="form-range" min="1" max="4641652" step="1000" value="1">
+        </div>
+    </div>
 
-<label for="window-input">Position :</label>
-<input type="number" id="window-input" min="0" step="1">
-
-<div>
-    <input id="zoom-range" type="range" min="1" max="9900" value="1" style="width: 1100px;">
-    <span id="zoom-value">Zoom : 1x</span>
+    <!-- Tooltip -->
+    <div id="tooltip" class="tooltip" style="display:none;"></div>
 </div>
 
-<div>
-    <!-- Zone de visualisation des gènes -->
-    <svg width="1100" height="400"></svg>
-</div>
-
-
-<div>
-    <input id="window-range" type="range" min="1" max="4641652" step="1000" value="1" style="width: 1100px;">
-</div>
-
-
-<!-- Tooltip -->
-<div id="tooltip" class="tooltip" style="display:none;"></div>
-
-
-
-
-<!-- Load the CSS and JavaScript files -->
+<!-- CSS et JS -->
 <link rel="stylesheet" href="{% static 'css/genome.css' %}">
-<script src="https://d3js.org/d3.v7.min.js" ></script>
+<script src="https://d3js.org/d3.v7.min.js"></script>
 <script src="{% static 'js/genome.js' %}"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
 {% endblock %}

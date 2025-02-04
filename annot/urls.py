@@ -6,9 +6,10 @@ from . import views
 app_name = "annot"
 urlpatterns = [   
     path("", views.home_view, name="home"),
+    path("accounts/login/", views.login_view, name="login"),
     path("accounts/signup/", views.signup_view, name="signup"),
     path("user/profile/", views.user_profile_view, name="user_profile"),
-    path("user/profile/update/", views.UserProfileUpdateView.as_view(), name="user_profile_update"),
+    path("user/profile/update/", views.update_user_profile, name="user_profile_update"),
     path("user/profile/change-password/", views.change_password_view, name="change_password"),
 
     path("my-annotations/", views.user_annotations_view, name="user_annotations"),
@@ -28,4 +29,6 @@ urlpatterns = [
     path("search/", views.genome_search_view, name="genome_search"),
     path("search_results/",views.genome_search_view, name= "search_results"),
     path("api/chromosome/<str:chromosome_id>/segment/", views.get_chromosome_segment, name="get_chromosome_segment"),
-    path("api/chromosome/<str:chromosome_id>/", views.get_genes, name="get_genes"),]
+    path("api/chromosome/<str:chromosome_id>/", views.get_genes, name="get_genes"),
+    path("api/request-sequence/", views.request_annotation, name="request_sequence"),
+    ]

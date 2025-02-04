@@ -98,7 +98,13 @@ document.addEventListener("DOMContentLoaded", function () {
         windowInput.value = windowStart; // Synchronise l'input avec le slider
         zoomLevel = +zoomSlider.value;
         visibleRange = maxChromosomeSize / zoomLevel;
+
+        if (windowStart + visibleRange > maxChromosomeSize) {
+            windowStart = Math.max(0, maxChromosomeSize - visibleRange);
+        }
         windowSlider.max = maxChromosomeSize - visibleRange;
+        windowSlider.value = windowStart;
+        windowInput.value = windowStart;
         document.getElementById("zoom-value").textContent = `Zoom: ${zoomLevel}x`;
         xScale.domain([windowStart, windowStart + visibleRange]);
         fetchSequence();
@@ -206,7 +212,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             })
             .on("click", (event,d) => {
-                const url = `/gene_protein/${d.id}`;
+                const url = `/gene/${d.id}`;
                 window.open(url);
             });
         

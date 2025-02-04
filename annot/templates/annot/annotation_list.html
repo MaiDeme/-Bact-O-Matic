@@ -1,37 +1,78 @@
+<!-- Display a list of annotations -->
+
 {% extends 'base.html' %}
 {% block content %}
 
-<h1>Annotations </h1>
+<div class="container mt-5">
+    <h1 class="text-primary text-center mb-4">📜 Annotations</h1>
 
-<ul>
-    {% for annotation in page_obj %}
-        <li>
-            <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}">
-                {{ annotation.gene_protein }}
-            </a>
-            - {{ annotation.get_status_display }}
-        </li>
-    {% endfor %}
-</ul>
+    <!-- Liste des annotations -->
+    <div class="row">
+        {% for annotation in page_obj %}
+            <div class="col-md-6 mb-3">
+                <div class="card shadow-sm p-3">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-dna text-success"></i> 
+                            <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" 
+                               class="text-decoration-none text-dark">
+                                {{ annotation.gene_protein }}
+                            </a>
+                        </h5>
+                        <p class="card-text">
+                            <i class="far fa-calendar-alt"></i> {{ annotation.created_at|date:"d M Y" }}<br>
+                            <i class="fas fa-tag"></i> Status: <span class="badge bg-info">{{ annotation.get_status_display }}</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12 text-center">
+                <p class="text-muted">No annotations available.</p>
+            </div>
+        {% endfor %}
+    </div>
 
-<!-- Pagination controls -->
-<div class="pagination">
-    <span class="step-links">
-        {% if page_obj.has_previous %}
-            <a href="?page=1">&laquo; First</a>
-            <a href="?page={{ page_obj.previous_page_number }}">Previous</a>
-        {% endif %}
+    <!-- Pagination -->
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="d-flex justify-content-center mt-4">
+        <nav>
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1" aria-label="First">
+                            <span aria-hidden="true">&laquo;&laquo;</span>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                {% endif %}
 
-        <span class="current">
-            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
-        </span>
+                <li class="page-item disabled">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
 
-        {% if page_obj.has_next %}
-            <a href="?page={{ page_obj.next_page_number }}">Next</a>
-            <a href="?page={{ page_obj.paginator.num_pages }}">Last &raquo;</a>
-        {% endif %}
-    </span>
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Last">
+                            <span aria-hidden="true">&raquo;&raquo;</span>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
 </div>
 
-{% endblock %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
+{% endblock %}
