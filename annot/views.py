@@ -18,6 +18,8 @@ import json
 from django.core.serializers.json import DjangoJSONEncoder
 from django.core.paginator import Paginator
 import re
+import csv
+from django.http import HttpResponse
 from django.db.models import Q
 from annot.utils import search_method
 from .forms import (
@@ -717,8 +719,10 @@ def genome_search_view(request):
 
             #  Final results
             results = [{"id": unique_id, "type": "Gene/Protein"} for unique_id in unique_ids]
+            #request.session["results"] = results # On stock dans la session pour pouvoir les télécharger
             # Final verification: if we don't have results, we get an error message
         if results:
+            request.session['results_ids'] = [result['id'] for result in results]
             return render(request, "annot/search_results.html", {"results": results})
         else:
             if request.GET:
@@ -731,4 +735,107 @@ def genome_search_view(request):
                     {"form": form, "error_message": error_message},
                 )
 
+def download_results(request):
+    # Récupérer les résultats depuis les champs cachés du formulaire
+    result_ids = request.session.get('results_ids', [])
+
+    # Récupérer les champs sélectionnés
+    selected_fields = request.GET.getlist('fields')
+
+    if not result_ids:
+        return HttpResponse("Aucun résultat à télécharger.", content_type="text/plain")
+
+    # Créer une réponse HTTP avec un fichier texte à télécharger
+    response = HttpResponse(content_type='text/plain')
+    response['Content-Disposition'] = 'attachment; filename="results_export.txt"'
+
+    # Créer un writer CSV pour générer le fichier avec des points-virgules comme séparateur
+    writer = csv.writer(response, delimiter=';')
+
+    # Créer l'en-tête dynamique en fonction des champs sélectionnés
+    header = []
+    if 'genome_id' in selected_fields:
+        header.append("Genome ID")
+    if 'species' in selected_fields:
+        header.append("Species")
+    if 'chromosome' in selected_fields:
+        header.append("Chromosome")
+    if 'id' in selected_fields:
+        header.append("ID")
+    if 'strand' in selected_fields:
+        header.append("Strand")
+    if 'position_DNA' in selected_fields:
+        header.append("Start")
+        header.append("End")
+    if 'sequence_DNA' in selected_fields:
+        header.append("Sequence DNA")
+    if 'position_gene' in selected_fields:
+        header.append("Start")
+        header.append("End")
+    if 'gene_type' in selected_fields:
+        header.append("Type")
+    if 'gene' in selected_fields:
+        header.append("Gene")
+    if 'gene_symbol' in selected_fields:
+        header.append("Gene Symbol")
+    if 'sequence_protein' in selected_fields:
+        header.append("Sequence Protein")
+    if 'position_protein' in selected_fields:
+        header.append("Start")
+        header.append("End")
+    if 't_type' in selected_fields:
+        header.append("Transcript type")
+    if 'statut' in selected_fields:
+        header.append("Statut")
+    if 'description' in selected_fields:
+        header.append("Description")
+
+    writer.writerow(header)  # Écrire l'en-tête dans le fichier
+
+    # Écrire les résultats dans le fichier, en fonction des champs sélectionnés
+    for result_id in result_ids:
+        row = []
+        object = GeneProtein.objects.get(id=result_id)
+        prot = Protein.objects.get(id=result_id)
+        gene = Gene.objects.get(id=result_id)
+        annot = Annotation.objects.get(gene_protein=object)
+        if 'id' in selected_fields:
+            row.append(result_id)
+        if 'genome_id' in selected_fields:
+            row.append(object.chrom.genome.id)
+        if 'species' in selected_fields:
+            row.append(object.chrom.genome.species)
+        if 'chromosome' in selected_fields:
+            row.append(object.chrom.id)
+        if 'strand' in selected_fields:
+            row.append(object.strand)
+        if 'position_DNA' in selected_fields:
+            row.append(gene.start)
+            row.append(gene.end)
+        if 'sequence_DNA' in selected_fields:
+            row.append(gene.nucleotide_sequence)
+        if 'position_gene' in selected_fields:
+            row.append(gene.start)
+            row.append(gene.end)
+        if 'gene_type' in selected_fields:
+            row.append(annot.geneBiotype)
+        if 'gene' in selected_fields:
+            row.append(annot.gene)
+        if 'gene_symbol' in selected_fields:
+            row.append(annot.geneSymbol)
+        if 'sequence_protein' in selected_fields:
+            row.append(prot.protein_sequence)
+        if 'position_protein' in selected_fields:
+            row.append(prot.start)
+            row.append(prot.end)
+        if 't_type' in selected_fields:
+            row.append(annot.transcriptBiotype)
+        if 'statut' in selected_fields:
+            row.append(annot.status)
+        if 'description' in selected_fields:
+            row.append(annot.description)
+        
+        writer.writerow(row)
+
+    return response
       
