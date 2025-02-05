@@ -37,7 +37,7 @@ h1, h2 {
 
 
 .auth-title {
-    color: #007bff !important; /* Blue */
+    color: #007bff !important; 
 }
 
 .btn {
@@ -45,7 +45,6 @@ h1, h2 {
     font-weight: bold;
 }
 
-/* Adjust spacing */
 .section {
     margin-bottom: 110px; 
 }
