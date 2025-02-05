@@ -7,7 +7,6 @@ import django.utils.timezone
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -58,9 +57,9 @@ class Migration(migrations.Migration):
                 ('annotator', models.ForeignKey(blank=True, help_text='User who created this annotation', null=True, on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
             ],
             options={
-                'verbose_name': 'Annotation',
-                'verbose_name_plural': 'Annotations',
-                'permissions': [('validate_annotation', 'Can validate annotations'), ('see_hisory_annotation', 'Can view one genes annotations history')],
+                "verbose_name": "Annotation",
+                "verbose_name_plural": "Annotations",
+                "permissions": [("validate_annotation", "Can validate annotations")],
             },
         ),
         migrations.CreateModel(

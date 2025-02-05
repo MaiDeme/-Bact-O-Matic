@@ -2,7 +2,6 @@
 
 {% extends 'base.html' %}
 {% block content %}
-
 <div class="container mt-5">
     <div class="card shadow-lg p-4">
         <h1 class="text-center text-primary">🔬 Annotation for gene {{ gene_protein.id }}</h1>
@@ -29,9 +28,9 @@
                 {% if submited %}
                     <p><strong>Submission date :</strong> {{ object.submission_time }}</p>
                 {% endif %}
-                
 
-                {%if validated or rejected%}
+
+                {% if validated or rejected %}
                     <p><strong>Validator :</strong> {{ object.validator }}</p>
                     <p><strong> {% if validated %} Validation {% elif rejected%} Rejection {% endif %} date :</strong> {{ object.validation_time }}</p>
                 {% endif %}
@@ -44,7 +43,6 @@
             <p><strong>Imported at</strong> {{ object.created_at }} </p>
         {% endif %}
     </div>
-     
 <!-- Content of the annotation -->
 {%if users_annot_but_empty%}
     <p><br>This annotation has been assigned to you. You can start working on it now ! </p>
@@ -132,4 +130,5 @@
 {% endif %}
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
 {% endblock %}

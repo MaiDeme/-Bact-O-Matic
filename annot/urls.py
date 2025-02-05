@@ -35,4 +35,6 @@ urlpatterns = [
     path("api/chromosome/<str:chromosome_id>/segment/", views.get_chromosome_segment, name="get_chromosome_segment"),
     path("api/chromosome/<str:chromosome_id>/", views.get_genes, name="get_genes"),
     path("api/request-sequence/", views.request_annotation, name="request_sequence"),
+
+    path('download/', views.download_results, name='download_results'),
     ]

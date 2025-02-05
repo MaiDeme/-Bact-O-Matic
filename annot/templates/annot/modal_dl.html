@@ -1,0 +1,92 @@
+<!-- Modal pour sélectionner les champs à télécharger -->
+<div class="modal fade" id="downloadModal" tabindex="-1" aria-labelledby="downloadModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="downloadModalLabel">Sélectionnez les champs à télécharger</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form action="{% url 'annot:download_results' %}" method="GET">
+
+                    <!-- Champs à cocher pour sélectionner les éléments à télécharger -->
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="field_genome_id" name="fields" value="genome_id" checked>
+                        <label class="form-check-label" for="field_genome_id">Genome ID</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="species" name="fields" value="species" checked>
+                        <label class="form-check-label" for="species">Species</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="field_chromosome" name="fields" value="chromosome" checked>
+                        <label class="form-check-label" for="field_chromosome">Chromosome</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="field_id" name="fields" value="id" checked>
+                        <label class="form-check-label" for="field_id">ID</label>   
+                    </div>
+
+
+                    
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="field_sequence_dna" name="fields" value="sequence_dna">
+                        <label class="form-check-label" for="field_sequence_dna">Sequence (DNA)</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="position_gene" name="fields" value="position_gene">
+                        <label class="form-check-label" for="position_gene">Position (gene)</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="gene_type" name="fields" value="gene_type">
+                        <label class="form-check-label" for="gene_type">Gene Biotype</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="gene" name="fields" value="gene" checked>
+                        <label class="form-check-label" for="gene">Gene</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="gene_symbol" name="fields" value="gene_symbol">
+                        <label class="form-check-label" for="gene_symbol">Gene Symbol</label>
+                    </div>
+
+
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="field_sequence_protein" name="fields" value="sequence_protein">
+                        <label class="form-check-label" for="field_sequence_protein">Sequence (Protein)</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="position_protein" name="fields" value="position_protein" >
+                        <label class="form-check-label" for="position_protein">Position (protein)</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="t_type" name="fields" value="t_type">
+                        <label class="form-check-label" for="t_type">Transcript Biotype</label>
+                    </div>
+
+
+
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="Status" name="fields" value="status">
+                        <label class="form-check-label" for="Status">Annotation Status</label>
+                    </div>
+    
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="field_description" name="fields" value="description" checked>
+                        <label class="form-check-label" for="field_description">Description</label>
+                    </div>
+
+                    <!-- Passer les résultats à sauvegarder
+                    {% for result in results %}
+                        <input type="hidden" name="result_ids" value="{{ result.id }}">
+                    {% endfor %} -->
+
+                    <!-- Bouton pour soumettre le formulaire -->
+                    <div class="text-center mt-3">
+                        <button type="submit" class="btn btn-success">Télécharger</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

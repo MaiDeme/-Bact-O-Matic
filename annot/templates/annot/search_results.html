@@ -7,6 +7,16 @@
     <h1 class="text-center">🔍 Search Results</h1>
 
     {% if results %}
+        {% if results.0.type == "Gene/Protein"%}
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#downloadModal">
+                📥 Télécharger les résultats
+            </button>
+
+            <!-- Modal pour sélectionner les champs à télécharger -->
+            {% include 'annot/modal_dl.html' %}
+        {% endif %}
+            
+
         <div class="card shadow-lg p-4 mt-3">
             <h3 class="text-primary">Results Found: {{ results|length }}</h3>
 
