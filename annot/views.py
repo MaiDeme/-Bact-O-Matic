@@ -14,7 +14,9 @@ from django.utils.timezone import now
 from django.db.models import Q 
 from urllib.parse import urlencode
 from django.core.mail import send_mail
-
+from annot. tasks import run_blast_task 
+from django.shortcuts import render
+from .constants import AnnotationState
 import requests
 import threading
 import time
@@ -25,6 +27,7 @@ import re
 import csv
 from django.http import HttpResponse
 from annot.utils import search_method
+
 from .forms import (
     SignupForm,
     CustomUserUpdateForm,
@@ -44,11 +47,7 @@ from .models import (
     BlastTask
 )
 
-from annot. tasks import run_blast_task 
 
-from django.shortcuts import render
-
-from .constants import AnnotationState
 
 
 def confirm_logout(request):
@@ -633,7 +632,7 @@ def request_annotation(request):
 ##################################### 
 BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
 
-
+@login_required
 def blast_search(request):
     default_program = 'blastn'
    
@@ -713,6 +712,7 @@ def blast_uniprot_search(request):
 # Views for Search
 ##################################### 
 # view to search into the database for information provided by the user
+@login_required
 def genome_search_view(request):
     form = GenomeSearchForm(request.GET or None)
     results = None

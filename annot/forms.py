@@ -61,6 +61,7 @@ class SignupForm(UserCreationForm):
         return user
 
 
+
 class CustomUserUpdateForm(forms.ModelForm):
     email = forms.EmailField(
         label="Email Address",
