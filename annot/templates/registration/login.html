@@ -1,46 +1,91 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Log In{% endblock %}
 
 {% block content %}
-<div class="container vh-100 d-flex align-items-center justify-content-center">
-    <div class="card shadow-lg p-4" style="max-width: 450px; width: 100%;">
-        <h2 class="text-center text-primary mb-3">🔐 Log In</h2>
+<style>
+    body {
+        background: url("{% static 'images/background.gif' %}") no-repeat center center fixed;
+        background-size: cover;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
 
-        <!-- Display error messages in an alert box -->
-        {% if form.errors %}
+    .container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh; /* Ensures full height */
+        width: 100%;
+    }
+
+    .overlay {
+        background: rgba(255, 255, 255, 0.85); /* Light white overlay */
+        border-radius: 15px;
+        padding: 40px;
+        text-align: center;
+        max-width: 450px;
+        width: 100%;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Title styling */
+    h2 {
+        font-weight: bold;
+    }
+
+    /* Button styling */
+    .btn {
+        font-size: 1.2rem;
+        font-weight: bold;
+    }
+</style>
+
+<!-- Login Form  -->
+<div class="container">
+    <div class="overlay">
+        <h2 class="text-primary"> Log In</h2>
+
+        <!-- Display error messages -->
+        {% if messages %}
         <div class="alert alert-danger">
-            <strong>⚠️ Invalid login credentials.</strong> Please try again.
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
         </div>
         {% endif %}
 
         <form method="post" action="{% url 'login' %}">
             {% csrf_token %}
-
             <div class="mb-3">
-                <label for="{{ form.username.id_for_label }}" class="form-label">Email</label>
+                {{ form.username.label_tag }}
                 {{ form.username }}
             </div>
 
             <div class="mb-3">
-                <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
+                {{ form.password.label_tag }}
                 {{ form.password }}
             </div>
 
             <input type="hidden" name="next" value="{{ next }}">
 
             <div class="d-grid">
-                <button type="submit" class="btn btn-lg btn-primary"> Log In</button>
+                <button type="submit" class="btn btn-lg btn-primary">Log In</button>
             </div>
         </form>
 
         <!-- Password Reset & Sign Up Links -->
         <div class="mt-4 text-center">
-            <p><a href="{% url 'password_reset' %}" class="text-danger"> Forgot password?</a></p>
+            <p><a href="{% url 'password_reset' %}" class="text-primary">Forgot password?</a></p>
             <p class="text-muted">No account? 
-                <a href="{% url 'annot:signup' %}" class="btn btn-outline-success btn-sm">➕ Sign Up</a>
+                <a href="{% url 'annot:signup' %}" class="btn btn-outline-success btn-sm">Sign Up</a>
             </p>
         </div>
     </div>
 </div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
 {% endblock %}

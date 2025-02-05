@@ -1,16 +1,55 @@
 {% extends 'base.html' %}
-{% block content %}
+{% load static %}
 
-<div class="container mt-5 text-center">
-    <div class="card shadow-sm border-0 p-4 mx-auto" style="max-width: 400px;">
-        <h2 class="text-danger mb-3">🚪 Log Out</h2>
+{% block title %}Log Out{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        background: url("{% static 'images/background.gif' %}") no-repeat center center fixed;
+        background-size: cover;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .logout-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        width: 100%;
+    }
+
+    .logout-box {
+        background: rgba(255, 255, 255, 0.85); /* Light white overlay */
+        border-radius: 15px;
+        padding: 40px;
+        text-align: center;
+        max-width: 400px;
+        width: 100%;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn {
+        font-size: 1.2rem;
+        font-weight: bold;
+    }
+</style>
+
+<!-- Full-screen centered logout box -->
+<div class="logout-container">
+    <div class="logout-box">
+        <h2 class="text-danger mb-3"> Log Out</h2>
         <p class="text-muted">Are you sure you want to log out?</p>
         <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{% url 'login' %}">
-            <button type="submit" class="btn btn-danger btn-block d-block w-100">Log Out</button>
+            <button type="submit" class="btn btn-danger w-100">Log Out</button>
         </form>
     </div>
 </div>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
 {% endblock %}
