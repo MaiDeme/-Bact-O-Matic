@@ -13,6 +13,7 @@ from django.http import HttpResponseForbidden, JsonResponse,HttpResponse
 from django.utils.timezone import now
 from django.db.models import Q 
 from urllib.parse import urlencode
+from django.core.mail import send_mail
 
 import requests
 import threading
@@ -501,9 +502,19 @@ def assess_annotation(request, gene_protein_id, annotation_id):
 
         if action == "validate":
             annotation.status = AnnotationState.VALIDATED
+            send_mail("BACT-O-MATIC: Annotation validated",
+                    f"Hello {annotation.annotator.first_name},\n\nYour annotation {annotation.id} has been validated by {request.user.first_name}.\n\nBest regards,\nBACT-O-MATIC",
+                    "bact.o.matic@gmail.com",
+                    [annotation.annotator.email],
+                    fail_silently=False )
             messages.success(request, "Annotation has been validated successfully.")
         elif action == "reject":
             annotation.status = AnnotationState.REJECTED
+            send_mail("BACT-O-MATIC: Annotation validated",
+                f"Hello {annotation.annotator.first_name},\n\nYour annotation {annotation.id} has been rejected by {request.user.first_name}.\n\nBest regards,\nBACT-O-MATIC",
+                "bact.o.matic@gmail.com",
+                [annotation.annotator.email],
+                fail_silently=False)
             messages.warning(request, "Annotation has been rejected.")
         else:
             messages.error(request, "Invalid action.")
