@@ -28,6 +28,10 @@ button:hover {
 
 /* Effet on click */
 button:focus, button:active {
-    box-shadow: 0 0 10px rgba(13, 110, 253, 0.5); /* Ombre plus forte au focus */
-    outline: none; /* Supprime le contour par défaut */
+    box-shadow: 0 0 10px rgba(13, 110, 253, 0.5); 
+    outline: none; 
+}
+
+.sidebar .navbar-brand i {
+    font-size: 40px;
 }
