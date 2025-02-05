@@ -1,3 +1,8 @@
+![Version](https://img.shields.io/badge/Version-v1.00-blue?style=flat-square)
+![Django](https://img.shields.io/badge/Django-4.2.17-green?style=flat-square&logo=django)
+![SQLite](https://img.shields.io/badge/SQLite-3-red?style=flat-square&logo=sqlite)
+
+
 # BACT-O-MATIC
 
 Contributors :
