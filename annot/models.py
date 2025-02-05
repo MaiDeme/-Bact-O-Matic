@@ -91,13 +91,14 @@ class CustomUser(AbstractUser):
                 self.assign_annotation()
         else:
             raise ValueError("User must have a role set before saving.")
+        
+        super().save(*args, **kwargs)  # Save again to persist changes
         send_mail(
             "BACT-O-MATIC: New user registration",
             f"Hello {self.first_name},\n\nYour account has been created successfully.\n\nBest regards,\nBACT-O-MATIC",
             "bact.o.matic@gmail.com",
             [self.email],
             fail_silently=False)
-        super().save(*args, **kwargs)  # Save again to persist changes
 
     
     max_sequences = 50
