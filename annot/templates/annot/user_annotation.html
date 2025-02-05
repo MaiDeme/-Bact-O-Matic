@@ -18,10 +18,10 @@
             🔄 Request More Sequences (Random)
         </button>
 
-        <button id="pick_sequence" class = "btn btn-outline-primary btn-lg" onclick="location.href='annot/pick_annotation'">
-            🔄 Pick Specific Sequence 
-        </button>
-
+        <a href="{% url 'annot:user_annotation_pick' %}" class="btn btn-outline-primary btn-lg">
+            🔄 Pick Specific Sequence
+        </a>
+    
     </div>
 
     <!-- Annotations en cours -->
