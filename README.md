@@ -1,3 +1,8 @@
+![Version](https://img.shields.io/badge/Version-v1.00-blue?style=flat-square)
+![Django](https://img.shields.io/badge/Django-4.2.17-green?style=flat-square&logo=django)
+![SQLite](https://img.shields.io/badge/SQLite-3-red?style=flat-square&logo=sqlite)
+
+
 # BACT-O-MATIC
 
 Contributors :
@@ -18,7 +23,37 @@ Beyond local database searches, **Bact-O-Matic** also supports external queries 
 
 By offering a streamlined workflow for genome exploration and annotation, **Bact-O-Matic** aims to enhance the accessibility and usability of bacterial genomic data for the scientific community.  
 
-## 2. Setup and usage commands.
+## 2. Environment Setup.
+
+First clone the repository in your working directory :
+```bash 
+git clone git@github.com:noemie-bozier/Bact-O-Matic.git
+cd Bact-O-Matic
+```
+
+If you don't already have virtualenv installed run the following command:
+```bash 
+pip install virtualenv
+```
+
+
+To create your new environment run the following command :
+```bash 
+virtualenv .venv
+```
+
+Then run the following command to enter the virtual environment :
+```bash 
+source .venv/bin/activate 
+```
+
+To install the requirements in the current environment :
+```bash 
+pip install -r requirements.txt
+```
+
+## 3. Running the Application.
+
 Make sure your schema is up to date by running the following commands :
 ```bash 
 python manage.py makemigrations
