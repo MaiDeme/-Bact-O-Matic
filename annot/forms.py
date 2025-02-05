@@ -5,11 +5,48 @@ import re
 from django.core.exceptions import ValidationError
 from urllib.parse import unquote
 
+
 class SignupForm(UserCreationForm):
     role = forms.ChoiceField(
-        choices=CustomUser.ROLE_CHOICES,  # Use choices from the model
+        choices=CustomUser.ROLE_CHOICES,  
         label="Role",
         required=True,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
+    email = forms.EmailField(
+        label="Email Address",
+        required=True,
+        error_messages={'required': 'Please enter your email address!'},
+        widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Enter your email (required)'}),
+    )
+
+    first_name = forms.CharField(
+        label="First Name",
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your first name (optional)'}),
+    )
+
+    last_name = forms.CharField(
+        label="Last Name",
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your last name (optional)'}),
+    )
+
+    phone_number = forms.CharField(
+        label="Phone Number",
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your phone number (optional)'}),
+    )
+
+    password1 = forms.CharField(
+        label="Password",
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Create a password'}),
+    )
+
+    password2 = forms.CharField(
+        label="Confirm Password",
+        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Confirm your password'}),
     )
 
     class Meta:
@@ -17,18 +54,50 @@ class SignupForm(UserCreationForm):
         fields = ('email', 'first_name', 'last_name', 'phone_number', 'role', 'password1', 'password2')
 
     def save(self, commit=True):
-        # Save the role with the rest of the form data
         user = super().save(commit=False)
         user.role = self.cleaned_data['role']
         if commit:
-            user.save()  # Call the save method of CustomUser
-    
+            user.save()  # Save the user
         return user
 
+
+
 class CustomUserUpdateForm(forms.ModelForm):
+    email = forms.EmailField(
+        label="Email Address",
+        required=True,
+        widget=forms.EmailInput(attrs={'class': 'form-control', 'readonly': 'readonly'}),
+    )
+
+    first_name = forms.CharField(
+        label="First Name",
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your first name'}),
+    )
+
+    last_name = forms.CharField(
+        label="Last Name",
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your last name'}),
+    )
+
+    phone_number = forms.CharField(
+        label="Phone Number",
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your phone number'}),
+    )
+
+    role = forms.ChoiceField(
+        choices=CustomUser.ROLE_CHOICES,  
+        label="Role",
+        required=True,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
     class Meta:
         model = CustomUser
-        fields = ["email", "first_name", "last_name", "phone_number", 'role']  
+        fields = ["email", "first_name", "last_name", "phone_number", 'role']
+ 
 
 
 
@@ -83,48 +152,63 @@ class BlastUniprotForm(forms.Form):
         max_length=5000,
     )
 
-    
-
+# Class that contains the search form and the cleaning functions to be applied
 class GenomeSearchForm(forms.Form):
     output_type = forms.ChoiceField(
-        label='Search in',
+        label='🔍 Search in',
         choices=[('genome', 'Genome'), ('gene_protein', 'Gene/Protein')],
         required=True,
+        widget=forms.Select(attrs={'class': 'form-select'}),
     )
+
     sequence = forms.CharField(
-        label='Sequence:',
+        label='🧬 Sequence:',
         required=False,  
-        widget=forms.Textarea(attrs={'placeholder': 'DNA (ATGCN) or protein sequences (ACDEFGHIKLMNPQRSTVWY). For motif searches, use "%" (e.g., ATGC, %ATGC%, or ATGC%)'}),
+        widget=forms.Textarea(attrs={
+            'class': 'form-control', 
+            'placeholder': 'Enter DNA (ATGCN) or protein sequences (ACDEFGHIKLMNPQRSTVWY). Use "%" for motif searches (e.g., ATGC, %ATGC%, ATGC%).',
+            'rows': 3
+        }),
     )
+
     species = forms.CharField(
-        label='Species',
+        label='🌍 Species',
         required=False,
         max_length=255,
-        widget=forms.TextInput(attrs={'placeholder': 'Enter species name'}),
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter species name'}),
     )
+
     chromosome = forms.CharField(
-        label='Chromosome',
+        label='🧬 Chromosome',
         required=False,
         max_length=255,
-        widget=forms.TextInput(attrs={'placeholder': 'Enter chromosome ID'}),
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter chromosome ID'}),
     )
+
     transcript = forms.CharField(
-        label='Transcript',
+        label='📜 Transcript',
         required=False,
         max_length=255,
-        widget=forms.TextInput(attrs={'placeholder': 'Enter transcript ID'}),
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter transcript ID'}),
     )
+
     gene = forms.CharField(
-        label='Gene',
+        label='🧬 Gene',
         required=False,
         max_length=255,
-        widget=forms.TextInput(attrs={'placeholder': 'Enter gene ID or symbol'}),
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter gene ID or symbol'}),
     )
+
     description = forms.CharField(
-        label='Description',
+        label='📝 Description',
         required=False,
-        widget=forms.Textarea(attrs={'placeholder': 'Enter gene/protein function'}),
+        widget=forms.Textarea(attrs={
+            'class': 'form-control', 
+            'placeholder': 'Enter gene/protein function',
+            'rows': 2
+        }),
     )
+
 
     def clean_sequence(self):
         """

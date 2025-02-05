@@ -8,6 +8,8 @@ from django.utils.timezone import now
 from jsonschema import ValidationError
 from .constants import AnnotationState
 
+from django.core.mail import send_mail
+
 import random
 
 ##################################
@@ -89,15 +91,20 @@ class CustomUser(AbstractUser):
                 self.assign_annotation()
         else:
             raise ValueError("User must have a role set before saving.")
-
+        
         super().save(*args, **kwargs)  # Save again to persist changes
+        send_mail(
+            "BACT-O-MATIC: New user registration",
+            f"Hello {self.first_name},\n\nYour account has been created successfully.\n\nBest regards,\nBACT-O-MATIC",
+            "bact.o.matic@gmail.com",
+            [self.email],
+            fail_silently=False)
 
     
     max_sequences = 50
 
     def assign_annotation(self):
         if self.role in ["annotator", "validator"]:
-            print("Sequences assignés")
             annotations_assigned = Annotation.objects.filter(annotator=self,status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING,AnnotationState.NOT_ANNOTATED]).count()
             remaining_annotations = self.max_sequences - annotations_assigned
 
@@ -110,6 +117,13 @@ class CustomUser(AbstractUser):
                     annotation.annotator = self
                     annotation.status = AnnotationState.NOT_ANNOTATED
                     annotation.save()
+                send_mail(
+                    "BACT-O-MATIC: New annotations assigned",
+                    f"Hello {self.first_name},\n\nYou have been assigned {remaining_annotations} new sequences to annotate.\n\nBest regards,\nBACT-O-MATIC",
+                    "bact.o.matic@gmail.com",
+                    [self.email],
+                    fail_silently=False,
+                )
                 Annotation.objects.bulk_update(annotation_to_assign, ["annotator", "status"])
                 
     def __str__(self):

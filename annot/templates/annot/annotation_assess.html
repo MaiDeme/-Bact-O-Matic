@@ -1,21 +1,46 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h2>Assess Annotation</h2>
-<p><strong>Gene:</strong> {{ annotation.gene }}</p>
-<p><strong>Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
-<p><strong>Gene Biotype:</strong> {{ annotation.geneBiotype }}</p>
-<p><strong>Transcript Biotype:</strong> {{ annotation.transcriptBiotype }}</p>
-<p><strong>Description:</strong> {{ annotation.description }}</p>
+<div class="container mt-5">
+    <div class="card shadow-lg p-4">
+        <h1 class="text-center text-primary">📝 Assess Annotation</h1>
 
-<form method="post">
-    {% csrf_token %}
-    <label for="validation_comment">Add a comment (optional):</label>
-    <textarea name="validation_comment" rows="3">{{ annotation.validation_comment }}</textarea>
+        <!-- Annotation Details -->
+        <div class="card p-3">
+            <h4 class="text-info">🔬 Annotation Details</h4>
+            <p><strong>🧬 Gene:</strong> {{ annotation.gene }}</p>
+            <p><strong>🔖 Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
+            <p><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
+            <p><strong>📝 Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
+            <p><strong>📄 Description:</strong> {{ annotation.description }}</p>
+        </div>
 
-    <button type="submit" name="action" value="validate" class="btn btn-success">Validate</button>
-    <button type="submit" name="action" value="reject" class="btn btn-danger">Reject</button>
-</form>
+        <!-- Validation Form -->
+        <div class="mt-4">
+            <h4 class="text-secondary">💬 Add Validation Comment (Optional)</h4>
+            <form method="post">
+                {% csrf_token %}
+                <textarea name="validation_comment" class="form-control" rows="3" placeholder="Write a comment...">{{ annotation.validation_comment }}</textarea>
 
-<a href="{% url 'annot:annotation_detail' gene_protein_id=gene_protein_id annotation_id=annotation.id %}">Cancel</a>
+                <div class="d-flex justify-content-center gap-3 mt-4">
+                    <button type="submit" name="action" value="validate" class="btn btn-success">
+                        ✅ Validate
+                    </button>
+                    <button type="submit" name="action" value="reject" class="btn btn-danger">
+                        ❌ Reject
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Cancel Button -->
+        <div class="text-center mt-3">
+            <a href="{% url 'annot:annotation_detail' gene_protein_id=gene_protein_id annotation_id=annotation.id %}" class="btn btn-secondary">
+                🔙 Cancel
+            </a>
+        </div>
+    </div>
+</div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
 {% endblock %}

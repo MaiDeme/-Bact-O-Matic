@@ -13,7 +13,10 @@ from django.http import HttpResponseForbidden, JsonResponse,HttpResponse
 from django.utils.timezone import now
 from django.db.models import Q 
 from urllib.parse import urlencode
-
+from django.core.mail import send_mail
+from annot. tasks import run_blast_task 
+from django.shortcuts import render
+from .constants import AnnotationState
 import requests
 import threading
 import time
@@ -24,6 +27,7 @@ import re
 import csv
 from django.http import HttpResponse
 from annot.utils import search_method
+
 from .forms import (
     SignupForm,
     CustomUserUpdateForm,
@@ -43,11 +47,7 @@ from .models import (
     BlastTask
 )
 
-from annot. tasks import run_blast_task 
 
-from django.shortcuts import render
-
-from .constants import AnnotationState
 
 # view for the home page
 def home_view(request):
@@ -501,9 +501,19 @@ def assess_annotation(request, gene_protein_id, annotation_id):
 
         if action == "validate":
             annotation.status = AnnotationState.VALIDATED
+            send_mail("BACT-O-MATIC: Annotation validated",
+                    f"Hello {annotation.annotator.first_name},\n\nYour annotation {annotation.id} has been validated by {request.user.first_name}.\n\nBest regards,\nBACT-O-MATIC",
+                    "bact.o.matic@gmail.com",
+                    [annotation.annotator.email],
+                    fail_silently=False )
             messages.success(request, "Annotation has been validated successfully.")
         elif action == "reject":
             annotation.status = AnnotationState.REJECTED
+            send_mail("BACT-O-MATIC: Annotation validated",
+                f"Hello {annotation.annotator.first_name},\n\nYour annotation {annotation.id} has been rejected by {request.user.first_name}.\n\nBest regards,\nBACT-O-MATIC",
+                "bact.o.matic@gmail.com",
+                [annotation.annotator.email],
+                fail_silently=False)
             messages.warning(request, "Annotation has been rejected.")
         else:
             messages.error(request, "Invalid action.")
@@ -610,7 +620,7 @@ def request_annotation(request):
 ##################################### 
 BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
 
-
+@login_required
 def blast_search(request):
     default_program = 'blastn'
    
@@ -690,6 +700,7 @@ def blast_uniprot_search(request):
 # Views for Search
 ##################################### 
 # view to search into the database for information provided by the user
+@login_required
 def genome_search_view(request):
     form = GenomeSearchForm(request.GET or None)
     results = None

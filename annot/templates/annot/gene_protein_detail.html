@@ -22,22 +22,22 @@
         <a href="/blast/?id_seq={{object.id}}" target="_blank" 
             class="btn btn-primary btn-lg text-white d-flex align-items-center"
             data-bs-toggle="tooltip" data-bs-placement="top" title="Align the sequence with all available databases in NCBI BLAST">
-            <span class="me-2">🔍</span> BLAST 
+            <span class="me-2">🔍</span> <strong> BLAST </strong>
         </a>
 
         {% if validated_annot %}
             <!-- BV-BRC -->
             <a href="https://www.bv-brc.org/search/?keyword(%22{{annotation.gene}}%22)" target="_blank" 
-            class="btn btn-dark btn-lg text-white d-flex align-items-center"
+            class="btn btn-primary btn-lg text-white d-flex align-items-center"
             data-bs-toggle="tooltip" data-bs-placement="top" title="Search for information about this gene with BV-BRC, a comprehensive resource for bacterial and viral infectious disease research. You will be redirected to all resources related to genes with same name as this one.">
-                <span class="me-2">🔍</span> BV-BRC
+                <span class="me-2">🔍</span> <strong> BV-BRC </strong>
             </a>
 
             <!-- UniProt -->
             <a href="https://www.uniprot.org/uniprotkb?query={{annotation.gene}}" target="_blank" 
-            class="btn btn-secondary btn-lg text-white d-flex align-items-center"
+            class="btn btn-primary btn-lg text-white d-flex align-items-center"
             data-bs-toggle="tooltip" data-bs-placement="top" title="Search for information about this gene with UniProt. You will be redirected to all gene products with the same name. You will be able to access UniProt information for your gene and those of other organisms to compare.">
-                <span class="me-2">🔍</span> UniProt
+                <span class="me-2">🔍</span> <strong> UniProt </strong>
             </a>
         {% endif %}
     </div>
