@@ -1,12 +1,11 @@
 <!-- Display a list of annotations -->
-
 {% extends 'base.html' %}
 {% block content %}
 
 <div class="container mt-5">
     <h1 class="text-primary text-center mb-4">📜 Annotations</h1>
 
-    <!-- Liste des annotations -->
+    <!-- List of Annotations -->
     <div class="row">
         {% for annotation in page_obj %}
             <div class="col-md-6 mb-3">
@@ -21,7 +20,18 @@
                         </h5>
                         <p class="card-text">
                             <i class="far fa-calendar-alt"></i> {{ annotation.created_at|date:"d M Y" }}<br>
-                            <i class="fas fa-tag"></i> Status: <span class="badge bg-info">{{ annotation.get_status_display }}</span>
+                            <i class="fas fa-tag"></i> Status: 
+
+                            <!-- Dynamic Badge Color Based on Status -->
+                            <span class="badge 
+                                {% if annotation.get_status_display == 'Validated' %} bg-success 
+                                {% elif annotation.get_status_display == 'In work' %} bg-warning 
+                                {% elif annotation.get_status_display == 'Pending' %} bg-info 
+                                {% elif annotation.get_status_display == 'Rejected' %} bg-danger 
+                                {% elif annotation.get_status_display == 'Not Annotated' %} bg-secondary 
+                                {% else %} bg-dark {% endif %}">
+                                {{ annotation.get_status_display }}
+                            </span>
                         </p>
                     </div>
                 </div>
@@ -32,6 +42,10 @@
             </div>
         {% endfor %}
     </div>
+
+
+
+
 
     <!-- Pagination -->
     {% if page_obj.paginator.num_pages > 1 %}
