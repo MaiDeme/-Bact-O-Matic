@@ -13,10 +13,16 @@
     <h1 class="text-center text-primary">📑 My Annotations</h1>
 
     <!-- Bouton pour demander plus de séquences -->
-    <div class="text-center my-4">
+    <div class="d-flex justify-content-center my-4">
         <button id="request-sequence-btn" class="btn btn-outline-primary btn-lg">
-            🔄 Request More Sequences
+            🔄 Request More Sequences (Random)
         </button>
+
+        <button id="pick_sequence" class = "btn btn-outline-primary btn-lg">
+            <a href="{% url 'annot:pick_annotation' %}" class="text-decoration-none"> 🔄 Pick Specific Sequence </a>
+            
+        </button>
+
     </div>
 
     <!-- Annotations en cours -->

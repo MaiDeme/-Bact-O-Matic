@@ -50,6 +50,10 @@ from django.shortcuts import render
 
 from .constants import AnnotationState
 
+
+def confirm_logout(request):
+    if request.method == "POST":
+        return render(request, "registration/confirm_logout.html")
 # view for the home page
 def home_view(request):
     return render(request, "annot/home.html")
@@ -566,7 +570,14 @@ def user_annotations_view(request):
         "totals": totals,
     })
 
- 
+@login_required
+@permission_required
+def pick_annotation_view(request):
+    # Display the list of annotations that are not link to a annotator
+    # comprend les annotations empty, celles abandonnées par l'utilisateur et celle rejetés car impossible à annoter
+    annotations = Annotation.objects.filter(annotator=None, status__in=[0, 4, 5, 6])
+    
+
 # View to display annotations written/validated by a user filtered by annotation status
 def user_annotation_list_view(request, filter_type):
     user = request.user
@@ -615,6 +626,7 @@ def request_annotation(request):
             return JsonResponse({"success": True, "message": "New sequences assigned!"})
 
     return JsonResponse({"success": False, "message": "You are not authorized to request sequences."})
+
 
 #####################################
 # Views for BLAST

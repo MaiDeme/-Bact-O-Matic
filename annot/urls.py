@@ -14,6 +14,7 @@ urlpatterns = [
 
     path("my-annotations/", views.user_annotations_view, name="user_annotations"),
     path("my-annotations/<str:filter_type>/", views.user_annotation_list_view, name="user_annotation_list"),
+    path("annotation-pick/", views.pick_annotation_view, name="pick_annotation"),
 
     path("gene/<str:pk>/", views.GeneProteinDetailView.as_view(), name="gene_protein_detail"),
     path("gene/<str:gene_protein_id>/annotation/", views.gene_annotation_list_view ,name="gene_annotation_list"),
@@ -41,4 +42,6 @@ urlpatterns = [
     path("api/request-sequence/", views.request_annotation, name="request_sequence"),
 
     path('download/', views.download_results, name='download_results'),
+
+    path('confirm_logout/', views.confirm_logout, name='confirm_logout'),
     ]
