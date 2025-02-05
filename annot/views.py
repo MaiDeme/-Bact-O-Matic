@@ -502,15 +502,15 @@ def assess_annotation(request, gene_protein_id, annotation_id):
         if action == "validate":
             annotation.status = AnnotationState.VALIDATED
             send_mail("BACT-O-MATIC: Annotation validated",
-                    f"Hello {annotation.annotator.first_name},\n\nYour annotation {annotation.id} has been validated by {request.user.first_name}.\n\nBest regards,\nBACT-O-MATIC",
+                    f"Hello {annotation.annotator.first_name},\n\nYour annotation for the gene : {annotation.gene_protein.id} has been validated by {request.user.first_name}.\n\nBest regards,\nBACT-O-MATIC",
                     "bact.o.matic@gmail.com",
                     [annotation.annotator.email],
                     fail_silently=False )
             messages.success(request, "Annotation has been validated successfully.")
         elif action == "reject":
             annotation.status = AnnotationState.REJECTED
-            send_mail("BACT-O-MATIC: Annotation validated",
-                f"Hello {annotation.annotator.first_name},\n\nYour annotation {annotation.id} has been rejected by {request.user.first_name}.\n\nBest regards,\nBACT-O-MATIC",
+            send_mail("BACT-O-MATIC: Annotation rejected",
+                f"Hello {annotation.annotator.first_name},\n\nYour annotation for the gene {annotation.gene_protein.id} has been rejected by {request.user.first_name}.\n\nBest regards,\nBACT-O-MATIC",
                 "bact.o.matic@gmail.com",
                 [annotation.annotator.email],
                 fail_silently=False)
@@ -628,9 +628,9 @@ def blast_search(request):
     if request.method == 'POST' : 
         form = BlastForm(request.POST)
         if form.is_valid():
-            sequence = form.cleaned_data['sequence']
+            sequence = form.clean_sequence['sequence']
             database = request.POST.get('database')
-            program = form.cleaned_data['program']
+            program = form.clean_sequence['program']
 
             task = BlastTask.objects.create(sequence=sequence,database=database,status='PENDING')
 

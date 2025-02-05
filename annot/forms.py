@@ -23,7 +23,7 @@ class SignupForm(UserCreationForm):
 
     first_name = forms.CharField(
         label="First Name",
-        required=False,
+        required=True,
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your first name (optional)'}),
     )
 
@@ -128,23 +128,45 @@ class AnnotationForm(forms.ModelForm):
 
 class BlastForm(forms.Form):
     PROGRAM_CHOICES = [
-        ('blastn','BLASTN'),
-        ('blastp','BLASTP'),
+        ('blastn', 'BLASTN (DNA vs DNA)'),
+        ('blastp', 'BLASTP (Protein vs Protein)'),
     ]
+
     program = forms.ChoiceField(
         choices=PROGRAM_CHOICES,
-        widget=forms.RadioSelect,
-        label='Program',
+        widget=forms.RadioSelect(attrs={'class': 'form-check-input'}),
+        label="🔍 Select BLAST Program",
         initial='blastn',
-        help_text="Select the BLAST program to use."
+        help_text="Choose between BLASTN for nucleotide sequences and BLASTP for protein sequences."
     )
 
     sequence = forms.CharField(
-        widget=forms.Textarea(attrs={'placeholder': 'Enter your sequence here'}),
-        label="DNA Sequence",
+        widget=forms.Textarea(attrs={
+            'class': 'form-control',
+            'rows': 6,
+            'placeholder': 'Enter your DNA or protein sequence here...',
+        }),
+        label="🧬 Input Sequence",
         max_length=5000,
-        help_text="Paste yout DNA sequence here (max 5000 characters)."
+        help_text="Paste your DNA or protein sequence here (max 5000 characters)."
     )
+
+    def clean_sequence(self):
+        """Ensures the sequence contains only valid DNA or protein characters."""
+        sequence = self.cleaned_data.get('sequence', '').strip().upper()
+
+        # Regular expressions for validation
+        dna_pattern = re.compile(r'^[ATGCN\s]+$', re.IGNORECASE)  # DNA
+        protein_pattern = re.compile(r'^[ACDEFGHIKLMNPQRSTVWY\s]+$', re.IGNORECASE)  # Protein
+
+        # Determine validation rule based on program choice
+        program = self.cleaned_data.get('program')
+        if program == 'blastn' and not dna_pattern.match(sequence):
+            raise forms.ValidationError("⚠️ Invalid DNA sequence! Use only A, T, G, C, or N.")
+        elif program == 'blastp' and not protein_pattern.match(sequence):
+            raise forms.ValidationError("⚠️ Invalid Protein sequence! Use only valid amino acid symbols.")
+
+        return sequence
 
 class BlastUniprotForm(forms.Form):
     gene_name = forms.CharField(
