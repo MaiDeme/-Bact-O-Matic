@@ -28,7 +28,7 @@
                 <a href="{% url 'annot:user_annotations' %}" class="btn btn-outline-success btn-lg">
                     📄 My Annotations
                 </a>
-                <form action="{% url 'logout' %}" method="post">
+                <form action="{% url 'annot:confirm_logout' %}" method="post">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-danger btn-lg">🚪 Log Out</button>
                 </form>

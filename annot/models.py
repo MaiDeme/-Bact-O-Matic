@@ -85,20 +85,21 @@ class CustomUser(AbstractUser):
             self.user_permissions.set(group.permissions.all())
 
             self.refresh_from_db()  # Reload user to apply changes
-
-            # Assign annotations if user is annotator or validator
-            if self.role == "annotator" or self.role == "validator":
-                self.assign_annotation()
+            if not self.pk: # Check if user is already saved
+                # Assign annotations if user is annotator or validator
+                if self.role == "annotator" or self.role == "validator":
+                    self.assign_annotation()
+                send_mail(
+                    "BACT-O-MATIC: New user registration",
+                    f"Hello {self.first_name},\n\nYour account has been created successfully.\n\nBest regards,\nBACT-O-MATIC",
+                    "bact.o.matic@gmail.com",
+                    [self.email],
+                    fail_silently=False)
         else:
             raise ValueError("User must have a role set before saving.")
         
         super().save(*args, **kwargs)  # Save again to persist changes
-        send_mail(
-            "BACT-O-MATIC: New user registration",
-            f"Hello {self.first_name},\n\nYour account has been created successfully.\n\nBest regards,\nBACT-O-MATIC",
-            "bact.o.matic@gmail.com",
-            [self.email],
-            fail_silently=False)
+       
 
     
     max_sequences = 50
