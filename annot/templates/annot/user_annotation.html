@@ -104,8 +104,31 @@
                     </li>
                 </ul>
             </div>
+
+
+            {% if request.user.role == "validator" %}
+                <!-- Annotations en attente de validation par un validateur -->
+                <div class="card shadow-sm p-4 mb-4">
+                    <h2 class="text-warning"><i class="fas fa-hourglass-half"></i> Pending Annotations</h2>
+                    <ul class="list-group">
+                        <li class="list-group-item">
+                            <strong>📌 Submit by others :</strong>
+                            <span class="badge bg-secondary">{{ totals.pending_validation }}</span>
+                            <a href="{% url 'annot:user_annotation_list' 'pending_validation' %}" class="text-decoration-none"> See all </a>
+                            <ul class="mt-2">
+                                {% for annotation in previews.pending_validation %}
+                                    <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
+                                        {{ annotation.gene_protein }}
+                                    </a></li>
+                                {% endfor %}
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            {% endif %}
         </div>
     </div>
+
 
     {% if request.user.role == "validator" %}
     <!-- Annotations revues par le validateur -->

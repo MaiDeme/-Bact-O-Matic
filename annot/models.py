@@ -365,6 +365,7 @@ class AnnotationManager(models.Manager):
 
     def validated_by_user(self, user, status=None):
         return self.get_queryset().filter_by_validator(user).filter_by_status(status)
+    
 
 
 class Annotation(models.Model):
@@ -444,6 +445,8 @@ class Annotation(models.Model):
             annotations.update({
                 "validated_by_me": Annotation.objects.validated_by_user(user, [3]), #VALIDATED
                 "rejected_by_me": Annotation.objects.validated_by_user(user, [4]), #REJECTED
+                "pending_validation": Annotation.objects.filter_by_status([2]) \
+                    .exclude(id__in=Annotation.objects.annotated_by_user(user, [2]).values_list('id', flat=True)), #PENDING
             })
 
         return annotations
