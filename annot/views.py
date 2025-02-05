@@ -269,23 +269,24 @@ class GeneProteinDetailView(LoginRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
         geneprotein = self.object
         user = self.request.user
+        current_status = geneprotein.current_status
         context["gene"] = Gene.objects.get(id=geneprotein.id)
         context["protein"] = Protein.objects.get(id=geneprotein.id)
 
         context["annotation"] = geneprotein.current_annotation
 
         # if there isn't any annotation (status EMPTY), or it is REJECTED or ABANDONED, and no one is working on it
-        context["no_annotation"] = (geneprotein.current_status == AnnotationState.EMPTY) | (geneprotein.current_status == AnnotationState.ABANDONED) | (geneprotein.current_status == AnnotationState.REJECTED)
+        context["no_annotation"] = (current_status == AnnotationState.EMPTY) | (current_status == AnnotationState.ABANDONED) | (current_status == AnnotationState.REJECTED)
         # if the current annotation is empty
-        context["empty_annot"] = (geneprotein.current_status == AnnotationState.EMPTY) 
+        context["empty_annot"] = current_status == AnnotationState.EMPTY
         #if a geneprotein has the status NOT_ANNOTATED, but has been assigned to someone
-        context["assigned_annot"] = geneprotein.current_status == AnnotationState.NOT_ANNOTATED
-        #if the annotation in in_work/pending : the user who wrote it can see it
-        context["inprogess_annot"]= (geneprotein.current_status == AnnotationState.IN_WORK) | (geneprotein.current_status == AnnotationState.PENDING)
+        context["assigned_annot"] = current_status == AnnotationState.NOT_ANNOTATED
+        #if inprogress annot = PENDING or IN_WORK, the annotator can see it
+        context["inprogress_annot"] = (current_status == AnnotationState.IN_WORK )| (current_status == AnnotationState.PENDING)
         #if an annotation is pending, validator can access it
-        context["pending_annot"] = geneprotein.current_status == AnnotationState.PENDING
+        context["pending_annot"] = current_status == AnnotationState.PENDING
          #if an validated annotation exists, every users can see it
-        context["validated_annot"] = geneprotein.current_status == AnnotationState.VALIDATED
+        context["validated_annot"] = current_status == AnnotationState.VALIDATED
 
         #if user is a reader, he can only see validated annotation
         context["is_reader"] = user.groups.filter(name="Reader").exists()
@@ -297,7 +298,7 @@ class GeneProteinDetailView(LoginRequiredMixin, DetailView):
         context["is_annot"] = user.groups.filter(name="Annotator").exists()
 
         #if the annotation is in_work/pending and the user wrote it, he can see it
-        context["users_annot"] = geneprotein.current_annotation.annotator == user if geneprotein.current_status is not None else None
+        context["users_annot"] = geneprotein.current_annotation.annotator == user if current_status is not None else None
         
 
         return context
@@ -369,7 +370,7 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
         context["users_annot"] = users_annot
         context["users_annot_but_empty"] = users_annot & assigned
         #if the user is a validator and the annotation in pending, he can see and validate it
-        can_validate = pending & is_validator & -(users_annot)
+        can_validate = pending & is_validator 
         context["can_validate"] = can_validate 
         # if is an annotator or validator, he can have information on the rejected/abondoned annotation
         context["can_see_annot"] = users_annot | can_validate | (is_annotator_validator & done)
@@ -432,6 +433,7 @@ def edit_annotation(request, gene_protein_id, annotation_id):
             if annotation.status == AnnotationState.NOT_ANNOTATED:
                 annotation.status = AnnotationState.IN_WORK  # Change status to IN_WORK
                 annotation.created_at = now()  # Update creation timestamp
+                annotation.gene_protein.update_current_annotation()
             annotation.save()
             messages.success(request, "Annotation updated successfully!")
             return redirect("annot:annotation_detail",gene_protein_id=gene_protein_id, annotation_id=annotation.id)
@@ -463,13 +465,51 @@ def submit_annotation(request, gene_protein_id, annotation_id):
     # Mettre à jour le statut et l'heure de soumission
     annotation.status = AnnotationState.PENDING
     annotation.submission_time = now()
-    annotation.save(update_fields=["status", "submission_time"])
+    annotation.save()
 
     # Met à jour le statut du gène
     annotation.gene_protein.update_current_annotation()
 
     messages.success(request, "Annotation successfully submitted for validation.")
     return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+
+@login_required
+def assess_annotation(request, gene_protein_id, annotation_id):
+    annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
+
+    # Vérifier que l'utilisateur est un validator, qu'il n'est pas l'annotateur et que l'annotation est PENDING
+    if annotation.annotator == request.user:
+        messages.error(request, "You do not have permission to assess this annotation.")
+        return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+
+    if annotation.status != AnnotationState.PENDING:
+        messages.error(request, "Only annotations submited can be assesed.")
+        return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+
+    if request.method == "POST":
+        action = request.POST.get("action")  # "validate" ou "reject"
+        comment = request.POST.get("validation_comment", "").strip()
+
+        if action == "validate":
+            annotation.status = AnnotationState.VALIDATED
+            messages.success(request, "Annotation has been validated successfully.")
+        elif action == "reject":
+            annotation.status = AnnotationState.REJECTED
+            messages.warning(request, "Annotation has been rejected.")
+        else:
+            messages.error(request, "Invalid action.")
+            return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+
+        annotation.validator = request.user
+        annotation.validation_comment = comment  # Ajout du commentaire éventuel
+        annotation.validation_time = now()  # Enregistrement de la date de validation/rejet
+        annotation.save()
+        annotation.gene_protein.update_current_annotation()
+
+        return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+
+    return render(request, "annot/annotation_assess.html", {"gene_protein_id":gene_protein_id, "annotation": annotation})
+
 
 # View to display annotations linked to a gene (except EMPTY ones)
 # only visible to user with can_see_hisory_annotation permission = Annotator or Validator

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Assess Annotation</h2>
+<p><strong>Gene:</strong> {{ annotation.gene }}</p>
+<p><strong>Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
+<p><strong>Gene Biotype:</strong> {{ annotation.geneBiotype }}</p>
+<p><strong>Transcript Biotype:</strong> {{ annotation.transcriptBiotype }}</p>
+<p><strong>Description:</strong> {{ annotation.description }}</p>
+
+<form method="post">
+    {% csrf_token %}
+    <label for="validation_comment">Add a comment (optional):</label>
+    <textarea name="validation_comment" rows="3">{{ annotation.validation_comment }}</textarea>
+
+    <button type="submit" name="action" value="validate" class="btn btn-success">Validate</button>
+    <button type="submit" name="action" value="reject" class="btn btn-danger">Reject</button>
+</form>
+
+<a href="{% url 'annot:annotation_detail' gene_protein_id=gene_protein_id annotation_id=annotation.id %}">Cancel</a>
+{% endblock %}

@@ -8,10 +8,6 @@
     <button type="submit">Save</button>
     <a href="{% url 'annot:gene_protein_detail' gene.id %}">Cancel</a>
 
-    <form method="post" action="{% url 'annot:submit_annotation' gene_protein_id=annotation.gene_protein.id annotation_id=annotation.id %}">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-success">Submit</button>
-    </form>
 </form>
 {% endblock %}
 """

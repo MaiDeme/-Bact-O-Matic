@@ -20,7 +20,9 @@ urlpatterns = [
     path("gene/<str:gene_protein_id>/annotation/<int:annotation_id>/", views.AnnotationDetailView.as_view(), name="annotation_detail"),
     path("gene/<str:gene_protein_id>/annotation/create/", views.create_annotation, name="create_annotation"),
     path("gene/<str:gene_protein_id>/annotation/<int:annotation_id>/edit/", views.edit_annotation, name="edit_annotation"),
+    
     path("gene/<str:gene_protein_id>/annotation/<int:annotation_id>/submit", views.submit_annotation, name="submit_annotation"),
+    path("gene/<str:gene_protein_id>/annotation/<int:annotation_id>/assess", views.assess_annotation, name="assess_annotation"),
 
     
     path("genome/list/",views.genome_list_view,name="genome_list"),

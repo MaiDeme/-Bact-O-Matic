@@ -21,29 +21,30 @@
 <div class="container mt-4"></div>
     <div class="card p-4">
         {% if validated or is_annotator_validator %}
+        
             {% if not initial %}
                 <p><strong>Annotator :</strong> {{ object.annotator }}</p>
                 <p><strong>Creation date:</strong> {{ object.created_at }}</p>
 
                 {% if submited %}
                     <p><strong>Submission date :</strong> {{ object.submission_time }}</p>
-                {%endif%}
-
+                {% endif %}
+                
 
                 {%if validated or rejected%}
                     <p><strong>Validator :</strong> {{ object.validator }}</p>
-                    <p><strong> {% if validated %} Validation {% if rejected%} Rejection {% endif %} date :</strong> {{ object.validation_time }}</p>
+                    <p><strong> {% if validated %} Validation {% elif rejected%} Rejection {% endif %} date :</strong> {{ object.validation_time }}</p>
                 {% endif %}
 
             {% endif %}
         {% endif %}
-
+        
         {% if initial %}
             <p>Annotation from the initial data</p>
             <p><strong>Imported at</strong> {{ object.created_at }} </p>
         {% endif %}
     </div>
-
+     
 <!-- Content of the annotation -->
 {%if users_annot_but_empty%}
     <p><br>This annotation has been assigned to you. You can start working on it now ! </p>
@@ -60,7 +61,14 @@
                             <p><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
                             <p><strong>📝 Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
                             <p><strong>📝 Description:</strong> {{ annotation.description }}</p>
+            
+            {%if annotation.annotation_comment%}
+                <p><strong>📝 Annotation Comment :</strong> {{ annotation.annotation_comment }}</p>
+            {%endif%}
 
+            {%if annotation.validation_comment%}
+                <p><strong>📝 Validation Comment :</strong> {{ annotation.validation_comment }}</p>
+            {%endif%}
         {%if users_annot%}
             {%if in_work%}
                 <p>You are working on this annotation</p>
@@ -77,10 +85,13 @@
             {%elif pending%} 
                 <p>You have submitted this annotation on {{annotation.submission_time}}</p>
             {%endif%} 
-        {%endif%}
+    
+            
+        {% elif can_validate%}
+            
+            <a href="{% url 'annot:assess_annotation' gene_protein.id annotation.id %}" class="btn btn-warning">Assess</a>
         
-        {% if can_validate %}
-            système de validation (A FAIRE)
+        
         {% endif %}
     </div>
 
@@ -114,11 +125,11 @@
     </div>    
 
 <!-- Link to annotation history for this gene -->
-<br>
 {%if is_annotator_validator %}
     <br> <a href="{% url 'annot:gene_annotation_list' gene_protein.id%}">
         View all annotations for this gene
     </a>
 {% endif %}
+
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 {% endblock %}
