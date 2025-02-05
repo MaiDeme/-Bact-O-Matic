@@ -912,7 +912,7 @@ def download_results(request):
     selected_fields = request.GET.getlist('fields')
 
     if not result_ids:
-        return HttpResponse("Aucun résultat à télécharger.", content_type="text/plain")
+        return HttpResponse("No results to download.", content_type="text/plain")
 
     # Créer une réponse HTTP avec un fichier texte à télécharger
     response = HttpResponse(content_type='text/plain')
