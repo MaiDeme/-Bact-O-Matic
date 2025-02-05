@@ -94,14 +94,20 @@
     </a>
 
  <!-- If there is no annotation, annotator/validator can create one -->
-{% elif is_reader or no_annotation%}
-    <p>This gene/protein is not annotated.</p>
+<!-- If there is no annotation, annotator/validator can create one -->
+{% elif is_reader or no_annotation %}
+    <div class="alert alert-warning text-center">
+        <p class="mb-2"><strong>⚠️ This gene/protein is not annotated.</strong></p>
 
-    {% if is_annotator_validator %}
-        You can annotate this gene :
-        <a href="{% url 'annot:create_annotation' object.id %}" class="btn btn-sucess">Create annotation</a>
+        {% if is_annotator_validator %}
+            <p class="mb-3">You can annotate this gene:</p>
+            <a href="{% url 'annot:create_annotation' object.id %}" class="btn btn-success btn-lg px-4">
+                ➕ Create Annotation
+            </a>
+        {% endif %}
+    </div>
 
-    {% endif %}
+
 
 <!-- If the user is working on the annotation/the annotation has been assigned to him, he can see and edit it -->
 {% elif users_annot%}
