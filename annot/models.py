@@ -383,7 +383,7 @@ class Annotation(models.Model):
     transcriptBiotype = models.CharField(max_length=255, blank = True)
     description = models.TextField(blank = True)
     annotation_comment = models.TextField(
-        blank=True, help_text="Optional comment from the annotator"
+        blank=True
     )
     status = models.IntegerField(choices=AnnotationState.choices, default=AnnotationState.EMPTY)
 

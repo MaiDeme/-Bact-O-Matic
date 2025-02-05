@@ -14,11 +14,11 @@
             <ul class="list-group list-group-flush">
                 <li class="list-group-item"><strong>📌 Chromosome:</strong> {{ object.chrom }}</li>
 
-                <!-- Gène -->
+                <!-- Gene -->
                 <li class="list-group-item"><strong>🧬 Gene Start:</strong> {{ gene.start }}</li>
                 <li class="list-group-item"><strong>🧬 Gene End:</strong> {{ gene.end }}</li>
 
-                <!-- Protéine -->
+                <!-- Protein -->
                 <li class="list-group-item"><strong>🧪 Protein Start:</strong> {{ protein.start }}</li>
                 <li class="list-group-item"><strong>🧪 Protein End:</strong> {{ protein.end }}</li>
 
@@ -27,7 +27,7 @@
         </div>
 
         
-        <!-- Affichage des séquences -->
+        <!-- sequences -->
         <div class="card mt-4 border-primary">
             <div class="card-header bg-primary text-white text-center">
                 🧬 Sequences
@@ -70,7 +70,7 @@
         <div class="mt-4">
         <h2 class="text-secondary">📝 Annotation</h2>
         <p>You are working on this annotation</p>
-        <p><i>Is is not validated !</i></p>
+        <p><i>This annotation is not validated !</i></p>
         <div class="card p-3">
                             <p><strong>Gene:</strong> {{ annotation.gene }}</p>
                             <p><strong>Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
