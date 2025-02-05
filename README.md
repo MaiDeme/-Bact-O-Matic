@@ -18,7 +18,39 @@ Beyond local database searches, **Bact-O-Matic** also supports external queries 
 
 By offering a streamlined workflow for genome exploration and annotation, **Bact-O-Matic** aims to enhance the accessibility and usability of bacterial genomic data for the scientific community.  
 
-## 2. Setup and usage commands.
+## 2. Environment Setup.
+
+To launch the website, kindly follow the following steps:
+First clone the repository in your working directory :
+```bash 
+git clone git@github.com:noemie-bozier/Bact-O-Matic.git
+cd Bact-O-Matic
+```
+
+If you don't already have virtualenv installed run the following command:
+```bash 
+pip install virtualenv
+```
+
+
+To create your new environment run the following command :
+```bash 
+virtualenv .venv
+```
+
+Then run the following command to enter the virtual environment :
+```bash 
+source .venv/bin/activate 
+```
+
+To install the requirements in the current environment :
+``bash 
+pip install -r requirements.txt
+```
+
+## 3. Running the Application.
+
+
 Make sure your schema is up to date by running the following commands :
 ```bash 
 python manage.py makemigrations
