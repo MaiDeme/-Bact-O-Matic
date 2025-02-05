@@ -458,7 +458,7 @@ def submit_annotation(request, gene_protein_id, annotation_id):
         return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
 
     # Vérifier que tous les champs requis sont remplis
-    required_fields = ["gene", "geneSymbol", "geneBiotype", "transcriptBiotype", "description"]
+    required_fields = ["gene", "geneBiotype", "description"]
     for field in required_fields:
         if not getattr(annotation, field).strip():  # Vérifie que le champ n'est pas vide
             messages.error(request, "Please fill in all required fields before submitting.")
