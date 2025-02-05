@@ -5,7 +5,43 @@
 {% block title %}Gene/Protein Details - {{ object.id }}{% endblock %}
 
 {% block content %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+    </script>
+    
+
 <div class="container mt-5">
+    
+    <div class="d-flex justify-content-end gap-3 mb-4">
+        <!-- Section Blast -->
+        <a href="/blast/?id_seq={{object.id}}" target="_blank" 
+            class="btn btn-primary btn-lg text-white d-flex align-items-center"
+            data-bs-toggle="tooltip" data-bs-placement="top" title="Align the sequence with all available databases in NCBI BLAST">
+            <span class="me-2">🔍</span> BLAST 
+        </a>
+
+        {% if validated_annot %}
+            <!-- BV-BRC -->
+            <a href="https://www.bv-brc.org/search/?keyword(%22{{annotation.gene}}%22)" target="_blank" 
+            class="btn btn-dark btn-lg text-white d-flex align-items-center"
+            data-bs-toggle="tooltip" data-bs-placement="top" title="Search for information about this gene with BV-BRC, a comprehensive resource for bacterial and viral infectious disease research. You will be redirected to all resources related to genes with same name as this one.">
+                <span class="me-2">🔍</span> BV-BRC
+            </a>
+
+            <!-- UniProt -->
+            <a href="https://www.uniprot.org/uniprotkb?query={{annotation.gene}}" target="_blank" 
+            class="btn btn-secondary btn-lg text-white d-flex align-items-center"
+            data-bs-toggle="tooltip" data-bs-placement="top" title="Search for information about this gene with UniProt. You will be redirected to all gene products with the same name. You will be able to access UniProt information for your gene and those of other organisms to compare.">
+                <span class="me-2">🔍</span> UniProt
+            </a>
+        {% endif %}
+    </div>
+
     <div class="card shadow-lg p-4">
         <h1 class="text-center text-primary">🔬 Details for {{ object.id }}</h1>
 

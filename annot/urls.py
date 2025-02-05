@@ -25,11 +25,15 @@ urlpatterns = [
     path("gene/<str:gene_protein_id>/annotation/<int:annotation_id>/assess", views.assess_annotation, name="assess_annotation"),
 
     
+    path("blast/status/<int:task_id>/", views.blast_status, name="blast_status"),
+    path("blast/status/api/<int:task_id>/", views.get_task_status, name="get_task_status"),
     path("genome/list/",views.genome_list_view,name="genome_list"),
     path("genome/<str:pk>/", views.GenomeDetailView.as_view(), name="genome_detail"),
     path("genome/<str:genome_id>/genes/<str:filter_type>/", views.gene_list_view, name="gene_list"),
 
     path("blast/", views.blast_search,name="blast"),
+    path("uniprot_blast/",views.blast_uniprot_search,name="blast_uniprot"),
+
     path("search/", views.genome_search_view, name="genome_search"),
     path("search_results/",views.genome_search_view, name= "search_results"),
     path("api/chromosome/<str:chromosome_id>/segment/", views.get_chromosome_segment, name="get_chromosome_segment"),

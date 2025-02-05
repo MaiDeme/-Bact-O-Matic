@@ -7,12 +7,15 @@ from django.contrib import messages
 from django.contrib.auth import login, update_session_auth_hash, get_user, authenticate
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required, permission_required
-from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.forms import PasswordChangeForm 
 from django.contrib.auth.models import Group
-from django.http import HttpResponseForbidden
-from django.http import JsonResponse
+from django.http import HttpResponseForbidden, JsonResponse,HttpResponse
 from django.utils.timezone import now
+from django.db.models import Q 
+from urllib.parse import urlencode
+
 import requests
+import threading
 import time
 import json
 from django.core.serializers.json import DjangoJSONEncoder
@@ -20,7 +23,6 @@ from django.core.paginator import Paginator
 import re
 import csv
 from django.http import HttpResponse
-from django.db.models import Q
 from annot.utils import search_method
 from .forms import (
     SignupForm,
@@ -28,6 +30,7 @@ from .forms import (
     BlastForm,
     AnnotationForm,
     GenomeSearchForm,
+    BlastUniprotForm,
 )
 from .models import (
     Annotation,
@@ -37,7 +40,11 @@ from .models import (
     Chromosome,
     Gene,
     Protein,
+    BlastTask
 )
+
+from annot. tasks import run_blast_task 
+
 from django.shortcuts import render
 
 from .constants import AnnotationState
@@ -602,52 +609,79 @@ BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
 
 
 def blast_search(request):
-    if request.method == "POST":
+    default_program = 'blastn'
+   
+    
+    if request.method == 'POST' : 
         form = BlastForm(request.POST)
         if form.is_valid():
-            sequence = form.cleaned_data["sequence"]
-            database = form.cleaned_data["database"]
+            sequence = form.cleaned_data['sequence']
+            database = request.POST.get('database')
+            program = form.cleaned_data['program']
 
-            # Soumission de la séquence
-            params = {
-                "CMD": "Put",
-                "PROGRAM": "blastn",
-                "DATABASE": database,
-                "QUERY": sequence,
-            }
-            response = requests.post(BLAST_URL, data=params)
-            if response.status_code == 200:
-                rid = response.text.split("RID = ")[1].split("\n")[0].strip()
+            task = BlastTask.objects.create(sequence=sequence,database=database,status='PENDING')
 
-                # Attente des résultats
-                while True:
-                    status = check_blast_status(rid)
-                    if status:
-                        results = get_blast_results(rid)
-                        return render(
-                            request, "annot/results.html", {"results": results}
-                        )
-                    time.sleep(5)
+            thread = threading.Thread(target=run_blast_task,args=(task.id,sequence,database,program))
+            thread.start()
 
+            return redirect('annot:blast_status',task_id = task.id) #nouvelle vue pour suivre l'état
+            
     else:
-        form = BlastForm()
+        id_seq = request.GET.get('id_seq','')
+        program = request.GET.get('program',default_program)
 
-    return render(request, "annot/submit_sequence.html", {"form": form})
+        nucleotide_sequence = ""
+        protein_sequence = ""
+        sequence = ""
 
+        if id_seq : 
 
-def check_blast_status(rid):
-    params = {"CMD": "Get", "RID": rid, "FORMAT_OBJECT": "SearchInfo"}
-    response = requests.get(BLAST_URL, params=params)
-    return "Status=READY" in response.text and "ThereAreHits=yes" in response.text
+            gene = get_object_or_404(Gene,pk=id_seq)
+            prot = get_object_or_404(Protein,pk=id_seq)
 
+            nucleotide_sequence = gene.nucleotide_sequence
+            protein_sequence = prot.protein_sequence
 
-def get_blast_results(rid):
-    params = {"CMD": "Get", "RID": rid, "FORMAT_TYPE": "Text"}
-    response = requests.get(BLAST_URL, params=params)
+            if program == 'blastn':
+                sequence = nucleotide_sequence
+                                
+            if program == 'blastp':
+                sequence = protein_sequence
+                
+            form = BlastForm(initial={'sequence':sequence, 'program':program})
+        else :
+            form = BlastForm(initial={'program':default_program})
 
-    print("Réponse brute de l'API:", response.text)
+    return render(request, "annot/submit_sequence.html", {"form": form,"nucleotide_sequence":nucleotide_sequence,"protein_sequence":protein_sequence})
 
-    return response.text
+def blast_status(request, task_id):
+    """
+    Vue pour afficher la page de suivi d'une requête BLAST.
+    """
+    return render(request, "annot/blast_status.html", {"task_id": task_id})
+
+def get_task_status(request, task_id):
+    """
+    Vue API pour récupérer l'état d'une tâche BLAST.
+    """
+    task = get_object_or_404(BlastTask, id=task_id)
+    return JsonResponse({"task_id": task.id, "status": task.status, "result": task.result if task.status == "SUCCESS" else None})
+
+def blast_uniprot_search(request):
+    if request.method == "POST":
+        form = BlastUniprotForm(request.POST)
+        if form.is_valid():
+            gene_name = form.cleaned_data['gene_name']
+    
+        blast_uniprot_url = "https://www.uniprot.org/uniprotkb"
+        params = urlencode({"query": gene_name})
+        full_url = f"{blast_uniprot_url}?{params}"
+
+        return redirect(full_url)
+    else :
+        form = BlastUniprotForm()
+    return render(request, "annot/blast_uniprot.html",{"form":form})
+
 
 #####################################
 # Views for Search

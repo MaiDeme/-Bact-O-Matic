@@ -112,10 +112,16 @@
                 </a>
             </li>
             <li class="nav-item">
+                <a class="nav-link {% if request.path == '/blast/' %}active{% endif %}" href="/blast/">
+                    <i class="fas fa-align-left"></i> BLAST
+                </a>
+            </li>
+            <li class="nav-item">
                 <a class="nav-link {% if request.path == '/user/profile/' %}active{% endif %}" href="/user/profile/">
                     <i class="fas fa-user"></i> Profile
                 </a>
             </li>
+            
 
         </ul>
     </nav>

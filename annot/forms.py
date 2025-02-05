@@ -48,35 +48,32 @@ class AnnotationForm(forms.ModelForm):
         }
 
 class BlastForm(forms.Form):
+    PROGRAM_CHOICES = [
+        ('blastn','BLASTN'),
+        ('blastp','BLASTP'),
+    ]
+    program = forms.ChoiceField(
+        choices=PROGRAM_CHOICES,
+        widget=forms.RadioSelect,
+        label='Program',
+        initial='blastn',
+        help_text="Select the BLAST program to use."
+    )
+
     sequence = forms.CharField(
         widget=forms.Textarea(attrs={'placeholder': 'Enter your sequence here'}),
         label="DNA Sequence",
         max_length=5000,
         help_text="Paste yout DNA sequence here (max 5000 characters)."
     )
-    database = forms.ChoiceField(
-        choices=[('core_nt','Core nucleotide database'),
-                ('refseq_select', 'RefSeq Select RNA sequences'),
-                ('refseq_rna', 'Reference RNA sequences'),
-                ('refseq_reference_genomes', 'RefSeq Reference genomes'),
-                ('refseq_genomes', 'RefSeq Genome Database'),
-                ('nr/nt', 'Nucleotide collection'),
-                ('wgs', 'Whole-genome shotgun contigs'),
-                ('est', 'Expressed sequence tags'),
-                ('sra', 'Sequence Read Archive'),
-                ('tsa', 'Transcriptome Shotgun Assembly'),
-                ('tls', 'Targeted Loci'),
-                ('htgs', 'High throughput genomic sequences'),
-                ('pat', 'Patent sequences'),
-                ('pdb', 'PDB nucleotide database'),
-                ('refseq_gene', 'Human RefSeqGene sequences'),
-                ('gss', 'Genomic survey sequences'),
-                ('dbsts', 'Sequence tagged sites')
-    ],
-        label="Database",
-        help_text="Select the BLAST database to search against."
+
+class BlastUniprotForm(forms.Form):
+    gene_name = forms.CharField(
+        widget=forms.Textarea(attrs={'placeholder':'Enter your gene name here.'}),
+        max_length=5000,
     )
 
+    
 
 class GenomeSearchForm(forms.Form):
     output_type = forms.ChoiceField(

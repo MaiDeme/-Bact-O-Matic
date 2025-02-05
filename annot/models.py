@@ -472,3 +472,23 @@ def update_geneprotein_status_on_annotation_delete(sender, instance, **kwargs):
     Updates the status of the linked gene when a linked annotation is deleted.
     """
     instance.gene_protein.update_current_annotation()
+
+
+####################################################################
+# Class that saves blast tasks and their status
+####################################################################
+
+class BlastTask(models.Model):
+    STATUS_CHOICES = [
+        ('PENDING','Pending'),
+        ('RUNNING','Running'),
+        ('SUCCES', 'Succes'),
+        ('FAILED','Failed'),
+    ]
+    id = models.AutoField(primary_key=True)
+    sequence = models.TextField()
+    database = models.CharField(max_length=50)
+    status = models.CharField(max_length=10,choices=STATUS_CHOICES,default='PENDING')
+    result = models.TextField(null=True,blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
