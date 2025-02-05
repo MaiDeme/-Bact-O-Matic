@@ -31,6 +31,7 @@ class CustomUserUpdateForm(forms.ModelForm):
         fields = ["email", "first_name", "last_name", "phone_number", 'role']  
 
 
+
 class AnnotationForm(forms.ModelForm):
     class Meta:
         model = Annotation
@@ -43,9 +44,18 @@ class AnnotationForm(forms.ModelForm):
             "annotation_comment",
         ]
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 3}),
-            "annotation_comment": forms.Textarea(attrs={"rows": 2}),
+            "gene": forms.TextInput(attrs={"class": "form-control", "placeholder": "Required"}),
+            "geneSymbol": forms.TextInput(attrs={"class": "form-control", "placeholder": "Optional"}),
+            "geneBiotype": forms.TextInput(attrs={"class": "form-control", "placeholder": "Required"}),
+            "transcriptBiotype": forms.TextInput(attrs={"class": "form-control", "placeholder": "Optional"}),
+            "description": forms.Textarea(attrs={"rows": 3, "class": "form-control", "placeholder": "Required"}),
+            "annotation_comment": forms.Textarea(
+                attrs={"rows": 2, "class": "form-control", "placeholder": "Optional comment from the annotator"}
+            ),
         }
+
+   
+
 
 class BlastForm(forms.Form):
     sequence = forms.CharField(

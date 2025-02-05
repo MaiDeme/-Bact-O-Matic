@@ -1,45 +1,74 @@
-<!-- Display the list of genes in a genome -->
-
 {% extends 'base.html' %}
 {% block content %}
 
-<h1>Genes for Genome {{ genome_id }}</h1>
+<div class="container mt-4">
+    <h1 class="text-center mb-4">Genes for Genome <span class="text-primary">{{ genome_id }}</span></h1>
 
-<ul>
-    {% for annotation in page_obj %}
-        <li>
-            {% if annotation.gene_protein %}
-            <a href="{% url 'annot:gene_protein_detail' annotation.gene_protein.id %}">
-                {{ annotation.gene_protein }}
-            </a>
-                - {{ annotation.get_status_display }}
-            {% else %}
-                <a href="{% url 'annot:gene_protein_detail' annotation.id %}">
-                    {{ annotation }}
-                </a>
-            {% endif %}
-            
-        </li>
-    {% endfor %}
-</ul>
+    {% if page_obj %}
+        <ul class="list-group">
+            {% for gene in page_obj %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <a href="{% url 'annot:gene_protein_detail' gene.id %}" class="text-decoration-none">
+                            <i class="fas fa-dna text-primary"></i> {{ gene }}
+                        </a>
 
-<!-- Pagination controls -->
-<div class="pagination">
-    <span class="step-links">
-        {% if page_obj.has_previous %}
-            <a href="?page=1">&laquo; First</a>
-            <a href="?page={{ page_obj.previous_page_number }}">Previous</a>
-        {% endif %}
+                    </div>
 
-        <span class="current">
-            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
-        </span>
+                    <!-- Status Badge -->
+                    <span class="badge 
+                        {% if gene.current_annotation.status == 0 %}bg-secondary
+                        {% elif gene.current_annotation.status == 1 %}bg-primary
+                        {% elif gene.current_annotation.status == 2 %}bg-warning text-dark
+                        {% elif gene.current_annotation.status == 3 %}bg-success
+                        {% elif gene.current_annotation.status == 4 %}bg-danger
+                        {% else %}bg-dark{% endif %}
+                    ">
+                        {{ gene.current_annotation.get_status_display }}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
 
-        {% if page_obj.has_next %}
-            <a href="?page={{ page_obj.next_page_number }}">Next</a>
-            <a href="?page={{ page_obj.paginator.num_pages }}">Last &raquo;</a>
-        {% endif %}
-    </span>
+        <!-- Pagination controls -->
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1" aria-label="First">
+                            <span aria-hidden="true">&laquo;&laquo;</span>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                {% endif %}
+
+                <li class="page-item disabled">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Last">
+                            <span aria-hidden="true">&raquo;&raquo;</span>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% else %}
+        <p class="text-muted text-center mt-3">No genes found for this genome.</p>
+    {% endif %}
 </div>
+
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
 {% endblock %}

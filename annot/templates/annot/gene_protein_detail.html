@@ -14,11 +14,11 @@
             <ul class="list-group list-group-flush">
                 <li class="list-group-item"><strong>📌 Chromosome:</strong> {{ object.chrom }}</li>
 
-                <!-- Gène -->
+                <!-- Gene -->
                 <li class="list-group-item"><strong>🧬 Gene Start:</strong> {{ gene.start }}</li>
                 <li class="list-group-item"><strong>🧬 Gene End:</strong> {{ gene.end }}</li>
 
-                <!-- Protéine -->
+                <!-- Protein -->
                 <li class="list-group-item"><strong>🧪 Protein Start:</strong> {{ protein.start }}</li>
                 <li class="list-group-item"><strong>🧪 Protein End:</strong> {{ protein.end }}</li>
 
@@ -27,7 +27,7 @@
         </div>
 
         
-        <!-- Affichage des séquences -->
+        <!-- sequences -->
         <div class="card mt-4 border-primary">
             <div class="card-header bg-primary text-white text-center">
                 🧬 Sequences
@@ -42,7 +42,7 @@
         </div>
 
 
- <!-- Content of the last associated annotation, if user is allowed to see it -->
+ <!-- Content of the last associated annotation, if the annotation validated -->
 {% if validated_annot%}
     <div class="mt-4">
     <h2 class="text-secondary">📝 Annotation</h2>
@@ -56,21 +56,24 @@
     <a href="{% url 'annot:annotation_detail' object.id annotation.id %}">
         View Annotation
     </a>
-    
+
+ <!-- If there is no annotation, annotator/validator can create one -->
 {% elif is_reader or no_annotation%}
     <p>This gene/protein is not annotated.</p>
+
     {% if is_annotator_validator %}
         You can annotate this gene :
-        <a href="{% url 'annot:create_annotation' object.id %}" class="btn btn-primary">Create annotation</a>
+        <a href="{% url 'annot:create_annotation' object.id %}" class="btn btn-sucess">Create annotation</a>
 
     {% endif %}
 
+<!-- If the user is working on the annotation/the annotation has been assigned to him, he can see and edit it -->
 {% elif users_annot%}
     {% if inprogress_annot %}
         <div class="mt-4">
         <h2 class="text-secondary">📝 Annotation</h2>
         <p>You are working on this annotation</p>
-        <p><i>Is is not validated !</i></p>
+        <p><i>This annotation is not validated !</i></p>
         <div class="card p-3">
                             <p><strong>Gene:</strong> {{ annotation.gene }}</p>
                             <p><strong>Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
@@ -78,30 +81,45 @@
                             <p><strong>Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
                             <p><strong>Description:</strong> {{ annotation.description }}</p>
                             <p><a href="{% url 'annot:annotation_detail' object.id annotation.id %}">
-             View Annotation
-            </a></p>
+                            View Annotation
+                            </a></p>
 
         {% if pending_annot %}
             <p>You have submitted this annotation on {{annotation.submission_time}}</p>
         {% else %}
-        <a href="{% url 'annot:edit_annotation' object.id annotation.id%}" class="btn btn-primary">Edit annotation</a>
+        <a href="{% url 'annot:edit_annotation' object.id annotation.id%}" class="btn btn-info">Edit annotation</a>
+
         {% endif %}
 
     {% elif assigned_annot %}
         <p><br>This gene has been assigned to you. You can start working on it now ! </p>
-        <br><a href="{% url 'annot:edit_annotation' object.id annotation.id %}" class="btn btn-primary">Edit annotation</a>
+        <br><a href="{% url 'annot:edit_annotation' object.id annotation.id %}" class="btn btn-info">Edit annotation</a>
     {% endif %}
 
+<!-- If the annotation has been assigned another user, who hasn't started working on it yet -->
 {% elif assigned_annot %}
     <p>This annotation has been assigned to a another user</p>
-    {%if is_validator and pending_annot and not users_annot%}
-        <p>This annotation has been submited, you can validate or reject it !</p>
-        <a href="{% url 'annot:assess_annotation' object.id annotation.id %}" class="btn btn-warning">Assess</a>
-        </a>
-    {% endif %}
 
+<!-- If another user is currently working on the annotation -->
 {% elif inprogress_annot %}
-        <p>This gene/protein has no validated annotation.</p> 
+<br>
+        <p>Another user is currently working on this annotation.</p> 
+        <!-- If the annotation has been submited, and the  -->
+        {%if is_validator and pending_annot and not users_annot%}
+            <p>This annotation has been submited, you can validate or reject it !</p>
+            <div class="card p-3">
+                <p><strong>Gene:</strong> {{ annotation.gene }}</p>
+                <p><strong>Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
+                <p><strong>Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
+                <p><strong>Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
+                <p><strong>Description:</strong> {{ annotation.description }}</p>
+                <p><a href="{% url 'annot:annotation_detail' object.id annotation.id %}">
+                View Annotation
+                </a></p>
+
+            <a href="{% url 'annot:assess_annotation' object.id annotation.id %}" class="btn btn-warning">Assess</a>
+            </a>
+    {% endif %}
 
 {% endif %}
     </div>
