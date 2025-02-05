@@ -20,7 +20,6 @@ By offering a streamlined workflow for genome exploration and annotation, **Bact
 
 ## 2. Environment Setup.
 
-To launch the website, kindly follow the following steps:
 First clone the repository in your working directory :
 ```bash 
 git clone git@github.com:noemie-bozier/Bact-O-Matic.git
@@ -44,12 +43,11 @@ source .venv/bin/activate
 ```
 
 To install the requirements in the current environment :
-``bash 
+```bash 
 pip install -r requirements.txt
 ```
 
 ## 3. Running the Application.
-
 
 Make sure your schema is up to date by running the following commands :
 ```bash 
