@@ -575,6 +575,9 @@ def user_annotation_list_view(request, filter_type):
         annotations = Annotation.objects.validated_by_user(user, [3])
     elif filter_type == "rejected_by_me":
         annotations = Annotation.objects.validated_by_user(user, [4])
+    elif filter_type == "pending_validation":
+        annotations = Annotation.objects.filter_by_status([2]) \
+        .exclude(id__in=Annotation.objects.annotated_by_user(user, [2]).values_list('id', flat=True))
     else:
         annotations = Annotation.objects.none()
 
