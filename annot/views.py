@@ -570,11 +570,11 @@ def user_annotations_view(request):
     })
 
 @login_required
-@permission_required
 def pick_annotation_view(request):
     # Display the list of annotations that are not link to a annotator
     # comprend les annotations empty, celles abandonnées par l'utilisateur et celle rejetés car impossible à annoter
     annotations = Annotation.objects.filter(annotator=None, status__in=[0, 4, 5, 6])
+    return render(request, "annot/annotation_pick.html", {"annotations": annotations})
     
 
 # View to display annotations written/validated by a user filtered by annotation status
