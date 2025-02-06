@@ -15,6 +15,7 @@ urlpatterns = [
     path("my-annotations/", views.user_annotations_view, name="user_annotations"),
     path("my-annotations/pick/", views.user_annotation_pick_view, name="user_annotation_pick"),
     path("my-annotations/<str:filter_type>/", views.user_annotation_list_view, name="user_annotation_list"),
+    path("my-available-sequences/<str:filter_type>/", views.user_gene_list_view, name="user_gene_list"),
 
     path("gene/<str:pk>/", views.GeneProteinDetailView.as_view(), name="gene_protein_detail"),
     path("gene/<str:gene_protein_id>/annotation/", views.gene_annotation_list_view ,name="gene_annotation_list"),

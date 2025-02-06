@@ -398,10 +398,17 @@ def create_annotation(request, gene_protein_id):
     View to create a new annotation for a gene.
     Only users with the correct permissions can create annotations.
     """
+    user = request.user
     gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
-    
+
+    # Check if the user is not already working on the max of sequences
+    if user.get_number_of_annotation()>= user.max_sequences:
+        messages.error(request, "You already have the maximum allowed sequences.")
+        return redirect("annot:gene_protein_detail", gene_protein_id)
+        
+
     # Check if the gene's current status allows annotation
-    if gene_protein.current_status not in [AnnotationState.EMPTY, AnnotationState.REJECTED, AnnotationState.ABANDONED]:
+    if gene_protein.current_status not in [AnnotationState.EMPTY, AnnotationState.REJECTED, AnnotationState.ABANDONED,AnnotationState.DEFERRED]:
         messages.error(request, "You cannot annotate this gene due to its current status.")
         return redirect("annot:gene_protein_detail", gene_protein_id)
     
@@ -571,15 +578,41 @@ def user_annotations_view(request):
 
 @login_required
 def user_annotation_pick_view(request):
-    # Display the list of annotations that are not link to a annotator
-    # comprend les annotations empty, celles abandonnées par l'utilisateur et celle rejetés car impossible à annoter
-    return render(request,"annot/annotation_pick.html")
+    # Display the list of sequences that a user cna choose to annotate
+
+    user = request.user
+
+    geneproteins = GeneProtein.get_user_geneproteins(user)
+
+    previews = {key: value[:10] for key, value in geneproteins.items()}
+    totals = {key: value.count() for key, value in geneproteins.items()}
+    return render(request,"annot/annotation_pick.html",{ "previews": previews, "totals": totals})
+
+# View to display available genes for annotation by a user     
+def user_gene_list_view(request,filter_type):
+    user = request.user
+    user_geneproteins = GeneProtein.get_user_geneproteins(user)  # Récupère toutes les catégories
+
+    # Récupérer uniquement les catégories d'intérêt
+    allowed_categories = ["empty", "deferred", "abandoned_by_me", "abandoned_by_others"]
+
+    if filter_type in allowed_categories:
+        gene_protein = user_geneproteins.get(filter_type, GeneProtein.objects.none())
+    else:
+        gene_protein = GeneProtein.objects.none()  # Par défaut, aucun résultat
+    
+    # Paginate the filtered annotations
+    paginator = Paginator(gene_protein, 50)
+    page_number = request.GET.get("page")
+    page_obj = paginator.get_page(page_number)
+
+    return render(request, "annot/user_gene_list.html", {"page_obj": page_obj})
+
     
 
 # View to display annotations written/validated by a user filtered by annotation status
 def user_annotation_list_view(request, filter_type):
     user = request.user
-    print("here")
     # Filtrer les annotations selon le type demandé
     if filter_type == "assigned":
         annotations = Annotation.objects.annotated_by_user(user, [0])
@@ -598,6 +631,8 @@ def user_annotation_list_view(request, filter_type):
     elif filter_type == "pending_validation":
         annotations = Annotation.objects.filter_by_status([2]) \
         .exclude(id__in=Annotation.objects.annotated_by_user(user, [2]).values_list('id', flat=True))
+    elif filter_type == "deferred":
+        annotations = Annotation.objects.annotated_by_user(user, [7])
     else:
         annotations = Annotation.objects.none()
 

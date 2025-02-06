@@ -6,6 +6,7 @@ class AnnotationState:
     REJECTED = 4
     ABANDONED = 5
     EMPTY = 6
+    DEFERRED = 7
 
     choices = [
         (NOT_ANNOTATED, "Not annotated"), # Assign to someone but untouch yet
@@ -15,4 +16,5 @@ class AnnotationState:
         (REJECTED, "Rejected"), 
         (ABANDONED, "Abandoned"), # Annotator has abandoned the annotation
         (EMPTY, "Empty"), #Just a placeholder
+        (DEFERRED, "Deferred") # Annotation is paused (e.g. waiting for more data)
     ]

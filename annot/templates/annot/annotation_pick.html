@@ -3,27 +3,27 @@
 
 {% block content %}
 <div class="container mt-5">
-<!-- {% if messages %}
+{% if messages %}
     <ul class="messages">
         {% for message in messages %}
             <li class="{{ message.tags }}">{{ message }}</li>
         {% endfor %}
     </ul>
-{% endif %} -->
+{% endif %}
     <h1 class="text-center text-primary">📑 Annotations I can choose</h1>
     <div class="row">
         <div class="col-md-6">
             <div class="card shadow-sm p-4 mb-4">
-                <h2 class="text-warning"><i class="fas fa-hourglass-half"></i>Empty Annotations</h2>
+                <h2 class="text-warning">📌 Empty Annotations</h2>
                 <ul class="list-group">
                     <li class="list-group-item">
-                        <strong>📌 Assigned to no one ever :</strong> 
-                        <span class="badge bg-secondary">{{ totals.assigned }}</span>
-                        <a href="{% url 'annot:user_annotation_list' 'assigned' %}" class="text-decoration-none"> See all </a>
+                        <strong>Assigned to no one ever :</strong> 
+                        <span class="badge bg-secondary">{{ totals.empty }}</span>
+                        <a href="{% url 'annot:user_gene_list' 'empty' %}" class="text-decoration-none"> See all </a>
                         <ul class="mt-2">
-                            {% for annotation in previews.assigned %}
-                                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
-                                    {{ annotation.gene_protein }}
+                            {% for gene_protein in previews.empty %}
+                                <li><a href="{% url 'annot:gene_protein_detail' gene_protein.id %}" class="text-decoration-none">
+                                    {{ gene_protein }}
                                 </a></li>
                             {% endfor %}
                         </ul>
@@ -35,22 +35,36 @@
         <!-- Annotations terminées -->
         <div class="col-md-6">
             <div class="card shadow-sm p-4 mb-4">
-                <h2 class="text-success"><i class="fas fa-check-circle"></i>Annotations Abandonned</h2>
+                <h2 class="text-info">🚨 Annotations Abandonned</h2>
                 <ul class="list-group">
                     <li class="list-group-item">
-                        <strong>✅ Validated :</strong> 
-                        <span class="badge bg-success">{{ totals.validated }}</span>
-                        <a href="{% url 'annot:user_annotation_list' 'validated' %}" class="text-decoration-none"> See all </a>
+                        <strong>Abandonned by others :</strong> 
+                        <span class="badge bg-success">{{ totals.abandoned }}</span>
+                        <a href="{% url 'annot:user_gene_list' 'abandoned_by_others' %}" class="text-decoration-none"> See all </a>
                         <ul class="mt-2">
-                            {% for annotation in previews.validated %}
+                            {% for gene_protein in previews.abandoned_by_others %}
                                 <li>
-                                    <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
-                                        {{ annotation.gene_protein }} - {{ annotation.created_at|date:"d M Y" }}
+                                    <a href="{% url 'annot:gene_protein_detail' gene_protein.id%}" class="text-decoration-none">
+                                        {{gene_protein }} - {{ gene_protein.current_annotation.created_at|date:"d M Y" }}
+
                                     </a>
                                 </li>
                             {% endfor %}
                         </ul>
                     </li>
+                    <li class="list-group-item">
+                        <strong>Abandonned by me :</strong> 
+                        <span class="badge bg-danger">{{ totals.abandoned }}</span>
+                        <a href="{% url 'annot:user_gene_list' 'abandonned_by_me' %}" class="text-decoration-none"> See all </a>
+                        <ul class="mt-2">
+                            {% for gene_protein in previews.abandoned_by_me %}
+                                <li>
+                                    <a href="{% url 'annot:gene_protein_detail' gene_protein.id %}" class="text-decoration-none">
+                                        {{gene_protein }} - {{ gene_protein.current_annotation.created_at|date:"d M Y" }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
                 </ul>
             </div>
         </div>
@@ -58,17 +72,17 @@
 
 
     <div class="card shadow-sm p-4 mb-4">
-        <h2 class="text-info"><i class="fas fa-user-check"></i> Annotations Poubelle</h2>
+        <h2 class="text-danger"><i></i>🧩 Deferred Annotations</h2>
         <ul class="list-group">
             <li class="list-group-item">
-                <strong>🟢 Validated :</strong> 
-                <span class="badge bg-success">{{ totals.validated_by_me }}</span>
-                <a href="{% url 'annot:user_annotation_list' 'validated_by_me' %}" class="text-decoration-none"> See all </a>
+                <strong>Deferred :</strong> 
+                <span class="badge bg-success">{{ totals.deferred }}</span>
+                <a href="{% url 'annot:user_gene_list' 'deferred' %}" class="text-decoration-none"> See all </a>
                 <ul class="mt-2">
-                    {% for annotation in previews.validated_by_me %}
+                    {% for gene_protein in previews.deferred %}
                         <li>
-                            <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
-                                {{ annotation.gene_protein }} - {{ annotation.created_at|date:"d M Y" }}
+                            <a href="{% url 'annot:gene_protein_detail' gene_protein.id %}" class="text-decoration-none">
+                                {{ gene_protein }} - {{ gene_protein.current_annotation.created_at|date:"d M Y" }}
                             </a>
                         </li>
                     {% endfor %}

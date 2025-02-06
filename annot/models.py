@@ -105,10 +105,14 @@ class CustomUser(AbstractUser):
 
     
     max_sequences = 50
+    def get_number_of_annotation(self): # nombre d'annotations en cours (pour savoir si il a le droit d'en reprendre une autre)
+        if self.role in ["annotator", "validator"]:
+            return Annotation.objects.filter(annotator=self,status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING,AnnotationState.NOT_ANNOTATED]).count()
+        return 0
 
     def assign_annotation(self):
         if self.role in ["annotator", "validator"]:
-            annotations_assigned = Annotation.objects.filter(annotator=self,status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING,AnnotationState.NOT_ANNOTATED]).count()
+            annotations_assigned = self.get_number_of_annotation()
             remaining_annotations = self.max_sequences - annotations_assigned
 
             if remaining_annotations > 0:
@@ -287,6 +291,46 @@ class GeneProtein(models.Model):
             "in_progress": Gene.objects.filter_by_genome_and_annotation(genome, [1, 2]).count(),
             "no_annotation": Gene.objects.filter_by_genome_and_annotation(genome, [0, 4, 5, 6]).count() + Gene.objects.filter_by_genome_without_annotation(genome).count(),
         }
+    
+    @staticmethod
+    def get_user_geneproteins(user):
+        """
+        Retourne un dictionnaire des GeneProtein liés à un utilisateur 
+        en fonction du statut de leur dernière annotation.
+        """
+
+        geneproteins = {
+            "assigned": GeneProtein.objects.filter_by_genome_and_annotation(status=[0])
+                .filter(current_annotation__annotator=user),
+            "in_progress": GeneProtein.objects.filter_by_genome_and_annotation(status=[1])
+                .filter(current_annotation__annotator=user),
+            "pending": GeneProtein.objects.filter_by_genome_and_annotation(status=[2])
+                .filter(current_annotation__annotator=user),
+            "validated": GeneProtein.objects.filter_by_genome_and_annotation(status=[3])
+                .filter(current_annotation__annotator=user),
+            "rejected": GeneProtein.objects.filter_by_genome_and_annotation(status=[4])
+                .filter(current_annotation__annotator=user),
+            "abandoned": GeneProtein.objects.filter_by_genome_and_annotation(status=[5])
+                .filter(current_annotation__annotator=user),
+            "empty": GeneProtein.objects.filter_by_genome_and_annotation(status=[6]),  # Pas attribué à un utilisateur
+            "deferred": GeneProtein.objects.filter_by_genome_and_annotation(status=[7]),  # Pas attribué à un utilisateur
+            "abandoned_by_others": GeneProtein.objects.filter_by_genome_and_annotation(status=[5])
+                .exclude(current_annotation__annotator=user)
+        }
+
+        if user.role == "validator":
+            geneproteins.update({
+                "validated_by_me": GeneProtein.objects.filter_by_genome_and_annotation(status=[3])
+                    .filter(current_annotation__validator=user),
+                "rejected_by_me": GeneProtein.objects.filter_by_genome_and_annotation(status=[4])
+                    .filter(current_annotation__validator=user),
+                "pending_validation": GeneProtein.objects.filter_by_genome_and_annotation(status=[2])
+                    .exclude(current_annotation__annotator=user),
+            })
+    
+        return geneproteins
+    
+
 
     # String representation of the object
     def __str__(self):
@@ -455,7 +499,11 @@ class Annotation(models.Model):
             "validated": Annotation.objects.annotated_by_user(user, [3]),  # VALIDATED
             "rejected": Annotation.objects.annotated_by_user(user, [4]),  # REJECTED
             "abandoned": Annotation.objects.annotated_by_user(user, [5]),  # ABANDONED
-            
+            ## empty and paused are not assigned to anyone
+            "empty": Annotation.objects.filter_by_status([6]),  # EMPTY
+            "deferred": Annotation.objects.filter_by_status([7]),  # DEFERRED
+            "abandoned_by_others": Annotation.objects.filter_by_status([5]) \
+                .exclude(id__in=Annotation.objects.annotated_by_user(user,[5])).values_list('id',flat=True),  # ABANDONED
         }
 
         if user.role == "validator":
