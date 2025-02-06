@@ -7,38 +7,57 @@
 <div class="container mt-5">
     <div class="card shadow-lg p-4">
         <h1 class="text-center text-primary">🔬 Submit BLAST Query</h1>
-        
+
         <form method="post" id="blastForm">
             {% csrf_token %}
-            
+
+            <!-- Select BLAST program -->
             <div class="mb-3">
-                <label class="form-label">Program</label><br>
+                <label class="form-label fw-bold">🔬 Program</label><br>
                 <div class="form-check form-check-inline">
-                    <input type="radio" name="program" value="blastn" id="id_program_0" class="form-check-input" {% if form.program.value == 'blastn' %}checked{% endif %} data-sequence="{{ nucleotide_sequence }}">
+                    <input type="radio" name="program" value="blastn" id="id_program_0" class="form-check-input"
+                        {% if form.program.value == 'blastn' %}checked{% endif %}
+                        data-sequence="{{ nucleotide_sequence }}">
                     <label class="form-check-label" for="id_program_0">🧬 BLASTN</label>
                 </div>
                 <div class="form-check form-check-inline">
-                    <input type="radio" name="program" value="blastp" id="id_program_1" class="form-check-input" {% if form.program.value == 'blastp' %}checked{% endif %} data-sequence="{{ protein_sequence }}">
+                    <input type="radio" name="program" value="blastp" id="id_program_1" class="form-check-input"
+                        {% if form.program.value == 'blastp' %}checked{% endif %}
+                        data-sequence="{{ protein_sequence }}">
                     <label class="form-check-label" for="id_program_1">🧪 BLASTP</label>
                 </div>
             </div>
-            
+
+            <!-- Input sequence field -->
             <div class="mb-3">
-                <label for="id_sequence" class="form-label">🔍 Sequence</label>
+                <label for="id_sequence" class="form-label fw-bold">🔍 Sequence</label>
                 {{ form.sequence.as_widget }}
+
+                <!-- Display errors related to the "Sequence" field -->
+                {% if form.sequence.errors %}
+                <div class="alert alert-danger mt-2">
+                    {% for error in form.sequence.errors %}
+                        <p class="mb-0">{{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
             </div>
-            
+
+            <!-- Select database -->
             <div class="mb-3">
-                <label for="id_database" class="form-label">📚 Database:</label>
+                <label for="id_database" class="form-label fw-bold">📚 Database:</label>
                 <select name="database" id="id_database" class="form-select">
-                    <!-- Options ajoutées dynamiquement -->
+                    <!-- Options will be dynamically added via JavaScript -->
                 </select>
             </div>
-            
-            <button type="submit" class="btn btn-primary text-white w-100"> Submit</button>
+
+            <!-- Submit button -->
+            <button type="submit" class="btn btn-primary text-white w-100">🚀 Submit</button>
         </form>
     </div>
 </div>
+
+
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {

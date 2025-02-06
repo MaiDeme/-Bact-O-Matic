@@ -666,49 +666,52 @@ BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
 @login_required
 def blast_search(request):
     default_program = 'blastn'
-   
-    
-    if request.method == 'POST' : 
+    error_message=""
+
+    nucleotide_sequence = ""
+    protein_sequence = ""
+    sequence = ""
+
+    if request.method == 'POST': 
         form = BlastForm(request.POST)
         if form.is_valid():
-            sequence = form.clean_sequence['sequence']
+            sequence = form.cleaned_data['sequence']
             database = request.POST.get('database')
-            program = form.clean_sequence['program']
+            program = form.cleaned_data['program']
 
-            task = BlastTask.objects.create(sequence=sequence,database=database,status='PENDING')
+            task = BlastTask.objects.create(sequence=sequence, database=database, status='PENDING')
 
-            thread = threading.Thread(target=run_blast_task,args=(task.id,sequence,database,program))
+            thread = threading.Thread(target=run_blast_task, args=(task.id, sequence, database, program))
             thread.start()
 
-            return redirect('annot:blast_status',task_id = task.id) #nouvelle vue pour suivre l'état
-            
+            return redirect('annot:blast_status', task_id=task.id)
+
+        else:
+            error_message="⚠️ Invalid input! Please check your sequence and try again." # 🔹 Message d'erreur si formulaire invalide
+
     else:
-        id_seq = request.GET.get('id_seq','')
-        program = request.GET.get('program',default_program)
+        id_seq = request.GET.get('id_seq', '')
+        program = request.GET.get('program', default_program)
 
-        nucleotide_sequence = ""
-        protein_sequence = ""
-        sequence = ""
+        if id_seq: 
+            gene = get_object_or_404(Gene, pk=id_seq)
+            prot = get_object_or_404(Protein, pk=id_seq)
 
-        if id_seq : 
+            nucleotide_sequence = gene.nucleotide_sequence if hasattr(gene, 'nucleotide_sequence') else ""
+            protein_sequence = prot.protein_sequence if hasattr(prot, 'protein_sequence') else ""
 
-            gene = get_object_or_404(Gene,pk=id_seq)
-            prot = get_object_or_404(Protein,pk=id_seq)
+            sequence = nucleotide_sequence if program == 'blastn' else protein_sequence
 
-            nucleotide_sequence = gene.nucleotide_sequence
-            protein_sequence = prot.protein_sequence
+        form = BlastForm(initial={'sequence': sequence, 'program': program})
 
-            if program == 'blastn':
-                sequence = nucleotide_sequence
-                                
-            if program == 'blastp':
-                sequence = protein_sequence
-                
-            form = BlastForm(initial={'sequence':sequence, 'program':program})
-        else :
-            form = BlastForm(initial={'program':default_program})
+    return render(request, "annot/submit_sequence.html", {
+        "form": form,
+        "nucleotide_sequence": nucleotide_sequence,
+        "protein_sequence": protein_sequence,
+        "error_message":error_message,
+    })
 
-    return render(request, "annot/submit_sequence.html", {"form": form,"nucleotide_sequence":nucleotide_sequence,"protein_sequence":protein_sequence})
+
 
 def blast_status(request, task_id):
     """
