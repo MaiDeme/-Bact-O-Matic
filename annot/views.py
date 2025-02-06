@@ -327,7 +327,7 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
     context_object_name = "annotation"
 
     def get_object(self):
-        # Vérifier que l'annotation appartient bien au gène donné dans l'URL
+        # verify if the annotation is corectly assigned to the gene in the URL 
         gene_protein = get_object_or_404(GeneProtein, id=self.kwargs["gene_protein_id"])
         return get_object_or_404(Annotation, id=self.kwargs["annotation_id"], gene_protein=gene_protein)
 
@@ -394,39 +394,36 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
 @login_required
 @permission_required("annot.add_annotation", raise_exception=True)
 def create_annotation(request, gene_protein_id):
-    """
-    View to create a new annotation for a gene.
-    Only users with the correct permissions can create annotations.
-    """
     user = request.user
     gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
 
-    # Check if the user is not already working on the max of sequences
-    if user.get_number_of_annotation()>= user.max_sequences:
+    # Vérifier si l'utilisateur a atteint le max de séquences
+    if user.get_number_of_annotation() >= user.max_sequences:
         messages.error(request, "You already have the maximum allowed sequences.")
-        return redirect("annot:gene_protein_detail", gene_protein_id)
-        
+        return render(request, "annot/gene_protein_detail.html", {"object": gene_protein})
 
-    # Check if the gene's current status allows annotation
-    if gene_protein.current_status not in [AnnotationState.EMPTY, AnnotationState.REJECTED, AnnotationState.ABANDONED,AnnotationState.DEFERRED]:
+    # Vérifier si le statut du gène permet l'annotation
+    if gene_protein.current_status not in [AnnotationState.EMPTY, AnnotationState.REJECTED, AnnotationState.ABANDONED, AnnotationState.DEFERRED]:
         messages.error(request, "You cannot annotate this gene due to its current status.")
-        return redirect("annot:gene_protein_detail", gene_protein_id)
-    
+        return render(request, "annot/gene_protein_detail.html", {"object": gene_protein})
+
     if request.method == "POST":
         form = AnnotationForm(request.POST)
         if form.is_valid():
             annotation = form.save(commit=False)
             annotation.gene_protein = gene_protein
-            annotation.annotator = request.user  # Assign the current user
+            annotation.annotator = request.user
             annotation.created_at = now()
-            annotation.status = AnnotationState.IN_WORK  # Set status to IN_WORK
+            annotation.status = AnnotationState.IN_WORK
             annotation.save()
             messages.success(request, "Annotation created successfully!")
             return redirect("annot:annotation_detail", gene_protein_id, annotation.id)
     else:
         form = AnnotationForm()
-    
+
     return render(request, "annot/annotation_create.html", {"form": form, "gene": gene_protein})
+
+
 
 @login_required
 @permission_required("annot.add_annotation", raise_exception=True)
@@ -466,7 +463,7 @@ def edit_annotation(request, gene_protein_id, annotation_id):
 def submit_annotation(request, gene_protein_id, annotation_id):
     annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
 
-    # Vérifier que l'utilisateur est bien l'annotateur et que l'annotation est en cours
+    # verification is the user is annotator and annotation is pending 
     if annotation.annotator != request.user:
         messages.error(request, "You do not have permission to submit this annotation.")
         return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
@@ -475,19 +472,19 @@ def submit_annotation(request, gene_protein_id, annotation_id):
         messages.error(request, "Only annotations in progress can be submitted.")
         return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
 
-    # Vérifier que tous les champs requis sont remplis
+    # Verify if all required fields are filled
     required_fields = ["gene", "geneBiotype", "description"]
     for field in required_fields:
-        if not getattr(annotation, field).strip():  # Vérifie que le champ n'est pas vide
+        if not getattr(annotation, field).strip():  # Verify that the field is not empty
             messages.error(request, "Please fill in all required fields before submitting.")
             return redirect("annot:edit_annotation", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
 
-    # Mettre à jour le statut et l'heure de soumission
+    # update time of submission
     annotation.status = AnnotationState.PENDING
     annotation.submission_time = now()
     annotation.save()
 
-    # Met à jour le statut du gène
+    # update gene status
     annotation.gene_protein.update_current_annotation()
 
     messages.success(request, "Annotation successfully submitted for validation.")
@@ -497,7 +494,7 @@ def submit_annotation(request, gene_protein_id, annotation_id):
 def assess_annotation(request, gene_protein_id, annotation_id):
     annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
 
-    # Vérifier que l'utilisateur est un validator, qu'il n'est pas l'annotateur et que l'annotation est PENDING
+    # Verify that annotator is validator , that he's not annotator and that annotation is pending
     if annotation.annotator == request.user:
         messages.error(request, "You do not have permission to assess this annotation.")
         return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
@@ -507,7 +504,7 @@ def assess_annotation(request, gene_protein_id, annotation_id):
         return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
 
     if request.method == "POST":
-        action = request.POST.get("action")  # "validate" ou "reject"
+        action = request.POST.get("action")  # "validate" or "reject"
         comment = request.POST.get("validation_comment", "").strip()
 
         if action == "validate":
@@ -531,8 +528,8 @@ def assess_annotation(request, gene_protein_id, annotation_id):
             return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
 
         annotation.validator = request.user
-        annotation.validation_comment = comment  # Ajout du commentaire éventuel
-        annotation.validation_time = now()  # Enregistrement de la date de validation/rejet
+        annotation.validation_comment = comment  # adding comment 
+        annotation.validation_time = now()  # save date and time of validation
         annotation.save()
         annotation.gene_protein.update_current_annotation()
 
@@ -562,13 +559,13 @@ def gene_annotation_list_view(request, gene_protein_id):
 def user_annotations_view(request):
     user = request.user
 
-    # Obtenir les annotations de l'utilisateur
+    # retrieve the annotations for user 
     annotations = Annotation.get_user_annotations(user)
 
     # Calculer les aperçus pour chaque catégorie
     previews = {key: value[:10] for key, value in annotations.items()}
 
-    # Calculer les totaux pour chaque catégorie
+    # Calculate the total for each category
     totals = {key: value.count() for key, value in annotations.items()}
 
     return render(request, "annot/user_annotation.html", {
@@ -593,7 +590,7 @@ def user_gene_list_view(request,filter_type):
     user = request.user
     user_geneproteins = GeneProtein.get_user_geneproteins(user)  # Récupère toutes les catégories
 
-    # Récupérer uniquement les catégories d'intérêt
+    # Retrieve only target variables
     allowed_categories = ["empty", "deferred", "abandoned_by_me", "abandoned_by_others"]
 
     if filter_type in allowed_categories:
@@ -922,7 +919,6 @@ def genome_search_view(request):
 
             #  Final results
             results = [{"id": unique_id, "type": "Gene/Protein"} for unique_id in unique_ids]
-            #request.session["results"] = results # On stock dans la session pour pouvoir les télécharger
             # Final verification: if we don't have results, we get an error message
         if results:
             request.session['results_ids'] = [result['id'] for result in results]
@@ -939,23 +935,23 @@ def genome_search_view(request):
                 )
 
 def download_results(request):
-    # Récupérer les résultats depuis les champs cachés du formulaire
+    # Retrieve results
     result_ids = request.session.get('results_ids', [])
 
-    # Récupérer les champs sélectionnés
+    # Retrieve the filters chosen by user
     selected_fields = request.GET.getlist('fields')
 
     if not result_ids:
         return HttpResponse("No results to download.", content_type="text/plain")
 
-    # Créer une réponse HTTP avec un fichier texte à télécharger
+    # create an HTTP response with a text file to be downloaded 
     response = HttpResponse(content_type='text/plain')
     response['Content-Disposition'] = 'attachment; filename="results_export.txt"'
 
-    # Créer un writer CSV pour générer le fichier avec des points-virgules comme séparateur
+    #  create a csv file to write the file with ; 
     writer = csv.writer(response, delimiter=';')
 
-    # Créer l'en-tête dynamique en fonction des champs sélectionnés
+    # Header Creation
     header = []
     if 'genome_id' in selected_fields:
         header.append("Genome ID")
@@ -993,9 +989,9 @@ def download_results(request):
     if 'description' in selected_fields:
         header.append("Description")
 
-    writer.writerow(header)  # Écrire l'en-tête dans le fichier
+    writer.writerow(header)  # write the header
 
-    # Écrire les résultats dans le fichier, en fonction des champs sélectionnés
+    # writing results in a file
     for result_id in result_ids:
         row = []
         object = GeneProtein.objects.get(id=result_id)

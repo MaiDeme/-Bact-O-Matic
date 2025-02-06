@@ -16,6 +16,25 @@
     
 
 <div class="container mt-5">
+    {% if messages %}
+    <div class="mt-3">
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-lg border-0 d-flex align-items-center p-3" role="alert" style="border-left: 6px solid {% if message.tags == 'success' %}#28a745{% elif message.tags == 'error' %}#dc3545{% elif message.tags == 'warning' %}#ffc107{% elif message.tags == 'info' %}#17a2b8{% endif %};">
+                <i class="{% if message.tags == 'success' %}fas fa-check-circle text-success{% elif message.tags == 'error' %}fas fa-exclamation-triangle text-danger{% elif message.tags == 'warning' %}fas fa-exclamation-circle text-warning{% elif message.tags == 'info' %}fas fa-info-circle text-info{% endif %} me-3" style="font-size: 1.5rem;"></i>
+                <span class="flex-grow-1 fw-bold">
+                    {% if message.tags == 'success' %}✅ Success:
+                    {% elif message.tags == 'error' %} Error:
+                    {% elif message.tags == 'warning' %}⚠ Warning:
+                    {% elif message.tags == 'info' %}ℹ Info:
+                    {% endif %}
+                    {{ message }}
+                </span>
+                <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
     
     <div class="d-flex justify-content-end gap-3 mb-4">
         <!-- Section Blast -->
@@ -105,60 +124,98 @@
             </div>
                 
 
-            <!-- If the user is working on the annotation/the annotation has been assigned to him, he can see and edit it -->
-            {% elif users_annot%}
-                {% if inprogress_annot %}
-
-                    <h4 class="text-warning"> Annotation</h4>
-                    <p>You are working on this annotation</p>
-                    <p><i>This annotation is not validated !</i></p>
-                    <li><strong>Gene:</strong> {{ annotation.gene }}</li>
-                    <li><strong>Gene Symbol:</strong> {{ annotation.geneSymbol }}</li>
-                    <li><strong>Gene Biotype:</strong> {{ annotation.geneBiotype }}</li>
-                    <li><strong>Transcript Biotype:</strong>{{ annotation.transcriptBiotype }}</li>
-                    <li><strong>Description:</strong> {{ annotation.description }}</li>
-                    <li><a href="{% url 'annot:annotation_detail' object.id annotation.id %}">
-                    View Annotation
-                    </a></li>
-
-                    {% if pending_annot %}
-                        <p>You have submitted this annotation on {{annotation.submission_time}}</p>
-                    {% else %}
-                    <a href="{% url 'annot:edit_annotation' object.id annotation.id%}" class="btn btn-info">Edit annotation</a>
-
-                    {% endif %}
-
-                {% elif assigned_annot %}
-                    <p><br>This gene has been assigned to you. You can start working on it now ! </p>
-                    <br><a href="{% url 'annot:edit_annotation' object.id annotation.id %}" class="btn btn-info">Edit annotation</a>
-                {% endif %}
-
-            <!-- If the annotation has been assigned another user, who hasn't started working on it yet -->
+            {% elif users_annot %}
+            {% if inprogress_annot %}
+                <div class="card shadow-lg border-warning mt-4">
+                    <div class="card-header bg-warning text-dark text-center fw-bold">
+                        ⚠ You are working on this annotation
+                    </div>
+                    <div class="card-body">
+                        <p class="text-danger text-center"><i class="fas fa-exclamation-circle"></i> This annotation is <strong>not validated</strong> yet.</p>
+        
+                        <ul class="list-group">
+                            <li class="list-group-item"><strong>🧬 Gene:</strong> {{ annotation.gene }}</li>
+                            <li class="list-group-item"><strong>🔖 Gene Symbol:</strong> {{ annotation.geneSymbol }}</li>
+                            <li class="list-group-item"><strong>🧬 Gene Biotype:</strong> 
+                                <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span>
+                            </li>
+                            <li class="list-group-item"><strong>🧪 Transcript Biotype:</strong> 
+                                <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span>
+                            </li>
+                            <li class="list-group-item"><strong>📝 Description:</strong> {{ annotation.description }}</li>
+                        </ul>
+        
+                        <div class="d-flex justify-content-center gap-3 mt-3">
+                            <a href="{% url 'annot:annotation_detail' object.id annotation.id %}" class="btn btn-primary fw-bold">
+                                📄 View Annotation
+                            </a>
+        
+                            {% if pending_annot %}
+                                <span class="badge bg-secondary p-2">⏳ Submitted on {{ annotation.submission_time }}</span>
+                            {% else %}
+                                <a href="{% url 'annot:edit_annotation' object.id annotation.id %}" class="btn btn-info fw-bold">
+                                    ✏️ Edit Annotation
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+        
             {% elif assigned_annot %}
-                <p>This annotation has been assigned to a another user</p>
-
-            <!-- If another user is currently working on the annotation -->
-            {% elif inprogress_annot %}
-            <br>
-                    <p>Another user is currently working on this annotation.</p> 
-                    <!-- If the annotation has been submited, and the  -->
-                    {%if is_validator and pending_annot and not users_annot%}
-                        <p>This annotation has been submited, you can validate or reject it !</p>
-                            <p><strong>Gene:</strong> {{ annotation.gene }}</p>
-                            <p><strong>Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
-                            <p><strong>Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
-                            <p><strong>Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
-                            <p><strong>Description:</strong> {{ annotation.description }}</p>
-                            <p><a href="{% url 'annot:annotation_detail' object.id annotation.id %}">
-                            View Annotation
-                            </a></p>
-
-                        <a href="{% url 'annot:assess_annotation' object.id annotation.id %}" class="btn btn-warning">Assess</a>
+                <div class="card shadow-lg border-primary mt-4">
+                    <div class="card-header bg-primary text-white text-center fw-bold">
+                        📝 Annotation Assigned to You
+                    </div>
+                    <div class="card-body text-center">
+                        <p class="mb-3">This gene has been assigned to you. You can start working on it now!</p>
+                        <a href="{% url 'annot:edit_annotation' object.id annotation.id %}" class="btn btn-info fw-bold">
+                            ✏️ Start Annotation
                         </a>
-                {% endif %}
-
+                    </div>
+                </div>
             {% endif %}
-        </div>
+        
+        {% elif assigned_annot %}
+            <div class="alert alert-info text-center shadow-sm mt-4">
+                <i class="fas fa-user-lock"></i> This annotation has been assigned to another user.
+            </div>
+        
+        {% elif inprogress_annot %}
+            <div class="alert alert-warning text-center shadow-sm mt-4">
+                <i class="fas fa-user-clock"></i> Another user is currently working on this annotation.
+            </div>
+        
+            {% if is_validator and pending_annot and not users_annot %}
+                <div class="card shadow-lg border-success mt-4">
+                    <div class="card-header bg-success text-white text-center fw-bold">
+                        ✅ Annotation Submitted – Ready for Validation
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group">
+                            <li class="list-group-item"><strong>🧬 Gene:</strong> {{ annotation.gene }}</li>
+                            <li class="list-group-item"><strong>🔖 Gene Symbol:</strong> {{ annotation.geneSymbol }}</li>
+                            <li class="list-group-item"><strong>🧬 Gene Biotype:</strong> 
+                                <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span>
+                            </li>
+                            <li class="list-group-item"><strong>🧪 Transcript Biotype:</strong> 
+                                <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span>
+                            </li>
+                            <li class="list-group-item"><strong>📝 Description:</strong> {{ annotation.description }}</li>
+                        </ul>
+        
+                        <div class="d-flex justify-content-center gap-3 mt-3">
+                            <a href="{% url 'annot:annotation_detail' object.id annotation.id %}" class="btn btn-primary fw-bold">
+                                📄 View Annotation
+                            </a>
+                            <a href="{% url 'annot:assess_annotation' object.id annotation.id %}" class="btn btn-warning fw-bold">
+                                ✅ Assess Annotation
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        {% endif %}
+        
 
 <!-- Link to annotation history for this gene -->
 <br>
