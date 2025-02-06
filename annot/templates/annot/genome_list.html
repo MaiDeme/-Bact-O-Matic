@@ -15,7 +15,12 @@
                             </a>
                         </h5>
                         <p class="card-text">
-                            <span class="badge {% if genome.status == 'available' %}bg-success{% elif genome.status == 'processing' %}bg-warning{% else %}bg-danger{% endif %}">
+                            <!-- Status badge with dynamic color -->
+                            <span class="badge 
+                                {% if genome.status == 2 %} bg-success  <!-- Validated (Green) -->
+                                {% elif genome.status == 1 %} bg-danger  <!-- In Work (Red) -->
+                                {% else %} bg-secondary  <!-- Default (Gray) -->
+                                {% endif %}">
                                 {{ genome.get_status_display }}
                             </span>
                         </p>

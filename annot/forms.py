@@ -24,7 +24,7 @@ class SignupForm(UserCreationForm):
     first_name = forms.CharField(
         label="First Name",
         required=True,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your first name (optional)'}),
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your first name (required)'}),
     )
 
     last_name = forms.CharField(

@@ -4,21 +4,33 @@
 {% block content %}
 
 <div class="container mt-5">
-    <!-- Titre Principal -->
+    <!-- main text -->
     <div class="text-center mb-4">
         <h1 class="fw-bold text-primary">Genome Details</h1>
     </div>
 
-    <!-- Informations Générales -->
+    <!-- General information -->
     <div class="card shadow-sm p-4 mb-4">
         <h3 class="card-title text-primary"><i class="fas fa-dna"></i> Genome: {{ genome.id }}</h3>
-        <p><strong>Species:</strong> {{ genome.species }}</p>
-        <p><strong>Serotype:</strong> {{ genome.serotype }}</p>
-        <p><strong>Strain:</strong> {{ genome.strain }}</p>
-        <p><strong>Substrain:</strong> {{ genome.substrain }}</p>
+
+        {% if genome.species %}
+            <p><strong>Species:</strong> {{ genome.species }}</p>
+        {% endif %}
+
+        {% if genome.serotype %}
+            <p><strong>Serotype:</strong> {{ genome.serotype }}</p>
+        {% endif %}
+
+        {% if genome.strain %}
+            <p><strong>Strain:</strong> {{ genome.strain }}</p>
+        {% endif %}
+
+        {% if genome.substrain %}
+            <p><strong>Substrain:</strong> {{ genome.substrain }}</p>
+        {% endif %}
     </div>
 
-    <!-- Liste des Gènes -->
+    <!-- list of genes -->
     <div class="card shadow-sm p-4 mb-4">
         <h3 class="text-success"><i class="fas fa-list"></i> Gene Annotations</h3>
         <ul class="list-group">
@@ -43,7 +55,7 @@
         </ul>
     </div>
 
-    <!-- Instructions pour l'utilisateur -->
+    <!-- User instructions -->
     <div class="card shadow-sm p-4 mb-4">
         <h3 class="text-info"><i class="fas fa-info-circle"></i> How to Use the Genome Visualization</h3>
         <ul class="list-group list-group-flush">
@@ -55,7 +67,7 @@
         </ul>
     </div>
 
-    <!-- Visualisation du Génome -->
+    <!-- Genome Visualization -->
     <div class="card shadow-sm p-4 mb-4">
         <h3 class="text-primary"><i class="fas fa-eye"></i> Genome Visualization</h3>
         

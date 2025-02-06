@@ -23,14 +23,15 @@
     <div class="overlay section">
         {% if user.is_authenticated %}
             <h2 class="text-success">✅ Logged In</h2>
-            <p class="text-muted">Welcome back, <strong>{{ user.email }}</strong>! Start annotating genomes or explore existing data.</p>
+            <p class="text-muted">Welcome back, <strong>{{ user.email }}</strong> ! 
+                <br>Start annotating genomes or explore existing data. </br></p>
             <div class="d-grid gap-3">
                 <a href="{% url 'annot:user_annotations' %}" class="btn btn-outline-success btn-lg">
                     📄 My Annotations
                 </a>
                 <form action="{% url 'annot:confirm_logout' %}" method="post">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-danger btn-lg">🚪 Log Out</button>
+                    <button type="submit" class="btn btn-logout btn-lg"> Log Out</button>
                 </form>
             </div>
         {% else %}
