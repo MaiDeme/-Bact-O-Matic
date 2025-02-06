@@ -1,0 +1,33 @@
+/* Blue Gradient Button */
+.btn-blue {
+    background: linear-gradient(to right, #007bff, #0056b3);
+    color: white;
+    padding: 12px 24px;
+    font-size: 18px;
+    border-radius: 8px;
+    transition: 0.3s;
+    border: none;
+    font-weight: bold;
+}
+
+.btn-blue:hover {
+    background: linear-gradient(to right, #0056b3, #003d7a);
+    color: white;
+}
+
+/* Green Gradient Button */
+.btn-green {
+    background: linear-gradient(to right, #28a745, #1e7e34);
+    color: white;
+    padding: 12px 24px;
+    font-size: 18px;
+    border-radius: 8px;
+    transition: 0.3s;
+    border: none;
+    font-weight: bold;
+}
+
+.btn-green:hover {
+    background: linear-gradient(to right, #1e7e34, #155724);
+    color: white;
+}

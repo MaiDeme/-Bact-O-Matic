@@ -2,48 +2,57 @@
 {% load static %}
 
 {% block content %}
+<link rel="stylesheet" href="{% static 'css/myannotations.css' %}">
+
 <div class="container mt-5">
-{% if messages %}
-    <ul class="messages">
-        {% for message in messages %}
-            <li class="{{ message.tags }}">{{ message }}</li>
-        {% endfor %}
-    </ul>
-{% endif %}
+    {% if messages %}
+        <div class="alert alert-dismissible fade show" role="alert">
+            {% for message in messages %}
+                <p class="{{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     <h1 class="text-center text-primary">📑 My Annotations</h1>
 
-    <!-- Bouton pour demander plus de séquences -->
-    <div class="d-flex justify-content-center my-4">
-        <button id="request-sequence-btn" class="btn btn-outline-primary btn-lg">
-            🔄 Request More Sequences (Random)
+    <!-- Message container for request-sequence feedback -->
+    <div id="sequence-message" class="alert alert-info text-center d-none" role="alert"></div>
+
+    <!-- Buttons for requesting sequences -->
+    <div class="d-flex justify-content-center my-4 gap-3">
+        <button id="request-sequence-btn" class="btn btn-blue">
+             Request More Sequences (Random)
         </button>
 
-        <a href="{% url 'annot:user_annotation_pick' %}" class="btn btn-outline-primary btn-lg">
-            🔄 Pick Specific Sequence
+        <a href="{% url 'annot:user_annotation_pick' %}" class="btn btn-green">
+            Pick Specific Sequence
         </a>
-    
     </div>
 
-    <!-- Annotations en cours -->
+
+
+    <!-- Current Annotations -->
     <div class="row">
         <div class="col-md-6">
             <div class="card shadow-sm p-4 mb-4">
                 <h2 class="text-warning"><i class="fas fa-hourglass-half"></i> My Current Annotations</h2>
                 <ul class="list-group">
                     <li class="list-group-item">
-                        <strong>📌 Assigned to me, not started yet :</strong> 
+                        <strong>📌 Assigned to me, not started yet :</strong>
                         <span class="badge bg-secondary">{{ totals.assigned }}</span>
                         <a href="{% url 'annot:user_annotation_list' 'assigned' %}" class="text-decoration-none"> See all </a>
                         <ul class="mt-2">
                             {% for annotation in previews.assigned %}
-                                <li><a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
-                                    {{ annotation.gene_protein }}
-                                </a></li>
+                                <li>
+                                    <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="text-decoration-none">
+                                        {{ annotation.gene_protein }}
+                                    </a>
+                                </li>
                             {% endfor %}
                         </ul>
                     </li>
                     <li class="list-group-item">
-                        <strong>⏳ In Progress :</strong> 
+                        <strong>⏳ In Progress :</strong>
                         <span class="badge bg-primary">{{ totals.in_progress }}</span>
                         <a href="{% url 'annot:user_annotation_list' 'in_progress' %}" class="text-decoration-none"> See all </a>
                         <ul class="mt-2">
@@ -57,7 +66,7 @@
                         </ul>
                     </li>
                     <li class="list-group-item">
-                        <strong>🕒 Pending :</strong> 
+                        <strong>🕒 Pending :</strong>
                         <span class="badge bg-info">{{ totals.pending }}</span>
                         <a href="{% url 'annot:user_annotation_list' 'pending' %}" class="text-decoration-none"> See all </a>
                         <ul class="mt-2">
@@ -74,13 +83,13 @@
             </div>
         </div>
 
-        <!-- Annotations terminées -->
+        <!-- Completed Annotations -->
         <div class="col-md-6">
             <div class="card shadow-sm p-4 mb-4">
                 <h2 class="text-success"><i class="fas fa-check-circle"></i> My Completed Annotations</h2>
                 <ul class="list-group">
                     <li class="list-group-item">
-                        <strong>✅ Validated :</strong> 
+                        <strong>✅ Validated :</strong>
                         <span class="badge bg-success">{{ totals.validated }}</span>
                         <a href="{% url 'annot:user_annotation_list' 'validated' %}" class="text-decoration-none"> See all </a>
                         <ul class="mt-2">
@@ -94,7 +103,7 @@
                         </ul>
                     </li>
                     <li class="list-group-item">
-                        <strong>❌ Rejected :</strong> 
+                        <strong>❌ Rejected :</strong>
                         <span class="badge bg-danger">{{ totals.rejected }}</span>
                         <a href="{% url 'annot:user_annotation_list' 'rejected' %}" class="text-decoration-none"> See all </a>
                         <ul class="mt-2">
@@ -109,8 +118,7 @@
                     </li>
                 </ul>
             </div>
-
-
+    
             {% if request.user.role == "validator" %}
                 <!-- Annotations en attente de validation par un validateur -->
                 <div class="card shadow-sm p-4 mb-4">
@@ -138,7 +146,8 @@
     {% if request.user.role == "validator" %}
     <!-- Annotations revues par le validateur -->
     <div class="card shadow-sm p-4 mb-4">
-        <h2 class="text-info"><i class="fas fa-user-check"></i> Annotations I Have Reviewed</h2>
+        <h2 class="text-blue"><i class="fas fa-user-check"></i> Annotations I Have Reviewed</h2>
+
         <ul class="list-group">
             <li class="list-group-item">
                 <strong>🟢 Validated :</strong> 
@@ -173,7 +182,7 @@
     {% endif %}
 </div>
 
-<!-- Script pour demander plus de séquences -->
+<!-- JavaScript for Requesting More Sequences -->
 <script>
     document.getElementById("request-sequence-btn").addEventListener("click", function() {
         fetch("{% url 'annot:request_sequence' %}", {
@@ -185,10 +194,23 @@
         })
         .then(response => response.json())
         .then(data => {
-            alert(data.message);
+            const messageBox = document.getElementById("sequence-message");
+            messageBox.classList.remove("d-none", "alert-info", "alert-danger", "alert-success");
+
             if (data.success) {
-                location.reload();
+                messageBox.classList.add("alert-success"); // Green success message
+                messageBox.innerHTML = `<strong>✅ Success:</strong> ${data.message}`;
+            } else {
+                messageBox.classList.add("alert-danger"); 
+                messageBox.innerHTML = `<strong>⚠️ Error:</strong> ${data.message}`;
             }
+
+            // Show message for 5 seconds before fading out
+            messageBox.classList.add("show");
+            setTimeout(() => {
+                messageBox.classList.remove("show");
+                messageBox.classList.add("d-none");
+            }, 5000);
         })
         .catch(error => console.error("Error:", error));
     });
