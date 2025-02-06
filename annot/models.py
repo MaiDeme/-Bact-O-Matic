@@ -69,6 +69,7 @@ class CustomUser(AbstractUser):
     objects = CustomUserManager()
 
     def save(self, *args, **kwargs):
+        is_new = self.pk is None
         # Ensure the role is set
         if self.role:
             super().save(*args, **kwargs)  # Save first to ensure ID exists
@@ -85,7 +86,8 @@ class CustomUser(AbstractUser):
             self.user_permissions.set(group.permissions.all())
 
             self.refresh_from_db()  # Reload user to apply changes
-            if not self.pk: # Check if user is already saved
+
+            if is_new : # for new user
                 # Assign annotations if user is annotator or validator
                 if self.role == "annotator" or self.role == "validator":
                     self.assign_annotation()
@@ -95,9 +97,9 @@ class CustomUser(AbstractUser):
                     "bact.o.matic@gmail.com",
                     [self.email],
                     fail_silently=False)
+        
         else:
             raise ValueError("User must have a role set before saving.")
-        
         super().save(*args, **kwargs)  # Save again to persist changes
        
 
