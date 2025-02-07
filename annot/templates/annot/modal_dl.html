@@ -82,7 +82,8 @@
 
                     <!-- Bouton pour soumettre le formulaire -->
                     <div class="text-center mt-3">
-                        <button type="submit" class="btn btn-success">Download</button>
+                        <button id="download-btn" type="submit" class="btn btn-success">Download</button>
+                        <p id="loading-message" style="display: none;">⏳ Download in progress...</p>
                     </div>
                 </form>
             </div>
@@ -94,7 +95,6 @@
 <script>
     document.getElementById("download-form").addEventListener("submit", function(event) {
         event.preventDefault();  // Empêcher le comportement par défaut du formulaire
-    
         // Récupérer les IDs des résultats sélectionnés
         var selectedIds = [];
         {% for result in results %}
@@ -111,6 +111,13 @@
         // Mettre à jour le champ hidden avec les IDs
         document.getElementById("result_ids").value = selectedIds.join(',');
     
+        // Afficher un message de chargement
+        var loadingMessage = document.getElementById("loading-message");
+        var downloadButton = document.getElementById("download-btn");
+        loadingMessage.style.display = "block";  // Show loading text
+        downloadButton.disabled = true;  // Disable the button to prevent multiple clicks
+
+
         // Créer un objet de données à envoyer au serveur
         var data = {
             results_ids: selectedIds,  // Liste des IDs
@@ -134,9 +141,15 @@
             document.body.appendChild(link);
             link.click();  // Simuler un clic pour télécharger le fichier
             document.body.removeChild(link);  // Supprimer le lien temporaire
+
+            // Hide "Download in Progress" message & re-enable button
+            loadingMessage.style.display = "none";
+            downloadButton.disabled = false;
         })
         .catch(error => {
             console.error("Erreur:", error);
+            loadingMessage.innerText = "❌ Error: Download failed.";
+            downloadButton.disabled = false;
         });
     });
 </script>
