@@ -34,7 +34,8 @@ urlpatterns = [
     path("genome/<str:genome_id>/genes/<str:filter_type>/", views.gene_list_view, name="gene_list"),
 
     path("blast/", views.blast_search,name="blast"),
-    path("uniprot_blast/",views.blast_uniprot_search,name="blast_uniprot"),
+    path("blast/download/<int:task_id>/", views.dowload_blast_result, name='download_blast_results'),
+    #path("uniprot_blast/",views.blast_uniprot_search,name="blast_uniprot"),
 
     path("search/", views.genome_search_view, name="genome_search"),
     path("search_results/",views.genome_search_view, name= "search_results"),

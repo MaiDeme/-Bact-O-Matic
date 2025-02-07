@@ -550,7 +550,7 @@ class BlastTask(models.Model):
     STATUS_CHOICES = [
         ('PENDING','Pending'),
         ('RUNNING','Running'),
-        ('SUCCES', 'Succes'),
+        ('SUCCESS', 'Success'),
         ('FAILED','Failed'),
     ]
     id = models.AutoField(primary_key=True)

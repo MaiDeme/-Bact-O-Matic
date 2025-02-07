@@ -751,6 +751,14 @@ def blast_uniprot_search(request):
         form = BlastUniprotForm()
     return render(request, "annot/blast_uniprot.html",{"form":form})
 
+def dowload_blast_result(request,task_id):
+    task = get_object_or_404(BlastTask,id=task_id)
+    if task.status == "SUCCESS":
+        response = HttpResponse(task.result,content_type='text/plain')
+        response['Content-Disposition'] = f'attachment; filename="blast_results_{task_id}.txt"'
+        return response
+    else:
+        return HttpResponse("Results are not ready yet. Please wait.",status=400)
 
 #####################################
 # Views for Search
