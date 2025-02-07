@@ -17,14 +17,16 @@
 
                     <!-- Status Badge -->
                     <span class="badge 
-                        {% if gene.current_annotation.status == 0 %}bg-secondary
-                        {% elif gene.current_annotation.status == 1 %}bg-primary
+                        {% if gene.current_annotation.status == 1 %}bg-primary
                         {% elif gene.current_annotation.status == 2 %}bg-warning text-dark
                         {% elif gene.current_annotation.status == 3 %}bg-success
-                        {% elif gene.current_annotation.status == 4 %}bg-danger
-                        {% else %}bg-dark{% endif %}
+                        {% else %}bg-secondary{% endif %}
                     ">
-                        {{ gene.current_annotation.get_status_display }}
+                        {%if gene.current_annotation.status == 0 or gene.current_annotation.status == 4%}
+                            Empty
+                        {% else %}
+                            {{ gene.current_annotation.get_status_display }}
+                        {% endif %}
                     </span>
                 </li>
             {% endfor %}

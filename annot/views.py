@@ -171,7 +171,6 @@ def change_password_view(request):
             update_session_auth_hash(
                 request, form.user
             )  # Keep the user logged in after password change
-            messages.success(request, "Your password has been successfully updated!")  # Add success message
             return redirect("/user/profile/")
     else:
         form = PasswordChangeForm(user=request.user)
@@ -199,8 +198,10 @@ class GenomeDetailView(LoginRequiredMixin, DetailView):
 
         # Get stats for the genes
         context["gene_counts"] = GeneProtein.get_gene_counts_by_status(genome)
+        # Fetch Chromosomes
         chromosomes = Chromosome.objects.filter(genome=genome)
        
+        # Pass genes as JSON to the template
         chromosomes = chromosomes.values_list("id", "end", "strand")
         context["chrom"] = list(map(list, chromosomes))
         return context
@@ -342,18 +343,16 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
         # if the annotation comes from the initial loading
         context["initial"] = (annotation.annotator == None) & (annotation.status == AnnotationState.VALIDATED)
 
-        #if the annotation is empty
+        #if the annotation is empty or NOT_ANNOTATED (assigned but not started)
         empty = annotation.status == AnnotationState.EMPTY
-        context["empty"] = empty
+        assigned = annotation.status == AnnotationState.NOT_ANNOTATED
+        context["empty"] = assigned | empty
         # if the annotation is VALIDATED
         validated = annotation.status == AnnotationState.VALIDATED
         context["validated"] = validated
         # if the annotation is REJECTED 
         rejected = annotation.status == AnnotationState.REJECTED
         context["rejected"] = rejected
-        # if the annotation is NOT_ANNOTATED (assigned but not started)
-        assigned = annotation.status == AnnotationState.NOT_ANNOTATED
-        context["assigned"] = assigned
         # if the annotation is IN_WORK
         in_work = annotation.status == AnnotationState.IN_WORK
         context["in_work"] = in_work
@@ -377,7 +376,7 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
         is_validator = user.groups.filter(name="Validator").exists()
 
         #if the user wrote the annotation, he can see it
-        users_annot = annotation.annotator == user 
+        users_annot = (annotation.annotator == user) & (is_annotator_validator)
         context["users_annot"] = users_annot
         context["users_annot_but_empty"] = users_annot & assigned
         #if the user is a validator and the annotation in pending, he can see and validate it
@@ -395,33 +394,33 @@ def create_annotation(request, gene_protein_id):
     user = request.user
     gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
     print(user.get_number_of_annotation())
-    # verify is the user has already the maximum number of sequences 
+    # Vérifier si l'utilisateur a atteint le max de séquences
     if user.get_number_of_annotation() >= user.max_sequences:
         message = "You already have the maximum allowed sequences."
         if request.headers.get("x-requested-with") == "XMLHttpRequest":
             return JsonResponse({"success": False, "message": message})
-        
+        #messages.error(request, message)
         return render(request, "annot/gene_protein_detail.html", {"object": gene_protein})
 
-    # verify gene status before annotating 
+    # Vérifier si le statut du gène permet l'annotation
     if gene_protein.current_status not in [AnnotationState.EMPTY, AnnotationState.REJECTED, AnnotationState.ABANDONED, AnnotationState.DEFERRED]:
         message = "You cannot annotate this gene due to its current status."
         if request.headers.get("x-requested-with") == "XMLHttpRequest":
             return JsonResponse({"success": False, "message": message})
-        
+        #messages.error(request, message)
         return render(request, "annot/gene_protein_detail.html", {"object": gene_protein})
 
     if request.method == "GET":
         form = AnnotationForm()
         if request.headers.get("x-requested-with") == "XMLHttpRequest":
             return JsonResponse({
-                "form": form.as_p(),  # return the form in HTML 
+                "form": form.as_p(),  # On retourne le formulaire sous forme HTML pour Ajax
                 "gene": model_to_dict(gene_protein),
                 "redirect_url": f"/gene/{gene_protein_id}/annotation/create"
             })
         return render(request, "annot/annotation_create.html", {"form": form, "gene": gene_protein})
     
-    # if the request is POST we treat the form 
+    # Si la requête est POST, on traite le formulaire
     if request.method == "POST":
         form = AnnotationForm(request.POST)
         if form.is_valid():
@@ -434,19 +433,21 @@ def create_annotation(request, gene_protein_id):
 
             message = "Annotation created successfully!"
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
-                # Response in JSON if success 
+                # Réponse JSON en cas de succès via Ajax
                 return JsonResponse({
                     "success": True,
                     "message": message,
                     "redirect_url": f"/annot/annotation_detail/{gene_protein_id}/{annotation.id}"
                 })
             
+            #messages.success(request, message)
             return redirect("annot:annotation_detail", gene_protein_id, annotation.id)
         else:
-            # if the form is invalid, return an AJAX error or message 
+            # Si le formulaire est invalide, retourner une erreur Ajax ou un message
             message = "There was an error in the form submission."
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
                 return JsonResponse({"success": False, "message": message})
+            #messages.error(request, message)   
     return render(request, "annot/annotation_create.html", {"form": form, "gene": gene_protein})
 
 
@@ -516,6 +517,7 @@ def submit_annotation(request, gene_protein_id, annotation_id):
     return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
 
 @login_required
+@permission_required('annot.validate_annotation', raise_exception=True)
 def assess_annotation(request, gene_protein_id, annotation_id):
     annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
 
@@ -548,6 +550,14 @@ def assess_annotation(request, gene_protein_id, annotation_id):
                 [annotation.annotator.email],
                 fail_silently=False)
             messages.warning(request, "Annotation has been rejected.")
+
+            # Create a new annotation for the same gene and annotator
+            new_annotation = Annotation.objects.create(
+                gene_protein=annotation.gene_protein,
+                annotator=annotation.annotator,
+                status=AnnotationState.NOT_ANNOTATED
+            )
+            messages.info(request, f"A new annotation for this gene has been assigned to {annotation.annotator}.")
         else:
             messages.error(request, "Invalid action.")
             return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
@@ -635,7 +645,7 @@ def user_gene_list_view(request,filter_type):
 # View to display annotations written/validated by a user filtered by annotation status
 def user_annotation_list_view(request, filter_type):
     user = request.user
-    # Filter annottaions according to the status
+    # Filtrer les annotations selon le type demandé
     if filter_type == "assigned":
         annotations = Annotation.objects.annotated_by_user(user, [0])
     elif filter_type == "in_progress":
@@ -778,7 +788,7 @@ def genome_search_view(request):
     error_message = None
 
     if form.is_valid():
-        sequence = form.cleaned_data.get("sequence", "")
+        sequence = form.cleaned_data.get("sequence", "")#.replace("%", "")
         output_type = form.cleaned_data["output_type"]
         species = form.cleaned_data.get("species", "")
         chromosome_id = form.cleaned_data.get("chromosome", "")
