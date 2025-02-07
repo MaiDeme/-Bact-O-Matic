@@ -3,7 +3,6 @@
 {% extends 'base.html' %}
 
 {% block title %}Gene/Protein Details - {{ object.id }}{% endblock %}
-
 {% block content %}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -13,29 +12,9 @@
         });
     });
     </script>
-    
 
 <div class="container mt-5">
-    {% if messages %}
-    <div class="mt-3">
-        {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-lg border-0 d-flex align-items-center p-3" role="alert" style="border-left: 6px solid {% if message.tags == 'success' %}#28a745{% elif message.tags == 'error' %}#dc3545{% elif message.tags == 'warning' %}#ffc107{% elif message.tags == 'info' %}#17a2b8{% endif %};">
-                <i class="{% if message.tags == 'success' %}fas fa-check-circle text-success{% elif message.tags == 'error' %}fas fa-exclamation-triangle text-danger{% elif message.tags == 'warning' %}fas fa-exclamation-circle text-warning{% elif message.tags == 'info' %}fas fa-info-circle text-info{% endif %} me-3" style="font-size: 1.5rem;"></i>
-                <span class="flex-grow-1 fw-bold">
-                    {% if message.tags == 'success' %}✅ Success:
-                    {% elif message.tags == 'error' %} Error:
-                    {% elif message.tags == 'warning' %}⚠ Warning:
-                    {% elif message.tags == 'info' %}ℹ Info:
-                    {% endif %}
-                    {{ message }}
-                </span>
-                <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    
+         
     <div class="d-flex justify-content-end gap-3 mb-4">
         <!-- Section Blast -->
         <a href="/blast/?id_seq={{object.id}}" target="_blank" 
@@ -117,11 +96,15 @@
 
                 {% if is_annotator_validator %}
                     <p>You can annotate this gene:</p>
-                    <a href="{% url 'annot:create_annotation' object.id %}" class="btn btn-primary btn-lg fw-bold shadow-sm">
+                    <a href="#" id="create-annotation-btn"  class="btn btn-primary btn-lg fw-bold shadow-sm">
                         ✏️ Create Annotation
                     </a>
                 {% endif %}
             </div>
+                
+            <!-- Zone pour afficher les messages -->
+            <div id="global-message" class="alert alert-info text-center d-none" role="alert"></div>
+
                 
 
             {% elif users_annot %}
@@ -217,15 +200,61 @@
         {% endif %}
         
 
-<!-- Link to annotation history for this gene -->
-<br>
-{%if is_annotator_validator and not empty_annot%}
-    <a href="{% url 'annot:gene_annotation_list' object.id%}">
-        View all annotations for this gene
-    </a>
-{% endif %}
+    <!-- Link to annotation history for this gene -->
+    <br>
+    {%if is_annotator_validator and not empty_annot%}
+        <a href="{% url 'annot:gene_annotation_list' object.id%}">
+            View all annotations for this gene
+        </a>
+    {% endif %}
 
 </div>
+
+<!-- Create Annotation -->
+<script>
+    document.getElementById("create-annotation-btn").addEventListener("click", function(event) {
+        event.preventDefault();  // Empêche la redirection immédiate
+    
+        fetch("{% url 'annot:create_annotation' object.id %}", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}",
+                "Content-Type": "application/json",
+                "X-Requested-With": "XMLHttpRequest"
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            const messageBox = document.getElementById("global-message");
+            messageBox.classList.remove("d-none", "alert-danger", "alert-success");
+            messageBox.innerHTML = ""; // Nettoyer avant d'ajouter un message
+    
+            if (data.success) {
+                messageBox.classList.add("alert-success");
+                messageBox.innerHTML = `<strong>✅ Success:</strong> ${data.message}`;
+                
+                // 🔄 Rediriger après 2 secondes
+                setTimeout(() => {
+                    window.location.href = data.redirect_url;
+                }, 2000);
+            } else {
+                messageBox.classList.add("alert-danger");
+                messageBox.innerHTML = `<strong>⚠️ Error:</strong> ${data.message}`;
+            }
+    
+            // Afficher le message
+            messageBox.classList.add("show");
+    
+            // Cacher après 5 secondes
+            setTimeout(() => {
+                messageBox.classList.remove("show");
+                messageBox.classList.add("d-none");
+            }, 5000);
+        })
+        .catch(error => console.error("Error:", error));
+    });
+</script>
+    
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
 {% endblock %}

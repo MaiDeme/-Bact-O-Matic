@@ -399,12 +399,18 @@ def create_annotation(request, gene_protein_id):
 
     # Vérifier si l'utilisateur a atteint le max de séquences
     if user.get_number_of_annotation() >= user.max_sequences:
-        messages.error(request, "You already have the maximum allowed sequences.")
+        message = "You already have the maximum allowed sequences."
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({"success": False, "message": message})
+        messages.error(request, message)
         return render(request, "annot/gene_protein_detail.html", {"object": gene_protein})
 
     # Vérifier si le statut du gène permet l'annotation
     if gene_protein.current_status not in [AnnotationState.EMPTY, AnnotationState.REJECTED, AnnotationState.ABANDONED, AnnotationState.DEFERRED]:
-        messages.error(request, "You cannot annotate this gene due to its current status.")
+        message = "You cannot annotate this gene due to its current status."
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({"success": False, "message": message})
+        messages.error(request, message)
         return render(request, "annot/gene_protein_detail.html", {"object": gene_protein})
 
     if request.method == "POST":
@@ -416,7 +422,11 @@ def create_annotation(request, gene_protein_id):
             annotation.created_at = now()
             annotation.status = AnnotationState.IN_WORK
             annotation.save()
-            messages.success(request, "Annotation created successfully!")
+
+            message = "Annotation created successfully!"
+            if request.headers.get("x-requested-with") == "XMLHttpRequest":
+                return JsonResponse({"success": True, "message": message,"redirect_url":f"/annot/annotation_detail/{gene_protein_id}/{annotation.id}"})
+            messages.success(request, message)
             return redirect("annot:annotation_detail", gene_protein_id, annotation.id)
     else:
         form = AnnotationForm()
