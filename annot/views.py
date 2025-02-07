@@ -948,106 +948,111 @@ def genome_search_view(request):
                 )
 
 def download_results(request):
-    # Retrieve results
-    result_ids = request.session.get('results_ids', [])
+    if request.method =="POST":
+        # Retrieve results
+        try:
+            data = json.loads(request.body)
+        except json.JSONDecodeError as e:
+            return JsonResponse({"success": False, "message": "Invalid JSON."}, status=400)
+    
+        results_ids = data.get('results_ids', [])
 
-    # Retrieve the filters chosen by user
-    selected_fields = request.GET.getlist('fields')
+        # Retrieve the filters chosen by user
+        selected_fields = data.get('fields',[])
+        if not results_ids:
+            return JsonResponse({"success": False, "message": "No results to download."}, status=400)
 
-    if not result_ids:
-        return HttpResponse("No results to download.", content_type="text/plain")
+        # create an HTTP response with a text file to be downloaded 
+        response = HttpResponse(content_type='text/plain')
+        response['Content-Disposition'] = 'attachment; filename="results_export.txt"'
 
-    # create an HTTP response with a text file to be downloaded 
-    response = HttpResponse(content_type='text/plain')
-    response['Content-Disposition'] = 'attachment; filename="results_export.txt"'
+        #  create a csv file to write the file with ; 
+        writer = csv.writer(response, delimiter=';')
 
-    #  create a csv file to write the file with ; 
-    writer = csv.writer(response, delimiter=';')
-
-    # Header Creation
-    header = []
-    if 'genome_id' in selected_fields:
-        header.append("Genome ID")
-    if 'species' in selected_fields:
-        header.append("Species")
-    if 'chromosome' in selected_fields:
-        header.append("Chromosome")
-    if 'id' in selected_fields:
-        header.append("ID")
-    if 'strand' in selected_fields:
-        header.append("Strand")
-    if 'position_DNA' in selected_fields:
-        header.append("Start")
-        header.append("End")
-    if 'sequence_DNA' in selected_fields:
-        header.append("Sequence DNA")
-    if 'position_gene' in selected_fields:
-        header.append("Start")
-        header.append("End")
-    if 'gene_type' in selected_fields:
-        header.append("Type")
-    if 'gene' in selected_fields:
-        header.append("Gene")
-    if 'gene_symbol' in selected_fields:
-        header.append("Gene Symbol")
-    if 'sequence_protein' in selected_fields:
-        header.append("Sequence Protein")
-    if 'position_protein' in selected_fields:
-        header.append("Start")
-        header.append("End")
-    if 't_type' in selected_fields:
-        header.append("Transcript type")
-    if 'statut' in selected_fields:
-        header.append("Statut")
-    if 'description' in selected_fields:
-        header.append("Description")
-
-    writer.writerow(header)  # write the header
-
-    # writing results in a file
-    for result_id in result_ids:
-        row = []
-        object = GeneProtein.objects.get(id=result_id)
-        prot = Protein.objects.get(id=result_id)
-        gene = Gene.objects.get(id=result_id)
-        annot = Annotation.objects.get(gene_protein=object)
-        if 'id' in selected_fields:
-            row.append(result_id)
+        # Header Creation
+        header = []
         if 'genome_id' in selected_fields:
-            row.append(object.chrom.genome.id)
+            header.append("Genome ID")
         if 'species' in selected_fields:
-            row.append(object.chrom.genome.species)
+            header.append("Species")
         if 'chromosome' in selected_fields:
-            row.append(object.chrom.id)
+            header.append("Chromosome")
+        if 'id' in selected_fields:
+            header.append("ID")
         if 'strand' in selected_fields:
-            row.append(object.strand)
+            header.append("Strand")
         if 'position_DNA' in selected_fields:
-            row.append(gene.start)
-            row.append(gene.end)
+            header.append("Start")
+            header.append("End")
         if 'sequence_DNA' in selected_fields:
-            row.append(gene.nucleotide_sequence)
+            header.append("Sequence DNA")
         if 'position_gene' in selected_fields:
-            row.append(gene.start)
-            row.append(gene.end)
+            header.append("Start")
+            header.append("End")
         if 'gene_type' in selected_fields:
-            row.append(annot.geneBiotype)
+            header.append("Type")
         if 'gene' in selected_fields:
-            row.append(annot.gene)
+            header.append("Gene")
         if 'gene_symbol' in selected_fields:
-            row.append(annot.geneSymbol)
+            header.append("Gene Symbol")
         if 'sequence_protein' in selected_fields:
-            row.append(prot.protein_sequence)
+            header.append("Sequence Protein")
         if 'position_protein' in selected_fields:
-            row.append(prot.start)
-            row.append(prot.end)
+            header.append("Start")
+            header.append("End")
         if 't_type' in selected_fields:
-            row.append(annot.transcriptBiotype)
+            header.append("Transcript type")
         if 'statut' in selected_fields:
-            row.append(annot.status)
+            header.append("Statut")
         if 'description' in selected_fields:
-            row.append(annot.description)
-        
-        writer.writerow(row)
+            header.append("Description")
 
-    return response
+        writer.writerow(header)  # write the header
+
+        # writing results in a file
+        for result_id in results_ids:
+            row = []
+            object = GeneProtein.objects.get(id=result_id)
+            prot = Protein.objects.get(id=result_id)
+            gene = Gene.objects.get(id=result_id)
+            annot = object.current_annotation
+            if 'id' in selected_fields:
+                row.append(result_id)
+            if 'genome_id' in selected_fields:
+                row.append(object.chrom.genome.id)
+            if 'species' in selected_fields:
+                row.append(object.chrom.genome.species)
+            if 'chromosome' in selected_fields:
+                row.append(object.chrom.id)
+            if 'strand' in selected_fields:
+                row.append(object.strand)
+            if 'position_DNA' in selected_fields:
+                row.append(gene.start)
+                row.append(gene.end)
+            if 'sequence_DNA' in selected_fields:
+                row.append(gene.nucleotide_sequence)
+            if 'position_gene' in selected_fields:
+                row.append(gene.start)
+                row.append(gene.end)
+            if 'gene_type' in selected_fields:
+                row.append(annot.geneBiotype)
+            if 'gene' in selected_fields:
+                row.append(annot.gene)
+            if 'gene_symbol' in selected_fields:
+                row.append(annot.geneSymbol)
+            if 'sequence_protein' in selected_fields:
+                row.append(prot.protein_sequence)
+            if 'position_protein' in selected_fields:
+                row.append(prot.start)
+                row.append(prot.end)
+            if 't_type' in selected_fields:
+                row.append(annot.transcriptBiotype)
+            if 'statut' in selected_fields:
+                row.append(annot.status)
+            if 'description' in selected_fields:
+                row.append(annot.description)
+            
+            writer.writerow(row)
+ 
+        return response
       
