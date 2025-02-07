@@ -173,6 +173,7 @@ def change_password_view(request):
             update_session_auth_hash(
                 request, form.user
             )  # Keep the user logged in after password change
+            messages.success(request, "Your password has been successfully updated!")  # Add success message
             return redirect("/user/profile/")
     else:
         form = PasswordChangeForm(user=request.user)
