@@ -65,20 +65,35 @@
         <div class="mt-5">
             <h2 class="text-primary fw-bold mt-4">📝 Annotation</h2>
             <div class="card shadow-lg p-4">
-                <p><strong>🧬 Gene:</strong> {{ annotation.gene }}</p>
-                <p><strong>🔖 Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
-                <p><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
-                <p><strong>📝 Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
-                <p><strong>📝 Description:</strong> {{ annotation.description }}</p>
-
-                {% if annotation.annotation_comment %}
-                <p><strong>💬 Annotation Comment:</strong> {{ annotation.annotation_comment }}</p>
+                {% if annotation.gene %}
+                    <p><strong>🧬 Gene:</strong> {{ annotation.gene }}</p>
                 {% endif %}
-
+            
+                {% if annotation.geneSymbol %}
+                    <p><strong>🔖 Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
+                {% endif %}
+            
+                {% if annotation.geneBiotype %}
+                    <p><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
+                {% endif %}
+            
+                {% if annotation.transcriptBiotype %}
+                    <p><strong>📝 Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
+                {% endif %}
+            
+                {% if annotation.description %}
+                    <p><strong>📝 Description:</strong> {{ annotation.description }}</p>
+                {% endif %}
+            
+                {% if annotation.annotation_comment %}
+                    <p><strong>💬 Annotation Comment:</strong> {{ annotation.annotation_comment }}</p>
+                {% endif %}
+            
                 {% if annotation.validation_comment %}
-                <p><strong>✅ Validation Comment:</strong> {{ annotation.validation_comment }}</p>
+                    <p><strong><em>Assessment Comment:</strong> {{ annotation.validation_comment }}</em></p>
                 {% endif %}
             </div>
+            
 
             {% if users_annot %}
                 {% if in_work %}
@@ -126,13 +141,16 @@
             </div>
         </div>
 
-        <!-- Link to Annotation History -->
+                <!-- Link to Annotation History -->
         {% if is_annotator_validator %}
-        <br>
-        <a href="{% url 'annot:gene_annotation_list' gene_protein.id %}" class="btn btn-outline-primary">
-            📜 View all annotations for this gene
-        </a>
+        <div class="text-center mt-3">
+            <a href="{% url 'annot:gene_annotation_list' gene_protein.id %}" 
+            class="btn btn-primary fw-bold">
+                <i class="fas fa-book"></i> View All Annotations for This Gene
+            </a>
+        </div>
         {% endif %}
+
     </div>
 </div>
 

@@ -77,18 +77,29 @@
 
         <br><br>
         <div class="card-body">
- <!-- Content of the last associated annotation, if the annotation validated -->
+        <!-- Content of the last associated annotation, if the annotation validated -->
             {% if validated_annot%}
                 <h4 class="text-info"> Annotation</h4>
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item"><strong>🧬 Gene:</strong> {{ annotation.gene }}</li>
                     <li class="list-group-item"><strong>🔖 Gene Symbol:</strong> {{ annotation.geneSymbol }}</li>
-                    <li class="list-group-item"><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></li>
-                    <li class="list-group-item"><strong>🧪 Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></li>
-                    <li class="list-group-item"><strong>📝 Description:</strong> {{ annotation.description }}</p>
-                    <a href="{% url 'annot:annotation_detail' object.id annotation.id %}">
-                    View Annotation</a>
+                    <li class="list-group-item"><strong>🧬 Gene Biotype:</strong> 
+                        <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span>
+                    </li>
+                    <li class="list-group-item"><strong>🧪 Transcript Biotype:</strong> 
+                        <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span>
+                    </li>
+                    <li class="list-group-item"><strong>📝 Description:</strong> {{ annotation.description }}</li>
                 </ul>
+                
+                <!--Button for "View Annotation" -->
+                <div class="text-center mt-3">
+                    <a href="{% url 'annot:annotation_detail' object.id annotation.id %}" 
+                       class="btn btn-primary fw-bold">
+                        <i class="fas fa-eye"></i> View Annotation
+                    </a>
+                </div>
+                
             <!-- If there is no annotation, annotator/validator can create one -->
             {% elif is_reader or no_annotation%}
             <div class="alert alert-warning text-center">
@@ -102,7 +113,7 @@
                 {% endif %}
             </div>
                 
-            <!-- Zone pour afficher les messages -->
+            <!-- Messages -->
             <div id="global-message" class="alert alert-info text-center d-none" role="alert"></div>
 
                 
@@ -202,18 +213,21 @@
 
     <!-- Link to annotation history for this gene -->
     <br>
-    {%if is_annotator_validator and not empty_annot%}
-        <a href="{% url 'annot:gene_annotation_list' object.id%}">
-            View all annotations for this gene
+    {% if is_annotator_validator and not empty_annot %}
+    <div class="text-center mt-3">
+        <a href="{% url 'annot:gene_annotation_list' object.id %}" class="btn btn-info text-white fw-bold">
+            <i class="fas fa-list"></i> View All Annotations For This Gene
         </a>
+    </div>
     {% endif %}
+
 
 </div>
 
 <!-- Create Annotation -->
 <script>
     document.getElementById("create-annotation-btn").addEventListener("click", function(event) {
-        event.preventDefault();  // Empêche la redirection immédiate
+        event.preventDefault();  // prevent a quick redirection
     
         fetch("{% url 'annot:create_annotation' object.id %}", {
             method: "POST",
@@ -227,13 +241,13 @@
         .then(data => {
             const messageBox = document.getElementById("global-message");
             messageBox.classList.remove("d-none", "alert-danger", "alert-success");
-            messageBox.innerHTML = ""; // Nettoyer avant d'ajouter un message
+            messageBox.innerHTML = ""; // clean before adding a new sequence
     
             if (data.success) {
                 messageBox.classList.add("alert-success");
                 messageBox.innerHTML = `<strong>✅ Success:</strong> ${data.message}`;
                 
-                // 🔄 Rediriger après 2 secondes
+                // redirect after 5 seconds
                 setTimeout(() => {
                     window.location.href = data.redirect_url;
                 }, 2000);
@@ -242,10 +256,10 @@
                 messageBox.innerHTML = `<strong>⚠️ Error:</strong> ${data.message}`;
             }
     
-            // Afficher le message
+            // show message
             messageBox.classList.add("show");
     
-            // Cacher après 5 secondes
+            // Cache after 5 secondes
             setTimeout(() => {
                 messageBox.classList.remove("show");
                 messageBox.classList.add("d-none");
