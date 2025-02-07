@@ -2,7 +2,7 @@
 {% load static%}
 {% block content %}
 <div class="container d-flex justify-content-center align-items-center vh-100">
-    <div class="card shadow-lg p-4" style="max-width: 500px; width: 100%;">
+    <div class="card shadow-lg p-4" style="max-width: 700px; width: 100%;">
         <h3 class="text-center mb-4">📝 Edit Profile</h3>
 
         <form method="post">
@@ -32,17 +32,13 @@
         </div>
     </div>
 </div>
-{% endblock %}
+
 
 <style>
     body {
         background: url("{% static 'images/background.gif' %}") no-repeat center center fixed;
         background-size: cover;
-        height: 100vh;
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-start; 
-        align-items: center; 
-        padding-top: 70px; 
     }
 </style>
+{% endblock %}
+
