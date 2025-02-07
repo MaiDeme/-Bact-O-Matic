@@ -27,6 +27,7 @@ import re
 import csv
 from django.http import HttpResponse
 from annot.utils import search_method
+from django.forms.models import model_to_dict
 
 from .forms import (
     SignupForm,
@@ -396,13 +397,13 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
 def create_annotation(request, gene_protein_id):
     user = request.user
     gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
-
+    print(user.get_number_of_annotation())
     # Vérifier si l'utilisateur a atteint le max de séquences
     if user.get_number_of_annotation() >= user.max_sequences:
         message = "You already have the maximum allowed sequences."
         if request.headers.get("x-requested-with") == "XMLHttpRequest":
             return JsonResponse({"success": False, "message": message})
-        messages.error(request, message)
+        #messages.error(request, message)
         return render(request, "annot/gene_protein_detail.html", {"object": gene_protein})
 
     # Vérifier si le statut du gène permet l'annotation
@@ -410,9 +411,20 @@ def create_annotation(request, gene_protein_id):
         message = "You cannot annotate this gene due to its current status."
         if request.headers.get("x-requested-with") == "XMLHttpRequest":
             return JsonResponse({"success": False, "message": message})
-        messages.error(request, message)
+        #messages.error(request, message)
         return render(request, "annot/gene_protein_detail.html", {"object": gene_protein})
 
+    if request.method == "GET":
+        form = AnnotationForm()
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({
+                "form": form.as_p(),  # On retourne le formulaire sous forme HTML pour Ajax
+                "gene": model_to_dict(gene_protein),
+                "redirect_url": f"/gene/{gene_protein_id}/annotation/create"
+            })
+        return render(request, "annot/annotation_create.html", {"form": form, "gene": gene_protein})
+    
+    # Si la requête est POST, on traite le formulaire
     if request.method == "POST":
         form = AnnotationForm(request.POST)
         if form.is_valid():
@@ -425,14 +437,22 @@ def create_annotation(request, gene_protein_id):
 
             message = "Annotation created successfully!"
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
-                return JsonResponse({"success": True, "message": message,"redirect_url":f"/annot/annotation_detail/{gene_protein_id}/{annotation.id}"})
-            messages.success(request, message)
+                # Réponse JSON en cas de succès via Ajax
+                return JsonResponse({
+                    "success": True,
+                    "message": message,
+                    "redirect_url": f"/annot/annotation_detail/{gene_protein_id}/{annotation.id}"
+                })
+            
+            #messages.success(request, message)
             return redirect("annot:annotation_detail", gene_protein_id, annotation.id)
-    else:
-        form = AnnotationForm()
-
+        else:
+            # Si le formulaire est invalide, retourner une erreur Ajax ou un message
+            message = "There was an error in the form submission."
+            if request.headers.get("x-requested-with") == "XMLHttpRequest":
+                return JsonResponse({"success": False, "message": message})
+            #messages.error(request, message)   
     return render(request, "annot/annotation_create.html", {"form": form, "gene": gene_protein})
-
 
 
 @login_required

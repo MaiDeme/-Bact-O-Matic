@@ -107,7 +107,7 @@
 
                 {% if is_annotator_validator %}
                     <p>You can annotate this gene:</p>
-                    <a href="#" id="create-annotation-btn"  class="btn btn-primary btn-lg fw-bold shadow-sm">
+                    <a id="create-annotation-btn"  class="btn btn-primary btn-lg fw-bold shadow-sm">
                         ✏️ Create Annotation
                     </a>
                 {% endif %}
@@ -230,10 +230,9 @@
         event.preventDefault();  // prevent a quick redirection
     
         fetch("{% url 'annot:create_annotation' object.id %}", {
-            method: "POST",
+            method: "GET",
             headers: {
                 "X-CSRFToken": "{{ csrf_token }}",
-                "Content-Type": "application/json",
                 "X-Requested-With": "XMLHttpRequest"
             }
         })
@@ -242,16 +241,17 @@
             const messageBox = document.getElementById("global-message");
             messageBox.classList.remove("d-none", "alert-danger", "alert-success");
             messageBox.innerHTML = ""; // clean before adding a new sequence
-    
-            if (data.success) {
+            
+            if (data.success== null){
+                window.location.href = data.redirect_url;
+            } else if (data.success) {
                 messageBox.classList.add("alert-success");
                 messageBox.innerHTML = `<strong>✅ Success:</strong> ${data.message}`;
-                
                 // redirect after 5 seconds
                 setTimeout(() => {
                     window.location.href = data.redirect_url;
                 }, 2000);
-            } else {
+            } else if (data.success== false) {
                 messageBox.classList.add("alert-danger");
                 messageBox.innerHTML = `<strong>⚠️ Error:</strong> ${data.message}`;
             }
