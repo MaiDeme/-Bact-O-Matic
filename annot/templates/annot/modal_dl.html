@@ -77,10 +77,10 @@
                         <label class="form-check-label" for="field_description">Description</label>
                     </div>
 
-                    <!-- Liste cachée des IDs -->
+                    <!-- cached link  of IDs -->
                     <input type="hidden" id="result_ids" name="result_ids" value="">
 
-                    <!-- Bouton pour soumettre le formulaire -->
+                    <!-- button to submit the form-->
                     <div class="text-center mt-3">
                         <button id="download-btn" type="submit" class="btn btn-success">Download</button>
                         <p id="loading-message" style="display: none;">⏳ Download in progress... Please wait.</p>
@@ -94,53 +94,53 @@
 
 <script>
     document.getElementById("download-form").addEventListener("submit", function(event) {
-        event.preventDefault();  // Empêcher le comportement par défaut du formulaire
-        // Récupérer les IDs des résultats sélectionnés
+        event.preventDefault();  // prevent the default action of the form 
+        // retrieve IDs of selected results 
         var selectedIds = [];
         {% for result in results %}
             selectedIds.push("{{ result.id }}");
         {% endfor %}
 
-        // Récupérer les champs sélectionnés
+        // retrieve the selected fields 
         var selectedFields = [];
         var checkboxes = document.querySelectorAll('input[name="fields"]:checked');
         checkboxes.forEach(function(checkbox) {
             selectedFields.push(checkbox.value);
         });
 
-        // Mettre à jour le champ hidden avec les IDs
+        //  update hidden field with the IDs 
         document.getElementById("result_ids").value = selectedIds.join(',');
     
-        // Afficher un message de chargement
+        // print a message for download 
         var loadingMessage = document.getElementById("loading-message");
         var downloadButton = document.getElementById("download-btn");
         loadingMessage.style.display = "block";  // Show loading text
         downloadButton.disabled = true;  // Disable the button to prevent multiple clicks
 
 
-        // Créer un objet de données à envoyer au serveur
+        // create an object of data to send to the server r
         var data = {
-            results_ids: selectedIds,  // Liste des IDs
-            fields: selectedFields    // Liste des champs sélectionnés
+            results_ids: selectedIds,  // List of  IDs
+            fields: selectedFields    // List of selected fields 
         };
-        // Effectuer une requête AJAX pour envoyer les données au serveur
+        // AJAX query to send data to the server 
         fetch("{% url 'annot:download_results' %}", {
             method: "POST",
             headers: {
-                "X-CSRFToken": "{{ csrf_token }}",  // CSRF token pour Django
+                "X-CSRFToken": "{{ csrf_token }}",  // CSRF token for Django
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify(data)  // Convertir les données en JSON
+            body: JSON.stringify(data)  // converting data in JSON 
         })
-        .then(response => response.blob())  // Attendre une réponse sous forme de fichier
+        .then(response => response.blob())  // waiting for a response in file format 
         .then(blob => {
-            // Créer un lien temporaire pour télécharger le fichier
+            // create a temporary link to download file 
             var link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
-            link.download = "results_export.txt";  // Nom du fichier
+            link.download = "results_export.txt";  // name of file 
             document.body.appendChild(link);
-            link.click();  // Simuler un clic pour télécharger le fichier
-            document.body.removeChild(link);  // Supprimer le lien temporaire
+            link.click();  // Click simulation to download the file 
+            document.body.removeChild(link);  // delete the temporary link 
 
             // Hide "Download in Progress" message & re-enable button
             loadingMessage.style.display = "none";

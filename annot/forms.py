@@ -5,7 +5,7 @@ import re
 from django.core.exceptions import ValidationError
 from urllib.parse import unquote
 
-
+# Sign up Form and security checks 
 class SignupForm(UserCreationForm):
     role = forms.ChoiceField(
         choices=CustomUser.ROLE_CHOICES,  
@@ -82,7 +82,7 @@ class SignupForm(UserCreationForm):
         return user
 
 
-
+# Update Profile Form and security check
 class CustomUserUpdateForm(forms.ModelForm):
     email = forms.EmailField(
         label="Email Address",
@@ -141,7 +141,7 @@ class CustomUserUpdateForm(forms.ModelForm):
  
 
 
-
+# Annotation form
 class AnnotationForm(forms.ModelForm):
     class Meta:
         model = Annotation
@@ -166,7 +166,7 @@ class AnnotationForm(forms.ModelForm):
 
    
 
-
+# Blast Form for searches
 class BlastForm(forms.Form):
     PROGRAM_CHOICES = [
         ('blastn', 'BLASTN (DNA vs DNA)'),
@@ -208,6 +208,7 @@ class BlastForm(forms.Form):
             raise forms.ValidationError("⚠️ Invalid Protein sequence! Use only valid amino acid symbols.")
 
         return sequence
+
 
 class BlastUniprotForm(forms.Form):
     gene_name = forms.CharField(

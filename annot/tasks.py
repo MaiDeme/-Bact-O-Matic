@@ -20,7 +20,7 @@ def run_blast_task(task_id,sequence,database,program):
     logger.info(f"Task {task_id} is running.")
 
     try:
-        # soumission de la requête Blast 
+        # submission of BLAST request
         params = {
             "CMD" : "Put",
             "PROGRAM" : program,
@@ -37,7 +37,7 @@ def run_blast_task(task_id,sequence,database,program):
             timeout = 600 
             start_time = time.time()
 
-            # Attente des résultats 
+            # waiting for results 
             while time.time() - start_time < timeout:
                 if check_blast_status(rid):
                     results = get_blast_results(rid)
@@ -46,7 +46,7 @@ def run_blast_task(task_id,sequence,database,program):
                     task.save()
                     logger.info(f"Task {task_id} completed successfully.")
                     break
-                time.sleep(5) #rafraichit toutes les 10sec 
+                time.sleep(5) # refresh every 10 seconds
             
             else:
                 task.status = 'TIMEOUT'
