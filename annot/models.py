@@ -100,12 +100,12 @@ class CustomUser(AbstractUser):
         
         else:
             raise ValueError("User must have a role set before saving.")
-        super().save(*args, **kwargs)  # Save again to persist changes
+        super().save(*args, **kwargs)  # Save again to save changes
        
 
     
     max_sequences = 50
-    def get_number_of_annotation(self): # nombre d'annotations en cours (pour savoir si il a le droit d'en reprendre une autre)
+    def get_number_of_annotation(self): # Number of annotations in progress (to assess if user can request more sequences or no
         if self.role in ["annotator", "validator"]:
             return Annotation.objects.filter(annotator=self,status__in=[AnnotationState.IN_WORK,AnnotationState.PENDING,AnnotationState.NOT_ANNOTATED]).count()
         return 0

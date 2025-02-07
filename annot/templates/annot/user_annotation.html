@@ -120,7 +120,7 @@
             </div>
     
             {% if request.user.role == "validator" %}
-                <!-- Annotations en attente de validation par un validateur -->
+                <!-- pending Annotations that are waiting for validation -->
                 <div class="card shadow-sm p-4 mb-4">
                     <h2 class="text-warning"><i class="fas fa-hourglass-half"></i> Pending Annotations</h2>
                     <ul class="list-group">
@@ -144,7 +144,7 @@
 
 
     {% if request.user.role == "validator" %}
-    <!-- Annotations revues par le validateur -->
+    <!--Reviewed annotations   -->
     <div class="card shadow-sm p-4 mb-4">
         <h2 class="text-blue"><i class="fas fa-user-check"></i> Annotations I Have Reviewed</h2>
 

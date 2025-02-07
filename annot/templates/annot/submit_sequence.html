@@ -52,7 +52,7 @@
             </div>
 
             <!-- Submit button -->
-            <button type="submit" class="btn btn-primary text-white w-100">🚀 Submit</button>
+            <button type="submit" class="btn btn-primary text-white w-100">Submit</button>
         </form>
     </div>
 </div>
@@ -113,7 +113,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Initialiser la séquence et les bases de données en fonction du programme sélectionné par défaut
+    // initialize sequence and databases according to the program 
     const defaultProgram = document.querySelector('input[name="program"]:checked');
     if (defaultProgram) {
         sequenceInput.value = defaultProgram.getAttribute('data-sequence');

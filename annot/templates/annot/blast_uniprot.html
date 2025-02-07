@@ -5,7 +5,7 @@
     <div class="card shadow-lg p-4">
         <h1 class="text-center text-primary">🔬 UniProt BLAST</h1>
         
-        <!-- Affichage des messages d'erreur -->
+        <!-- error messages handling  -->
         {% if form.errors %}
         <div class="alert alert-danger">
             <strong>⚠️ Please fix the following errors:</strong>
@@ -19,7 +19,7 @@
         </div>
         {% endif %}
 
-        <!-- Formulaire BLAST -->
+        <!-- BLAST form  -->
         <form method="post">
             {% csrf_token %}
 

@@ -171,6 +171,7 @@ def change_password_view(request):
             update_session_auth_hash(
                 request, form.user
             )  # Keep the user logged in after password change
+            messages.success(request, "Your password has been successfully updated!")  # Add success message
             return redirect("/user/profile/")
     else:
         form = PasswordChangeForm(user=request.user)
@@ -198,10 +199,8 @@ class GenomeDetailView(LoginRequiredMixin, DetailView):
 
         # Get stats for the genes
         context["gene_counts"] = GeneProtein.get_gene_counts_by_status(genome)
-        # Fetch Chromosomes
         chromosomes = Chromosome.objects.filter(genome=genome)
        
-        # Pass genes as JSON to the template
         chromosomes = chromosomes.values_list("id", "end", "strand")
         context["chrom"] = list(map(list, chromosomes))
         return context
@@ -396,33 +395,33 @@ def create_annotation(request, gene_protein_id):
     user = request.user
     gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
     print(user.get_number_of_annotation())
-    # Vérifier si l'utilisateur a atteint le max de séquences
+    # verify is the user has already the maximum number of sequences 
     if user.get_number_of_annotation() >= user.max_sequences:
         message = "You already have the maximum allowed sequences."
         if request.headers.get("x-requested-with") == "XMLHttpRequest":
             return JsonResponse({"success": False, "message": message})
-        #messages.error(request, message)
+        
         return render(request, "annot/gene_protein_detail.html", {"object": gene_protein})
 
-    # Vérifier si le statut du gène permet l'annotation
+    # verify gene status before annotating 
     if gene_protein.current_status not in [AnnotationState.EMPTY, AnnotationState.REJECTED, AnnotationState.ABANDONED, AnnotationState.DEFERRED]:
         message = "You cannot annotate this gene due to its current status."
         if request.headers.get("x-requested-with") == "XMLHttpRequest":
             return JsonResponse({"success": False, "message": message})
-        #messages.error(request, message)
+        
         return render(request, "annot/gene_protein_detail.html", {"object": gene_protein})
 
     if request.method == "GET":
         form = AnnotationForm()
         if request.headers.get("x-requested-with") == "XMLHttpRequest":
             return JsonResponse({
-                "form": form.as_p(),  # On retourne le formulaire sous forme HTML pour Ajax
+                "form": form.as_p(),  # return the form in HTML 
                 "gene": model_to_dict(gene_protein),
                 "redirect_url": f"/gene/{gene_protein_id}/annotation/create"
             })
         return render(request, "annot/annotation_create.html", {"form": form, "gene": gene_protein})
     
-    # Si la requête est POST, on traite le formulaire
+    # if the request is POST we treat the form 
     if request.method == "POST":
         form = AnnotationForm(request.POST)
         if form.is_valid():
@@ -435,21 +434,19 @@ def create_annotation(request, gene_protein_id):
 
             message = "Annotation created successfully!"
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
-                # Réponse JSON en cas de succès via Ajax
+                # Response in JSON if success 
                 return JsonResponse({
                     "success": True,
                     "message": message,
                     "redirect_url": f"/annot/annotation_detail/{gene_protein_id}/{annotation.id}"
                 })
             
-            #messages.success(request, message)
             return redirect("annot:annotation_detail", gene_protein_id, annotation.id)
         else:
-            # Si le formulaire est invalide, retourner une erreur Ajax ou un message
+            # if the form is invalid, return an AJAX error or message 
             message = "There was an error in the form submission."
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
                 return JsonResponse({"success": False, "message": message})
-            #messages.error(request, message)   
     return render(request, "annot/annotation_create.html", {"form": form, "gene": gene_protein})
 
 
@@ -638,7 +635,7 @@ def user_gene_list_view(request,filter_type):
 # View to display annotations written/validated by a user filtered by annotation status
 def user_annotation_list_view(request, filter_type):
     user = request.user
-    # Filtrer les annotations selon le type demandé
+    # Filter annottaions according to the status
     if filter_type == "assigned":
         annotations = Annotation.objects.annotated_by_user(user, [0])
     elif filter_type == "in_progress":
@@ -781,7 +778,7 @@ def genome_search_view(request):
     error_message = None
 
     if form.is_valid():
-        sequence = form.cleaned_data.get("sequence", "")#.replace("%", "")
+        sequence = form.cleaned_data.get("sequence", "")
         output_type = form.cleaned_data["output_type"]
         species = form.cleaned_data.get("species", "")
         chromosome_id = form.cleaned_data.get("chromosome", "")

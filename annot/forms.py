@@ -5,7 +5,7 @@ import re
 from django.core.exceptions import ValidationError
 from urllib.parse import unquote
 
-
+# Sign up Form and security checks 
 class SignupForm(UserCreationForm):
     role = forms.ChoiceField(
         choices=CustomUser.ROLE_CHOICES,  
@@ -52,6 +52,27 @@ class SignupForm(UserCreationForm):
     class Meta:
         model = CustomUser
         fields = ('email', 'first_name', 'last_name', 'phone_number', 'role', 'password1', 'password2')
+    def clean_first_name(self):
+        """ Ensure first name contains only letters. """
+        first_name = self.cleaned_data.get('first_name')
+        if not first_name.isalpha():
+            raise ValidationError("First name should contain only letters.")
+        return first_name
+
+    def clean_last_name(self):
+        """ Ensure last name contains only letters if provided. """
+        last_name = self.cleaned_data.get('last_name')
+        if last_name and not last_name.isalpha():
+            raise ValidationError("Last name should contain only letters.")
+        return last_name
+
+    def clean_phone_number(self):
+        """ Ensure phone number contains only digits if provided. """
+        phone_number = self.cleaned_data.get('phone_number')
+        if phone_number and not phone_number.isdigit():
+            raise ValidationError("Phone number should contain only digits.")
+        return phone_number
+
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -61,7 +82,7 @@ class SignupForm(UserCreationForm):
         return user
 
 
-
+# Update Profile Form and security check
 class CustomUserUpdateForm(forms.ModelForm):
     email = forms.EmailField(
         label="Email Address",
@@ -97,10 +118,30 @@ class CustomUserUpdateForm(forms.ModelForm):
     class Meta:
         model = CustomUser
         fields = ["email", "first_name", "last_name", "phone_number", 'role']
+    def clean_first_name(self):
+        """ Ensure first name contains only letters. """
+        first_name = self.cleaned_data.get('first_name')
+        if not first_name.isalpha():
+            raise ValidationError("First name should contain only letters.")
+        return first_name
+
+    def clean_last_name(self):
+        """ Ensure last name contains only letters if provided. """
+        last_name = self.cleaned_data.get('last_name')
+        if last_name and not last_name.isalpha():
+            raise ValidationError("Last name should contain only letters.")
+        return last_name
+
+    def clean_phone_number(self):
+        """ Ensure phone number contains only digits if provided. """
+        phone_number = self.cleaned_data.get('phone_number')
+        if phone_number and not phone_number.isdigit():
+            raise ValidationError("Phone number should contain only digits.")
+        return phone_number
  
 
 
-
+# Annotation form
 class AnnotationForm(forms.ModelForm):
     class Meta:
         model = Annotation
@@ -125,7 +166,7 @@ class AnnotationForm(forms.ModelForm):
 
    
 
-
+# Blast Form for searches
 class BlastForm(forms.Form):
     PROGRAM_CHOICES = [
         ('blastn', 'BLASTN (DNA vs DNA)'),
@@ -167,6 +208,7 @@ class BlastForm(forms.Form):
             raise forms.ValidationError("⚠️ Invalid Protein sequence! Use only valid amino acid symbols.")
 
         return sequence
+
 
 class BlastUniprotForm(forms.Form):
     gene_name = forms.CharField(
