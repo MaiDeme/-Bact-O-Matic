@@ -49,8 +49,6 @@ from .models import (
 )
 
 
-
-
 def confirm_logout(request):
     if request.method == "POST":
         return render(request, "registration/confirm_logout.html")

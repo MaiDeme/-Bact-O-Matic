@@ -33,7 +33,7 @@
                     <p><strong>Annotator:</strong> {{ object.annotator }}</p>
                     <p><strong>Creation Date:</strong> {{ object.created_at }}</p>
 
-                    {% if submitted %}
+                    {% if submited %}
                         <p><strong>Submission Date:</strong> {{ object.submission_time }}</p>
                     {% endif %}
 
@@ -55,11 +55,12 @@
         {% if users_annot_but_empty %}
         <div class="alert alert-warning mt-4">
             <p>This annotation has been assigned to you. You can start working on it now!</p>
-        </div>
-        <div class="text-center mt-3">
             <a href="{% url 'annot:edit_annotation' gene_protein.id annotation.id %}" class="btn btn-success">
                 ✏ Edit
             </a>
+        </div>
+       
+            
     
         {% elif validated or can_see_annot %}
         <div class="mt-5">

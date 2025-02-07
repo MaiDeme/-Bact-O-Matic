@@ -13,6 +13,9 @@
             <p><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
             <p><strong>📝 Transcript Biotype:</strong> <span class="badge bg-warning text-dark">{{ annotation.transcriptBiotype }}</span></p>
             <p><strong>📄 Description:</strong> {{ annotation.description }}</p>
+            {% if annotation.annotation_comment %}
+                <p><strong>💬 Annotation Comment:</strong> {{ annotation.annotation_comment }}</p>
+            {% endif %}
         </div>
 
         <!-- Validation Form -->
