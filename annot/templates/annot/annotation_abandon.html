@@ -1,18 +1,27 @@
 {% extends "base.html" %}
 
 {% block content %}
-  <div class="container">
-    <h2>Withdraw Annotation</h2>
-    <p>Are you sure you want to withdraw your annotation for this gene?</p>
-    
-    <form method="post">
-      {% csrf_token %}
-      <div class="mb-3">
-        <label for="abandon_comment" class="form-label">Reason for withdrawal (required):</label>
-        <textarea id="abandon_comment" name="abandon_comment" class="form-control" required>{{ existing_comment }}</textarea>
-      </div>
-      <button type="submit" class="btn btn-danger">Confirm Withdrawal</button>
-      <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="btn btn-secondary">Cancel</a>
-    </form>
-  </div>
+<div class="container mt-5">
+    <div class="card shadow-lg border-0">
+        <div class="card-header bg-warning text-white text-center">
+            <h2>Withdraw Annotation</h2>
+        </div>
+        <div class="card-body">
+            <p class="lead text-center">Are you sure you want to withdraw your annotation for this gene?</p>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label for="abandon_comment" class="form-label fw-bold">Reason for withdrawal <span class="text-danger">(required)</span>:</label>
+                    <textarea id="abandon_comment" name="abandon_comment" class="form-control" rows="4" required>{{ existing_comment }}</textarea>
+                </div>
+
+                <div class="d-flex justify-content-center gap-3">
+                    <button type="submit" class="btn btn-danger btn-lg px-4">Confirm Withdrawal</button>
+                    <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="btn btn-secondary btn-lg px-4">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}

@@ -1,11 +1,20 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h2>Confirm Refusal</h2>
-    <p>Are you sure you want to decline this annotation?</p>
-    <form method="post">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-danger">Confirm</button>
-        <a href="{% url 'annot:annotation_detail' gene_protein_id=annotation.gene_protein.id annotation_id=annotation.id %}" class="btn btn-secondary">Cancel</a>
-    </form>
+<div class="container mt-5">
+    <div class="card shadow-lg border-0">
+        <div class="card-header bg-danger text-white text-center">
+            <h2>Confirm Refusal</h2>
+        </div>
+        <div class="card-body text-center">
+            <p class="lead">Are you sure you want to decline this annotation?</p>
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-lg px-4">Confirm</button>
+                <a href="{% url 'annot:annotation_detail' gene_protein_id=annotation.gene_protein.id annotation_id=annotation.id %}" 
+                   class="btn btn-secondary btn-lg px-4">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}

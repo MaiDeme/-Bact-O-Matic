@@ -469,6 +469,7 @@ def edit_annotation(request, gene_protein_id, annotation_id):
     Only the original annotator can edit an annotation in IN_WORK or NOT_ANNOTATED status.
     """
     annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
+    blast_tasks = BlastTask.objects.filter(id_seq = gene_protein_id)
     
     # Ensure the user is the annotator and the annotation is in an editable state
     if annotation.annotator != request.user:
@@ -493,7 +494,7 @@ def edit_annotation(request, gene_protein_id, annotation_id):
     else:
         form = AnnotationForm(instance=annotation)
     
-    return render(request, "annot/annotation_edit.html", {"form": form, "annotation": annotation, "gene_protein_id":gene_protein_id })
+    return render(request, "annot/annotation_edit.html", {"form": form, "annotation": annotation, "gene_protein_id":gene_protein_id, "blast_tasks":blast_tasks})
 
 @login_required
 def submit_annotation(request, gene_protein_id, annotation_id):
@@ -538,7 +539,7 @@ def refuse_annotation(request, gene_protein_id, annotation_id):
         annotation.delete()
         Annotation.objects.create(gene_protein=annotation.gene_protein, status=AnnotationState.EMPTY)
         messages.success(request, "You have decline to annotate this gene.")
-        return redirect("annot:gene_protein_detail", gene_protein_id)
+        return redirect("annot:user_annotations")
     
     return render(request, "annot/annotation_refuse.html", {"annotation": annotation})
 
