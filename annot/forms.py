@@ -186,30 +186,11 @@ class BlastForm(forms.Form):
         widget=forms.Textarea(attrs={
             'class': 'form-control',
             'rows': 6,
-            'placeholder': 'Enter your DNA or protein sequence here...',
+            'readonly': 'readonly',  # Empêche la modification de l'utilisateur
         }),
         label="🧬 Input Sequence",
-        max_length=5000,
-        help_text="Paste your DNA or protein sequence here (max 5000 characters)."
+        required=False,  # La séquence sera remplie automatiquement
     )
-
-    def clean_sequence(self):
-        """Ensures the sequence contains only valid DNA or protein characters."""
-        sequence = self.cleaned_data.get('sequence', '').strip().upper()
-
-        # Regular expressions for validation
-        dna_pattern = re.compile(r'^[ATGCN\s]+$', re.IGNORECASE)  # DNA
-        protein_pattern = re.compile(r'^[ACDEFGHIKLMNPQRSTVWY\s]+$', re.IGNORECASE)  # Protein
-
-        # Determine validation rule based on program choice
-        program = self.cleaned_data.get('program')
-        if program == 'blastn' and not dna_pattern.match(sequence):
-            raise forms.ValidationError("⚠️ Invalid DNA sequence! Use only A, T, G, C, or N.")
-        elif program == 'blastp' and not protein_pattern.match(sequence):
-            raise forms.ValidationError("⚠️ Invalid Protein sequence! Use only valid amino acid symbols.")
-
-        return sequence
-
 
 # Class that contains the search form and the cleaning functions to be applied
 class GenomeSearchForm(forms.Form):
