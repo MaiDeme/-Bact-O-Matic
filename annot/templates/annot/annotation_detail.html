@@ -55,7 +55,6 @@
         </div>
 
 
-
         <!-- Annotation Content -->
         {% if users_annot_but_empty%}
         <div class="alert alert-warning mt-4">
@@ -63,6 +62,14 @@
             <a href="{% url 'annot:edit_annotation' gene_protein.id annotation.id %}" class="btn btn-success">
                 ✏ Edit
             </a>
+
+            <a href="{% url 'annot:refuse_annotation' gene_protein_id=gene_protein.id annotation_id=annotation.id %}" class="btn btn-danger">
+                Decline Annotation
+               </a>
+            
+               <a href="{% url 'annot:defer_request' annotation.gene_protein.id annotation.id %}" class="btn btn-warning">
+                ⏳ Defer Annotation
+              </a>
         </div>
        
             
@@ -110,8 +117,19 @@
                     </a>
                     <form method="post" action="{% url 'annot:submit_annotation' gene_protein.id annotation.id %}">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-warning">📤 Submit</button>
+                        <button type="submit" class="btn btn-warning">
+                            📤 Submit</button>
                     </form>
+
+                    <a href="{% url 'annot:abandon_annotation' gene_protein.id annotation.id %}" class="btn btn-warning">
+                        Withdraw Annotation
+                    </a>
+
+                    <a href="{% url 'annot:defer_request' annotation.gene_protein.id annotation.id %}" class="btn btn-warning">
+                        ⏳ Defer Annotation
+                      </a>
+
+
                 </div>
                 {% elif pending %}
                 <p>You have submitted this annotation on {{ annotation.submission_time }}</p>

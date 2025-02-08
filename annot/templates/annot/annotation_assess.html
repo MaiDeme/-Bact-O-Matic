@@ -26,12 +26,24 @@
                 <textarea name="validation_comment" class="form-control" rows="3" placeholder="Write a comment...">{{ annotation.validation_comment }}</textarea>
 
                 <div class="d-flex justify-content-center gap-3 mt-4">
+                    {%if annotation.is_defer_request%}
+                    <button type="submit" name="action" value="confirm_defer" class="btn btn-warning">
+                        ✅ Confirm Defer
+                    </button>
+                    <button type="submit" name="action" value="reject_defer" class="btn btn-danger">
+                        ❌ Reject Defer
+                    </button>
+                    
+
+                    {%else%}    
                     <button type="submit" name="action" value="validate" class="btn btn-success">
                         ✅ Validate
                     </button>
                     <button type="submit" name="action" value="reject" class="btn btn-danger">
                         ❌ Reject
                     </button>
+
+                    {%endif%}
                 </div>
             </form>
         </div>

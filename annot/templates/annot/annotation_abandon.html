@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="container">
+    <h2>Withdraw Annotation</h2>
+    <p>Are you sure you want to withdraw your annotation for this gene?</p>
+    
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label for="abandon_comment" class="form-label">Reason for withdrawal (required):</label>
+        <textarea id="abandon_comment" name="abandon_comment" class="form-control" required>{{ existing_comment }}</textarea>
+      </div>
+      <button type="submit" class="btn btn-danger">Confirm Withdrawal</button>
+      <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="btn btn-secondary">Cancel</a>
+    </form>
+  </div>
+{% endblock %}

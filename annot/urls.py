@@ -11,7 +11,8 @@ urlpatterns = [
     path("user/profile/", views.user_profile_view, name="user_profile"),
     path("user/profile/update/", views.update_user_profile, name="user_profile_update"),
     path("user/profile/change-password/", views.change_password_view, name="change_password"),
-
+    path('cuser/confirm_logout/', views.confirm_logout, name='confirm_logout'),
+    
     path("my-annotations/", views.user_annotations_view, name="user_annotations"),
     path("my-annotations/pick/", views.user_annotation_pick_view, name="user_annotation_pick"),
     path("my-annotations/<str:filter_type>/", views.user_annotation_list_view, name="user_annotation_list"),
@@ -22,10 +23,13 @@ urlpatterns = [
     path("gene/<str:gene_protein_id>/annotation/<int:annotation_id>/", views.AnnotationDetailView.as_view(), name="annotation_detail"),
     path("gene/<str:gene_protein_id>/annotation/create/", views.create_annotation, name="create_annotation"),
     path("gene/<str:gene_protein_id>/annotation/<int:annotation_id>/edit/", views.edit_annotation, name="edit_annotation"),
-    
+
+    path("gene/<str:gene_protein_id>/annotation/<int:annotation_id>/refuse/", views.refuse_annotation, name="refuse_annotation"),
+    path("gene/<str:gene_protein_id>/annotation/<int:annotation_id>/abandon/", views.abandon_annotation, name="abandon_annotation"),
+    path("gene/<str:gene_protein_id>/annotation/<int:annotation_id>/defer/", views.defer_annotation, name="defer_request"),
+  
     path("gene/<str:gene_protein_id>/annotation/<int:annotation_id>/submit", views.submit_annotation, name="submit_annotation"),
     path("gene/<str:gene_protein_id>/annotation/<int:annotation_id>/assess", views.assess_annotation, name="assess_annotation"),
-
     
     path("blast/status/<int:task_id>/", views.blast_status, name="blast_status"),
     path("blast/status/api/<int:task_id>/", views.get_task_status, name="get_task_status"),
@@ -44,5 +48,5 @@ urlpatterns = [
 
     path('download/', views.download_results, name='download_results'),
 
-    path('confirm_logout/', views.confirm_logout, name='confirm_logout'),
+    
     ]

@@ -517,6 +517,72 @@ def submit_annotation(request, gene_protein_id, annotation_id):
     return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
 
 @login_required
+def refuse_annotation(request, gene_protein_id, annotation_id):
+    annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
+    
+    if annotation.annotator != request.user or annotation.status != AnnotationState.NOT_ANNOTATED:
+        messages.error(request, "You cannot decline this annotation.")
+        return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+    
+    if request.method == "POST":
+        annotation.delete()
+        Annotation.objects.create(gene_protein=annotation.gene_protein, status=AnnotationState.EMPTY)
+        messages.success(request, "You have decline to annotate this gene.")
+        return redirect("annot:gene_protein_detail", gene_protein_id)
+    
+    return render(request, "annot/annotation_refuse.html", {"annotation": annotation})
+
+@login_required
+def abandon_annotation(request, gene_protein_id, annotation_id):
+    annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
+    
+    if annotation.annotator != request.user or annotation.status not in [AnnotationState.NOT_ANNOTATED, AnnotationState.IN_WORK]:
+        messages.error(request, "You cannot withdraw this annotation.")
+        return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+    
+    if request.method == "POST":
+        comment = request.POST.get("abandon_comment", "").strip()
+        if not comment:
+            messages.error(request, "You must provide a reason for withdrawing this annotation.")
+            return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+        
+        annotation.status = AnnotationState.ABANDONED
+        annotation.annotation_comment = comment
+        annotation.validation_time = now()
+        annotation.save()
+        messages.warning(request, "You have withdraw this annotation.")
+        return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+    
+    return render(request, "annot/annotation_abandon.html", 
+                  { "annotation": annotation,
+    "existing_comment": annotation.annotation_comment })
+
+@login_required
+def defer_annotation(request, gene_protein_id, annotation_id):
+    annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
+    
+    if annotation.annotator != request.user or annotation.status not in [AnnotationState.NOT_ANNOTATED, AnnotationState.IN_WORK]:
+        messages.error(request, "You cannot defer this annotation.")
+        return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+    
+    if request.method == "POST":
+        comment = request.POST.get("defer_comment", "").strip()
+        if not comment:
+            messages.error(request, "You must provide a reason for deferring this annotation.")
+            return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+        
+        annotation.status = AnnotationState.PENDING
+        annotation.is_defer_request = True
+        annotation.annotation_comment = comment
+        annotation.submission_time = now()
+        annotation.save()
+        messages.info(request, "Your annotation defer request has been submitted.")
+        return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
+    
+    return render(request, "annot/annotation_defer.html", {"annotation": annotation})
+
+
+@login_required
 @permission_required('annot.validate_annotation', raise_exception=True)
 def assess_annotation(request, gene_protein_id, annotation_id):
     annotation = get_object_or_404(Annotation, id=annotation_id, gene_protein__id=gene_protein_id)
@@ -531,8 +597,8 @@ def assess_annotation(request, gene_protein_id, annotation_id):
         return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)
 
     if request.method == "POST":
-        action = request.POST.get("action")  # "validate" or "reject"
-        comment = request.POST.get("validation_comment", "").strip()
+        action = request.POST.get("action")   # "validate", "reject", "confirm_defer" or "reject_defer"
+        comment = request.POST.get("validation_comment", "").strip() 
 
         if action == "validate":
             annotation.status = AnnotationState.VALIDATED
@@ -542,6 +608,7 @@ def assess_annotation(request, gene_protein_id, annotation_id):
                     [annotation.annotator.email],
                     fail_silently=False )
             messages.success(request, "Annotation has been validated successfully.")
+        
         elif action == "reject":
             annotation.status = AnnotationState.REJECTED
             send_mail("BACT-O-MATIC: Annotation rejected",
@@ -558,6 +625,34 @@ def assess_annotation(request, gene_protein_id, annotation_id):
                 status=AnnotationState.NOT_ANNOTATED
             )
             messages.info(request, f"A new annotation for this gene has been assigned to {annotation.annotator}.")
+       
+        elif action == "confirm_defer":
+            annotation.status = AnnotationState.DEFERRED
+            send_mail("BACT-O-MATIC: Annotation deferred",
+                    f"Hello {annotation.annotator.first_name},\n\nYour defer request of annotation for the gene : {annotation.gene_protein.id} has been validated by {request.user.first_name}.\n\nBest regards,\nBACT-O-MATIC",
+                    "bact.o.matic@gmail.com",
+                    [annotation.annotator.email],
+                    fail_silently=False )
+            messages.info(request, "Annotation defer request has been confirmed.")
+
+        elif action == "reject_defer":
+            annotation.status = AnnotationState.REJECTED
+            messages.info(request, "Annotation defer request has been rejected.")
+            send_mail("BACT-O-MATIC: Annotation deferred",
+                    f"Hello {annotation.annotator.first_name},\n\nYour defer request of annotation for the gene : {annotation.gene_protein.id} has been rejected by {request.user.first_name}.\n\nBest regards,\nBACT-O-MATIC",
+                    "bact.o.matic@gmail.com",
+                    [annotation.annotator.email],
+                    fail_silently=False )
+            messages.info(request, "Annotation defer request has been rejected.")
+
+            # Create a new empty annotation for the same gene 
+            new_annotation = Annotation.objects.create(
+                gene_protein=annotation.gene_protein,
+                status=AnnotationState.EMPTY
+            )
+
+
+
         else:
             messages.error(request, "Invalid action.")
             return redirect("annot:annotation_detail", gene_protein_id=gene_protein_id, annotation_id=annotation_id)

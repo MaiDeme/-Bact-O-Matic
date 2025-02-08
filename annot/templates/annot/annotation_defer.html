@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="container">
+    <h2>Request to Defer Annotation</h2>
+    <p>
+    You are about to request a deferral for this annotation. This means you believe this gene cannot be annotated with the current knowledge. 
+    Your request will be reviewed by a validator before being approved or rejected.
+    </p>
+    <p>Please provide a reason.</p>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label for="defer_comment" class="form-label">Reason for deferring (required):</label>
+        <textarea id="defer_comment" name="defer_comment" class="form-control" required>{{ annotation.annotation_comment }}</textarea>
+      </div>
+      <button type="submit" class="btn btn-warning">Submit Deferral Request</button>
+      <a href="{% url 'annot:annotation_detail' annotation.gene_protein.id annotation.id %}" class="btn btn-secondary">Cancel</a>
+    </form>
+  </div>
+{% endblock %}
+
+

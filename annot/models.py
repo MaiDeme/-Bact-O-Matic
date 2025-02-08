@@ -459,7 +459,7 @@ class Annotation(models.Model):
     )
     created_at = models.DateTimeField(default=now, help_text="Timestamp when the annotation was created.")
     submission_time = models.DateTimeField(null=True, blank=True)
-    
+    is_defer_request = models.BooleanField(default=False) #Indicates whether the annotation was submitted as a defer
     
     # Metadata for the validation
     validator = models.ForeignKey(
