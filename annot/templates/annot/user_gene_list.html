@@ -30,7 +30,7 @@
                                 {% elif gene_protein.get_status_display == 'Rejected' %} bg-danger 
                                 {% elif gene_protein.get_status_display == 'Not Annotated' %} bg-secondary 
                                 {% else %} bg-dark {% endif %}">
-                                {{ gene_protein.get_status_display }}
+                                {{ gene_protein.get_current_status_display }}
                             </span>
                         </p>
                     </div>
