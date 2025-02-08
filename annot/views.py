@@ -261,7 +261,7 @@ def gene_list_view(request, genome_id, filter_type):
     else:
         genes = GeneProtein.objects.filter(chrom__genome=genome)
 
-    paginator = Paginator(genes, 50)
+    paginator = Paginator(genes.order_by('id'), 50)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     return render(request, "annot/gene_list.html", {
@@ -404,7 +404,6 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
 def create_annotation(request, gene_protein_id):
     user = request.user
     gene_protein = get_object_or_404(GeneProtein, id=gene_protein_id)
-    print(user.get_number_of_annotation())
     # Vérifier si l'utilisateur a atteint le max de séquences
     if user.get_number_of_annotation() >= user.max_sequences:
         message = "You already have the maximum allowed sequences."
@@ -684,7 +683,7 @@ def assess_annotation(request, gene_protein_id, annotation_id):
 @login_required
 @permission_required('annot.see_hisory_annotation', raise_exception=True)
 def gene_annotation_list_view(request, gene_protein_id):
-    annotations = Annotation.objects.filter_by_gene(gene_protein_id, [0,1,2,3,4,5,7])
+    annotations = Annotation.objects.filter_by_gene(gene_protein_id, [0,1,2,3,4,5,7]).order_by('created_at')
 
     # Paginate the filtered annotations
     paginator = Paginator(annotations, 30)
@@ -736,7 +735,7 @@ def user_gene_list_view(request,filter_type):
     allowed_categories = ["empty", "deferred", "abandoned_by_me", "abandoned_by_others"]
 
     if filter_type in allowed_categories:
-        gene_protein = user_geneproteins.get(filter_type, GeneProtein.objects.none())
+        gene_protein = user_geneproteins.get(filter_type, GeneProtein.objects.none()).order_by("id")
     else:
         gene_protein = GeneProtein.objects.none()  # Par défaut, aucun résultat
     
