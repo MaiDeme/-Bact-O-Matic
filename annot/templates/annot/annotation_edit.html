@@ -1,5 +1,23 @@
 {% extends "base.html" %}
 {% block content %}
+
+<div class="d-flex ms-auto gap-3 mb-4">
+    <!-- BLAST section -->
+    <a href="/blast/?id_seq={{gene_protein_id}}" target="_blank" 
+        class="btn btn-primary btn-lg text-white d-flex align-items-center"
+        data-bs-toggle="tooltip" data-bs-placement="top" title="Align the sequence with all available databases in NCBI BLAST">
+        <span class="me-2">🔍</span> <strong> BLAST </strong>
+    </a>
+
+    <!-- BLAST Button (if there are any BLAST tasks) -->
+    {% if blast_tasks.exists %}
+    <a href="{% url 'annot:blast_result' blast_tasks.first.id_seq %}" class="btn btn-success btn-lg text-white d-flex align-items-center"
+        data-bs-toggle="tooltip" data-bs-placement="top" title="Show BLAST Results">
+        <span class="me-2"></span> <strong>Show BLAST Results</strong>
+    </a>
+    {% endif %}
+</div> 
+
 <div class="container mt-5">
     <div class="card shadow-sm border-0 p-4">
         <h2 class="text-center text-primary">📝 Edit Annotation</h2>
