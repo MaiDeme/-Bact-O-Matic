@@ -35,10 +35,10 @@
         <!-- Annotations that are done -->
         <div class="col-md-6">
             <div class="card shadow-sm p-4 mb-4">
-                <h2 class="text-info">🚨 Abandoned Annotations</h2>
+                <h2 class="text-info">🚨 Withdrawn Annotations</h2>
                 <ul class="list-group">
                     <li class="list-group-item">
-                        <strong>Abandoned by others :</strong> 
+                        <strong>Withdrawn by others :</strong> 
                         <span class="badge bg-success">{{ totals.abandoned }}</span>
                         <a href="{% url 'annot:user_gene_list' 'abandoned_by_others' %}" class="text-decoration-none"> See all </a>
                         <ul class="mt-2">
@@ -53,7 +53,7 @@
                         </ul>
                     </li>
                     <li class="list-group-item">
-                        <strong>Abandonned by me :</strong> 
+                        <strong>Withdrawn by me :</strong> 
                         <span class="badge bg-danger">{{ totals.abandoned }}</span>
                         <a href="{% url 'annot:user_gene_list' 'abandonned_by_me' %}" class="text-decoration-none"> See all </a>
                         <ul class="mt-2">
