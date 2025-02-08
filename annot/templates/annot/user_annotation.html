@@ -128,10 +128,10 @@
                 {% if request.user.role == "validator" %}
                     <!-- pending Annotations that are waiting for validation -->
                     <div class="card shadow-sm p-4 mb-4">
-                        <h2 class="text-warning"><i class="fas fa-hourglass-half"></i> Pending Annotations</h2>
+                        <h2 class="text-warning"><i class="fas fa-hourglass-half"></i> Annotations To Evaluate</h2>
                         <ul class="list-group">
                             <li class="list-group-item">
-                                <strong>📌 Submit by others :</strong>
+                                <strong>📌 Submitted by others :</strong>
                                 <span class="badge bg-secondary">{{ totals.pending_validation }}</span>
                                 <a href="{% url 'annot:user_annotation_list' 'pending_validation' %}" class="text-decoration-none"> See all </a>
                                 <ul class="mt-2">
