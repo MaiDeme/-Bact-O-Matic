@@ -34,7 +34,6 @@ from .forms import (
     BlastForm,
     AnnotationForm,
     GenomeSearchForm,
-    BlastUniprotForm,
 )
 from .models import (
     Annotation,
