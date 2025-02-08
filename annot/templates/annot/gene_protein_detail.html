@@ -309,6 +309,8 @@
             
             if (data.success== null){
                 window.location.href = data.redirect_url;
+                messageBox.remove();
+                return;
             } else if (data.success) {
                 messageBox.classList.add("alert-success");
                 messageBox.innerHTML = `<strong>✅ Success:</strong> ${data.message}`;
