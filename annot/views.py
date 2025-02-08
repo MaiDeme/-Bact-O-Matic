@@ -539,7 +539,7 @@ def refuse_annotation(request, gene_protein_id, annotation_id):
         annotation.delete()
         Annotation.objects.create(gene_protein=annotation.gene_protein, status=AnnotationState.EMPTY)
         messages.success(request, "You have decline to annotate this gene.")
-        return redirect("annot:gene_protein_detail", gene_protein_id)
+        return redirect("annot:user_annotations")
     
     return render(request, "annot/annotation_refuse.html", {"annotation": annotation})
 
