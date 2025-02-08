@@ -17,9 +17,7 @@ from django.core.mail import send_mail
 from annot. tasks import run_blast_task 
 from django.shortcuts import render
 from .constants import AnnotationState
-import requests
 import threading
-import time
 import json
 from django.core.serializers.json import DjangoJSONEncoder
 from django.core.paginator import Paginator
