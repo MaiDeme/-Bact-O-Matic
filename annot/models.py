@@ -553,10 +553,22 @@ class BlastTask(models.Model):
         ('SUCCESS', 'Success'),
         ('FAILED','Failed'),
     ]
+
+    SEQUENCE_TYPE_CHOICES = [
+        ('PROTEIN','Protein'),
+        ('NUCLEOTIDE','Nucleotide')
+    ]
+
     id = models.AutoField(primary_key=True)
-    sequence = models.TextField()
+    #sequence = models.TextField()
+    id_seq = models.CharField(max_length=100,null=True,blank=True)
+    type_seq = models.CharField(max_length=10,choices=SEQUENCE_TYPE_CHOICES,default='NUCLEOTIDE')
     database = models.CharField(max_length=50)
     status = models.CharField(max_length=10,choices=STATUS_CHOICES,default='PENDING')
     result = models.TextField(null=True,blank=True)
+    program = models.CharField(max_length=100,default="blastn")
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"BlastTask {self.id} - id_seq : {self.id_seq} - type_seq : {self.type_seq} "
 

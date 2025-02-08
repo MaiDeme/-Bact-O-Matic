@@ -313,6 +313,8 @@ class GeneProteinDetailView(LoginRequiredMixin, DetailView):
         #if the annotation is in_work/pending and the user wrote it, he can see it
         context["users_annot"] = geneprotein.current_annotation.annotator == user if current_status is not None else None
         
+        #get BlastTask
+        context["blast_tasks"] = BlastTask.objects.filter(id_seq=geneprotein.id)
 
         return context
  
@@ -671,44 +673,53 @@ def request_annotation(request):
 #####################################
 # Views for BLAST
 ##################################### 
-BLAST_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi"
 
 @login_required
 def blast_search(request):
     default_program = 'blastn'
-    error_message=""
+    error_message = ""
 
     nucleotide_sequence = ""
     protein_sequence = ""
     sequence = ""
+    id_seq = None
+    id_seq = request.GET.get('id_seq',None)
 
-    if request.method == 'POST': 
+    if request.method == 'POST':
         form = BlastForm(request.POST)
         if form.is_valid():
             sequence = form.cleaned_data['sequence']
             database = request.POST.get('database')
             program = form.cleaned_data['program']
+        
+            type_seq = 'NUCLEOTIDE' if program == 'blastn' else 'PROTEIN'
+            
 
-            task = BlastTask.objects.create(sequence=sequence, database=database, status='PENDING')
+            # Create new BlastTask
+            task = BlastTask.objects.create(
+                id_seq=id_seq,
+                type_seq = type_seq,
+                database=database,
+                status='PENDING',
+                program = program
+            )
 
             thread = threading.Thread(target=run_blast_task, args=(task.id, sequence, database, program))
             thread.start()
 
             return redirect('annot:blast_status', task_id=task.id)
-
         else:
-            error_message="⚠️ Invalid input! Please check your sequence and try again." # 🔹 Message d'erreur si formulaire invalide
-
+            error_message = "⚠️ Invalid input! Please check your sequence and try again."
     else:
         id_seq = request.GET.get('id_seq', '')
         program = request.GET.get('program', default_program)
 
-        if id_seq: 
-            gene = get_object_or_404(Gene, pk=id_seq)
-            prot = get_object_or_404(Protein, pk=id_seq)
+        if id_seq:
+            gene = Gene.objects.filter(pk=id_seq).first()
+            protein = Protein.objects.filter(pk=id_seq).first()
 
-            nucleotide_sequence = gene.nucleotide_sequence if hasattr(gene, 'nucleotide_sequence') else ""
-            protein_sequence = prot.protein_sequence if hasattr(prot, 'protein_sequence') else ""
+            nucleotide_sequence = gene.nucleotide_sequence if gene else ""
+            protein_sequence = protein.protein_sequence if protein else ""
 
             sequence = nucleotide_sequence if program == 'blastn' else protein_sequence
 
@@ -718,38 +729,21 @@ def blast_search(request):
         "form": form,
         "nucleotide_sequence": nucleotide_sequence,
         "protein_sequence": protein_sequence,
-        "error_message":error_message,
+        "error_message": error_message,
     })
-
-
 
 def blast_status(request, task_id):
     """
-    Vue pour afficher la page de suivi d'une requête BLAST.
+    View to display the tracking page for a BLAST request.
     """
     return render(request, "annot/blast_status.html", {"task_id": task_id})
 
 def get_task_status(request, task_id):
     """
-    Vue API pour récupérer l'état d'une tâche BLAST.
+    API view to retrieve the status of a BLAST job.
     """
     task = get_object_or_404(BlastTask, id=task_id)
     return JsonResponse({"task_id": task.id, "status": task.status, "result": task.result if task.status == "SUCCESS" else None})
-
-def blast_uniprot_search(request):
-    if request.method == "POST":
-        form = BlastUniprotForm(request.POST)
-        if form.is_valid():
-            gene_name = form.cleaned_data['gene_name']
-    
-        blast_uniprot_url = "https://www.uniprot.org/uniprotkb"
-        params = urlencode({"query": gene_name})
-        full_url = f"{blast_uniprot_url}?{params}"
-
-        return redirect(full_url)
-    else :
-        form = BlastUniprotForm()
-    return render(request, "annot/blast_uniprot.html",{"form":form})
 
 def dowload_blast_result(request,task_id):
     task = get_object_or_404(BlastTask,id=task_id)
@@ -760,6 +754,39 @@ def dowload_blast_result(request,task_id):
     else:
         return HttpResponse("Results are not ready yet. Please wait.",status=400)
 
+def blast_choose_results(request,id_seq):
+    gene = Gene.objects.filter(pk=id_seq).first()
+    protein = Protein.objects.filter(pk=id_seq).first()
+
+    gene_task = BlastTask.objects.filter(sequence_id=id_seq, sequence_type='GENE', status='SUCCESS').first()
+    protein_task = BlastTask.object.filter(sequence_id=id_seq,sequence_type='PROTEIN',status='SUCESS').first()
+
+    if gene_task and protein_task:
+        return render(request, "annot/choose_results.html", {
+            "gene_task": gene_task,
+            "protein_task": protein_task,
+            "id_seq": id_seq
+        })
+    elif gene_task:
+        return redirect('annot:blast_status', task_id=gene_task.id)
+    elif protein_task:
+        return redirect('annot:blast_status', task_id=protein_task.id)
+    else:
+        return redirect('annot:blast_search')
+
+def blast_result_view(request, id_seq):
+    blast_tasks = BlastTask.objects.filter(id_seq=id_seq)
+    program = request.GET.get('program', None)  
+    database = request.GET.get('database', None)  
+    if program and database:
+        selected_blast_task = blast_tasks.filter(program=program, database=database).first()
+    else:
+        selected_blast_task = blast_tasks.first()
+
+    return render(request, 'annot/blast_result.html', {
+        'blast_tasks': blast_tasks,
+        'selected_blast_task': selected_blast_task
+    })
 #####################################
 # Views for Search
 ##################################### 
