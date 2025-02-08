@@ -560,7 +560,6 @@ class BlastTask(models.Model):
     ]
 
     id = models.AutoField(primary_key=True)
-    #sequence = models.TextField()
     id_seq = models.CharField(max_length=100,null=True,blank=True)
     type_seq = models.CharField(max_length=10,choices=SEQUENCE_TYPE_CHOICES,default='NUCLEOTIDE')
     database = models.CharField(max_length=50)

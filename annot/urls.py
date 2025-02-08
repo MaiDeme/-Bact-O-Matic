@@ -35,7 +35,6 @@ urlpatterns = [
 
     path("blast/", views.blast_search,name="blast"),
     path("blast/download/<int:task_id>/", views.dowload_blast_result, name='download_blast_results'),
-    #path("uniprot_blast/",views.blast_uniprot_search,name="blast_uniprot"),
     path("blast_result/<str:id_seq>/",views.blast_result_view,name='blast_result'),
     path("search/", views.genome_search_view, name="genome_search"),
     path("search_results/",views.genome_search_view, name= "search_results"),

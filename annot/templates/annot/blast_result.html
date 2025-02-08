@@ -7,7 +7,7 @@
     <div class="card shadow-lg p-4">
         <h1 class="text-center text-primary">🔬 BLAST Results </h1>
 
-        <!-- Liste des résultats BLAST pour toutes les tâches -->
+        <!--Blast results list -->
         <h4 class="text-success">Available Results:</h4>
         <div class="list-group">
             {% for task in blast_tasks %}
@@ -17,14 +17,14 @@
             {% endfor %}
         </div>
 
-        <!-- Détails du résultat pour la tâche sélectionnée -->
+        <!-- Results for a selected result -->
         <div class="mt-4">
             {% if selected_blast_task %}
                 <h4>Details for Database: {{ selected_blast_task.database }}</h4>
                 <p><strong>Program:</strong> {{ selected_blast_task.program }}</p>
                 <p><strong>Status:</strong> {{ selected_blast_task.get_status_display }}</p>
 
-                <!-- Lien de téléchargement des résultats -->
+                <!-- download link -->
                 <div class="mt-3">
                     <a href="{% url 'annot:download_blast_results' task_id=selected_blast_task.id %}" class="btn btn-primary">
                         Download Results 

@@ -754,26 +754,6 @@ def dowload_blast_result(request,task_id):
     else:
         return HttpResponse("Results are not ready yet. Please wait.",status=400)
 
-def blast_choose_results(request,id_seq):
-    gene = Gene.objects.filter(pk=id_seq).first()
-    protein = Protein.objects.filter(pk=id_seq).first()
-
-    gene_task = BlastTask.objects.filter(sequence_id=id_seq, sequence_type='GENE', status='SUCCESS').first()
-    protein_task = BlastTask.object.filter(sequence_id=id_seq,sequence_type='PROTEIN',status='SUCESS').first()
-
-    if gene_task and protein_task:
-        return render(request, "annot/choose_results.html", {
-            "gene_task": gene_task,
-            "protein_task": protein_task,
-            "id_seq": id_seq
-        })
-    elif gene_task:
-        return redirect('annot:blast_status', task_id=gene_task.id)
-    elif protein_task:
-        return redirect('annot:blast_status', task_id=protein_task.id)
-    else:
-        return redirect('annot:blast_search')
-
 def blast_result_view(request, id_seq):
     blast_tasks = BlastTask.objects.filter(id_seq=id_seq)
     program = request.GET.get('program', None)  
