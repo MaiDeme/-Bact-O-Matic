@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}BLAST Results {% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="card shadow-lg p-4">
+        <h1 class="text-center text-primary">🔬 BLAST Results </h1>
+
+        <!--Blast results list -->
+        <h4 class="text-success">Available Results:</h4>
+        <div class="list-group">
+            {% for task in blast_tasks %}
+                <a href="{% url 'annot:blast_result' task.id_seq %}?program={{ task.program }}&database={{ task.database }}" class="list-group-item list-group-item-action">
+                    <strong>{{ task.program }} - {{ task.database }}</strong>
+                </a>
+            {% endfor %}
+        </div>
+
+        <!-- Results for a selected result -->
+        <div class="mt-4">
+            {% if selected_blast_task %}
+                <h4>Details for Database: {{ selected_blast_task.database }}</h4>
+                <p><strong>Program:</strong> {{ selected_blast_task.program }}</p>
+                <p><strong>Status:</strong> {{ selected_blast_task.get_status_display }}</p>
+
+                <!-- download link -->
+                <div class="mt-3">
+                    <a href="{% url 'annot:download_blast_results' task_id=selected_blast_task.id %}" class="btn btn-primary">
+                        Download Results 
+                    </a>
+                </div>
+                <br>
+
+                {% if selected_blast_task.result %}
+                    <pre class="bg-light p-3 border rounded text-monospace">{{ selected_blast_task.result }}</pre>
+
+
+                {% else %}
+                    <p class="text-warning">No results available yet.</p>
+                {% endif %}
+            {% else %}
+                <p>No task selected.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

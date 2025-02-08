@@ -4,6 +4,8 @@
 
 {% block title %}Gene/Protein Details - {{ object.id }}{% endblock %}
 {% block content %}
+
+
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
@@ -23,7 +25,16 @@
             <span class="me-2">🔍</span> <strong> BLAST </strong>
         </a>
 
-        {% if validated_annot %}
+        <!-- BLAST Button (if there are any BLAST tasks) -->
+        {% if blast_tasks.exists %}
+        <a href="{% url 'annot:blast_result' blast_tasks.first.id_seq %}" class="btn btn-success btn-lg text-white d-flex align-items-center"
+            data-bs-toggle="tooltip" data-bs-placement="top" title="Show BLAST Results">
+            <span class="me-2"></span> <strong>Show BLAST Results</strong>
+        </a>
+        {% endif %}
+
+      
+            {% if validated_annot %}
             <!-- BV-BRC -->
             <a href="https://www.bv-brc.org/search/?keyword(%22{{annotation.gene}}%22)" target="_blank" 
             class="btn btn-primary btn-lg text-white d-flex align-items-center"

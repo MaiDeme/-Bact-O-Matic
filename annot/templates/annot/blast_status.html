@@ -10,6 +10,9 @@
         <div class="card-body">
             <h4 class="text-success">Task Status</h4>
             <p id="status" class="text-info">Loading...</p>
+            <div id="download-link" class="mt-3" style="display: none;">
+                <a href="{% url 'annot:download_blast_results' task_id=task_id %}" class="btn btn-primary">Download Results</a>
+            </div>
             <div id="results" class="mt-3"></div>
         </div>
     </div>
@@ -30,6 +33,7 @@ function checkStatus(taskId) {
                     document.getElementById("status").classList.add("text-success");
                     document.getElementById("status").classList.remove("text-warning", "text-info", "text-danger");
                     document.getElementById("results").innerHTML = `<pre class="bg-light p-3 border rounded text-monospace">${data.result}</pre>`;
+                    document.getElementById("download-link").style.display = "block"
                 } else if (data.status === "FAILED") {
                     document.getElementById("status").classList.add("text-danger");
                     document.getElementById("status").classList.remove("text-info", "text-warning", "text-success");
