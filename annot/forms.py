@@ -211,12 +211,6 @@ class BlastForm(forms.Form):
         return sequence
 
 
-class BlastUniprotForm(forms.Form):
-    gene_name = forms.CharField(
-        widget=forms.Textarea(attrs={'placeholder':'Enter your gene name here.'}),
-        max_length=5000,
-    )
-
 # Class that contains the search form and the cleaning functions to be applied
 class GenomeSearchForm(forms.Form):
     output_type = forms.ChoiceField(
