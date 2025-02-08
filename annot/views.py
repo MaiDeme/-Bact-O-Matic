@@ -647,7 +647,7 @@ def assess_annotation(request, gene_protein_id, annotation_id):
             messages.info(request, "Annotation defer request has been confirmed.")
 
         elif action == "reject_defer":
-            annotation.status = AnnotationState.REJECTED
+            annotation.status = AnnotationState.ABANDONED
             messages.info(request, "Annotation defer request has been rejected.")
             send_mail("BACT-O-MATIC: Annotation deferred",
                     f"Hello {annotation.annotator.first_name},\n\nYour defer request of annotation for the gene : {annotation.gene_protein.id} has been rejected by {request.user.first_name}.\n\nBest regards,\nBACT-O-MATIC",
