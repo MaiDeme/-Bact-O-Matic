@@ -8,10 +8,10 @@
         <!-- Dynamic Status Color -->
         <h2 class="text-center text-white p-2 rounded 
             {% if annotation.get_status_display == 'Validated' %} bg-success 
-            {% elif annotation.get_status_display == 'In work' %} bg-warning 
+            {% elif annotation.status == 1 %} bg-warning 
             {% elif annotation.get_status_display == 'Pending' %} bg-info 
             {% elif annotation.get_status_display == 'Rejected' %} bg-danger 
-            {% elif annotation.get_status_display == 'Not Annotated' %} bg-secondary 
+            {% elif annotation.status == 0 %} bg-secondary 
             {% else %} bg-dark {% endif %}">
             {{ annotation.get_status_display }}
         </h2>
@@ -41,8 +41,8 @@
                         <p><strong>Submission Date:</strong> {{ object.submission_time }}</p>
                     {% endif %}
 
-                    {% if validated or rejected %}
-                        <p><strong>{% if validated %}Validation{% elif rejected %}Rejection{% endif %} Date:</strong> {{ object.validation_time }}</p>
+                    {% if validated or rejected or deferred %}
+                        <p><strong>{% if validated %}Validation{% elif rejected %}Rejection {%elif deferred%} Defer {% endif %} Date:</strong> {{ object.validation_time }}</p>
                         <p><strong>Validator:</strong> {{ object.validator }}</p>
                     {% endif %}
                 {% endif %}
@@ -57,8 +57,13 @@
 
         <!-- Annotation Content -->
         {% if users_annot_but_empty%}
-        <div class="alert alert-warning mt-4">
+        <div class="alert alert-info mt-4">
             <p>This annotation has been assigned to you. You can start working on it now!</p>
+            <p><em> You can annotate the sequence by providing relevant information about the corresponding gene. <br>
+                If you do not wish to annotate this sequence, you have the option to decline it. <br>
+                If you believe that this sequence cannot be annotated with the current state of scientific knowledge, you can submit a defer request. 
+                This will move the gene to a section where it will no longer be assigned for annotation.
+            </em></p>
             <a href="{% url 'annot:edit_annotation' gene_protein.id annotation.id %}" class="btn btn-success">
                 ✏ Edit
             </a>
@@ -99,7 +104,7 @@
                 {% endif %}
             
                 {% if annotation.annotation_comment %}
-                    <p><strong>💬 Annotation Comment:</strong> {{ annotation.annotation_comment }}</p>
+                    <p><strong><em>💬 Annotation Comment:</strong> {{ annotation.annotation_comment }}</em></p>
                 {% endif %}
             
                 {% if annotation.validation_comment %}
@@ -110,36 +115,59 @@
 
             {% if users_annot%}
                 {% if in_work %}
-                <p class="mt-3">You are currently working on this annotation.</p>
-                <div class="d-flex gap-2">
-                    <a href="{% url 'annot:edit_annotation' gene_protein.id annotation.id %}" class="btn btn-info">
-                        ✏ Edit
-                    </a>
-                    <form method="post" action="{% url 'annot:submit_annotation' gene_protein.id annotation.id %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-warning">
-                            📤 Submit</button>
-                    </form>
+                    <p class="mt-3">You are currently working on this annotation.</p>
+                    <p><em>
+                        Once you have completed all the required fields, you can submit your annotation for validation. 
+                        If it is approved, it will be visible to everyone. If it is rejected, it will be returned to you with a comment from the validator. <br>
+                        If you are unable to complete the annotation but believe you have found information that could be useful to other annotators, 
+                        you also have the option to withdraw it. <br>
+                        If you believe that this sequence cannot be annotated with the current state of scientific knowledge, you can submit a defer request. 
+                        This will move the gene to a section where it will no longer be assigned for annotation.
+                    </em></p>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'annot:edit_annotation' gene_protein.id annotation.id %}" class="btn btn-info">
+                            ✏ Edit
+                        </a>
+                        <form method="post" action="{% url 'annot:submit_annotation' gene_protein.id annotation.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-warning">
+                                📤 Submit</button>
+                        </form>
 
-                    <a href="{% url 'annot:abandon_annotation' gene_protein.id annotation.id %}" class="btn btn-warning">
-                        Withdraw Annotation
-                    </a>
+                        <a href="{% url 'annot:abandon_annotation' gene_protein.id annotation.id %}" class="btn btn-warning">
+                            Withdraw Annotation
+                        </a>
 
-                    <a href="{% url 'annot:defer_request' annotation.gene_protein.id annotation.id %}" class="btn btn-warning">
-                        ⏳ Defer Annotation
-                      </a>
-
-
-                </div>
+                        <a href="{% url 'annot:defer_request' annotation.gene_protein.id annotation.id %}" class="btn btn-warning">
+                            ⏳ Defer Annotation
+                        </a>
+                    </div>
+                {% elif defer_request %}
+                    <p>Your request to defer this annotation has been submitted on {{ annotation.submission_time }} 
+                    and is currently awaiting validation by a reviewer.</p>
                 {% elif pending %}
                 <p>You have submitted this annotation on {{ annotation.submission_time }}</p>
                 {% endif %}
+           
             {% elif can_validate %}
-            <div class="text-center mt-3">
-                    <a href="{% url 'annot:assess_annotation' gene_protein.id annotation.id %}" class="btn btn-warning btn-lg">
-                        <strong> 🔍 Assess </strong>
-                    </a>
-            </div>
+                {%if defer_request%}
+                    <div class="alert alert-warning text-center">
+                        <p>This annotation has been flagged as<strong></strong> not currently annotatable </strong> due to the state of scientific knowledge. 
+                        Please review the provided justification and decide whether to confirm or reject the defer request.</p>
+                        <a href="{% url 'annot:assess_annotation' gene_protein.id annotation.id %}" class="btn btn-warning btn-lg">
+                            <strong> 🔍 Assess defer request</strong>
+                        </a>
+                    </div>
+                {%else}
+                    <div class="alert alert-info text-center">
+                        <p>This sequence has been submitted. You can assess its validity and decide whether to accept or reject it. <br>
+                            If you validate the sequence, it will become publicly accessible. <br>
+                            If you reject it, it will be returned to the annotator along with your feedback for potential revision.</p>
+                        <a href="{% url 'annot:assess_annotation' gene_protein.id annotation.id %}" class="btn btn-warning btn-lg">
+                            <strong> 🔍 Assess </strong>
+                        </a>
+                    </div>
+                {%endif%}
             {% endif %}
                 
         </div>

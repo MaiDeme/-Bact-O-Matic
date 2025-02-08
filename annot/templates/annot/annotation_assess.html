@@ -8,6 +8,15 @@
         <!-- Annotation Details -->
         <div class="card p-3">
             <h4 class="text-info">🔬 Annotation Details</h4>
+            
+            {%if annotation.is_defer_request%}
+            <div class="alert alert-warning text-center">
+                <p>This annotation has been flagged as not currently annotatable due to the state of scientific knowledge. 
+                Please review the provided justification and decide whether to confirm or reject the defer request.</p>
+            </div>
+            {%endif%}
+            
+
             <p><strong>🧬 Gene:</strong> {{ annotation.gene }}</p>
             <p><strong>🔖 Gene Symbol:</strong> {{ annotation.geneSymbol }}</p>
             <p><strong>🧬 Gene Biotype:</strong> <span class="badge bg-info text-dark">{{ annotation.geneBiotype }}</span></p>
@@ -20,7 +29,7 @@
 
         <!-- Validation Form -->
         <div class="mt-4">
-            <h4 class="text-secondary">💬 Add Validation Comment (Optional)</h4>
+            <h4 class="text-secondary">💬 Add Validation Comment </h4>
             <form method="post">
                 {% csrf_token %}
                 <textarea name="validation_comment" class="form-control" rows="3" placeholder="Write a comment...">{{ annotation.validation_comment }}</textarea>
@@ -32,8 +41,7 @@
                     </button>
                     <button type="submit" name="action" value="reject_defer" class="btn btn-danger">
                         ❌ Reject Defer
-                    </button>
-                    
+                    </button>            
 
                     {%else%}    
                     <button type="submit" name="action" value="validate" class="btn btn-success">

@@ -288,7 +288,7 @@ class GeneProteinDetailView(LoginRequiredMixin, DetailView):
         context["annotation"] = geneprotein.current_annotation
 
         # if there isn't any annotation (status EMPTY), or it is REJECTED or ABANDONED, and no one is working on it
-        context["no_annotation"] = (current_status == AnnotationState.EMPTY) | (current_status == AnnotationState.ABANDONED) | (current_status == AnnotationState.REJECTED)
+        context["no_annotation"] = current_status in [AnnotationState.EMPTY, AnnotationState.ABANDONED, AnnotationState.REJECTED, AnnotationState.DEFERRED]
         # if the current annotation is empty
         context["empty_annot"] = current_status == AnnotationState.EMPTY
         #if a geneprotein has the status NOT_ANNOTATED, but has been assigned to someone
@@ -299,6 +299,11 @@ class GeneProteinDetailView(LoginRequiredMixin, DetailView):
         context["pending_annot"] = current_status == AnnotationState.PENDING
          #if an validated annotation exists, every users can see it
         context["validated_annot"] = current_status == AnnotationState.VALIDATED
+        # the annotator has submit a defer request
+        context["defer_request"] = geneprotein.current_annotation.is_defer_request == True
+        # if the annotation has been deferred
+        context["deferred_annot"] = current_status == AnnotationState.DEFERRED
+        context["comment"] = geneprotein.current_annotation.annotation_comment
 
         #if user is a reader, he can only see validated annotation
         context["is_reader"] = user.groups.filter(name="Reader").exists()
@@ -362,10 +367,15 @@ class AnnotationDetailView(LoginRequiredMixin, DetailView):
         # if the annotation is ABANDONED 
         abandoned = annotation.status == AnnotationState.ABANDONED
         context["abondoned"]  = abandoned
-        # if the annotation has been submited (and is PENDING, VALIDATED or REJECTED)
-        context["submited"] = pending| validated | rejected
-        #if the annotation is done (VALIDATED, REJECTED or ABANDONED)
-        done = rejected | validated | abandoned
+        # the annotator has submit a defer request
+        context["defer_request"] = annotation.is_defer_request == True
+        # if the annotation is DEFERED
+        deferred = annotation.status == AnnotationState.DEFERRED
+        context["deferred"] = deferred
+        # if the annotation has been submited (and is PENDING, VALIDATED, REJECTED or DEFERRED)
+        context["submited"] = pending| validated | rejected | deferred
+        #if the annotation is done (VALIDATED, REJECTED, ABANDONED or DEFERRED)
+        done = rejected | validated | abandoned | deferred
 
 
         #if user is a reader, he can only see validated annotation
@@ -673,7 +683,7 @@ def assess_annotation(request, gene_protein_id, annotation_id):
 @login_required
 @permission_required('annot.see_hisory_annotation', raise_exception=True)
 def gene_annotation_list_view(request, gene_protein_id):
-    annotations = Annotation.objects.filter_by_gene(gene_protein_id, [0,1,2,3,4,5])
+    annotations = Annotation.objects.filter_by_gene(gene_protein_id, [0,1,2,3,4,5,7])
 
     # Paginate the filtered annotations
     paginator = Paginator(annotations, 30)
@@ -688,7 +698,7 @@ def gene_annotation_list_view(request, gene_protein_id):
 @login_required
 def user_annotations_view(request):
     user = request.user
-
+    is_reader = user.groups.filter(name="Reader").exists()
     # retrieve the annotations for user 
     annotations = Annotation.get_user_annotations(user)
 
@@ -701,6 +711,7 @@ def user_annotations_view(request):
     return render(request, "annot/user_annotation.html", {
         "previews": previews,
         "totals": totals,
+        "is_reader" : is_reader,
     })
 
 @login_required
