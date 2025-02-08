@@ -55,7 +55,7 @@
                     <li class="list-group-item">
                         <strong>Withdrawn by me :</strong> 
                         <span class="badge bg-danger">{{ totals.abandoned }}</span>
-                        <a href="{% url 'annot:user_gene_list' 'abandonned_by_me' %}" class="text-decoration-none"> See all </a>
+                        <a href="{% url 'annot:user_gene_list' 'abandoned_by_me' %}" class="text-decoration-none"> See all </a>
                         <ul class="mt-2">
                             {% for gene_protein in previews.abandoned_by_me %}
                                 <li>

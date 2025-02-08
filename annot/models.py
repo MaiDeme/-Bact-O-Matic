@@ -315,7 +315,8 @@ class GeneProtein(models.Model):
             "empty": GeneProtein.objects.filter_by_genome_and_annotation(status=[6]),  # Pas attribué à un utilisateur
             "deferred": GeneProtein.objects.filter_by_genome_and_annotation(status=[7]),  # Pas attribué à un utilisateur
             "abandoned_by_others": GeneProtein.objects.filter_by_genome_and_annotation(status=[5])
-                .exclude(current_annotation__annotator=user)
+                .exclude(current_annotation__annotator=user),
+            "abandoned_by_me": GeneProtein.objects.filter_by_genome_and_annotation(status=[5]).filter(current_annotation__annotator=user),
         }
 
         if user.role == "validator":
